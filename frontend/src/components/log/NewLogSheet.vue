@@ -9,6 +9,7 @@ import Icon from '@/components/ui/Icon.vue'
 import SlotChips from './SlotChips.vue'
 import { slotLabel, type MealSlot } from '@/api/meals'
 import { PHOTO_UNAVAILABLE_COPY } from '@/lib/copy'
+import { gateStatus, loadFoodGate } from '@/ml/foodGate'
 import { useLogStore } from '@/stores/log'
 import { useMeStore } from '@/stores/me'
 import { useUiStore } from '@/stores/ui'
@@ -23,7 +24,9 @@ const me = useMeStore()
 // Χωρίς κάμερα στη συσκευή (π.χ. υπολογιστής χωρίς webcam, ή browser χωρίς getUserMedia) η «Φωτογραφία» είναι ανενεργή με το
 // ίδιο ουδέτερο κείμενο (delta §2)· ποτέ επιλογή αρχείου ή γκαλερί (S06). Το enumerateDevices δεν ζητά άδεια.
 const hasCamera = ref(true)
-const photoOk = computed(() => me.photoStatus === 'available' && hasCamera.value)
+// Το ίδιο μετά από σφάλμα ακεραιότητας του food gate (failed), μέχρι να ξαναφορτωθεί η εφαρμογή (fail-closed, R6).
+// Μετά από σφάλμα δικτύου (retry) μένει ενεργή: το επόμενο πάτημα ξαναδοκιμάζει.
+const photoOk = computed(() => me.photoStatus === 'available' && hasCamera.value && gateStatus.value !== 'failed')
 const title = computed(() => (props.fromSlot ? slotLabel(log.slot) : 'Νέα καταγραφή'))
 
 async function detectCamera(): Promise<void> {
@@ -55,7 +58,11 @@ function isOff(key: 'camera' | 'text' | 'search'): boolean {
 }
 function go(key: 'camera' | 'text' | 'search'): void {
   if (isOff(key)) return
-  if (key === 'camera') { emit('camera'); return }
+  if (key === 'camera') {
+    loadFoodGate().catch(() => {})       // κατεβαίνει μόνο τώρα· την κατάσταση τη δείχνει το S06
+    emit('camera')
+    return
+  }
   router.push({ name: key })
 }
 </script>

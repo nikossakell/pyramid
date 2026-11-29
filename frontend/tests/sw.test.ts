@@ -1,0 +1,113 @@
+// Service worker: ξεχωριστό cache για το food gate, με έλεγχο περιεχομένου· τίποτα από το /api/.
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { runInNewContext } from 'node:vm'
+import { describe, expect, it } from 'vitest'
+
+const SRC = readFileSync(resolve(__dirname, '../src/sw/sw.js'), 'utf-8')
+const ORIGIN = 'https://app.test'
+const model = new TextEncoder().encode('model')
+const SHA = createHash('sha256').update(model).digest('hex')
+const ONNX = '/models/food_gate/m.onnx'
+const META = '/models/food_gate/food_gate_metadata.json'
+const WASM = '/assets/ort-wasm-simd-threaded-abc.wasm'
+type Stores = Map<string, Map<string, Response>>
+
+function worker(version: string, sha: string, stores: Stores, reply: () => Response, ort = '1.0.0') {
+  const handlers: Record<string, (e: unknown) => void> = {}
+  const url = (r: Request | string) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).pathname
+  const open = async (name: string) => {
+    if (!stores.has(name)) stores.set(name, new Map())
+    const store = stores.get(name)!
+    return { addAll: async () => undefined, put: async (r: Request, res: Response) => { store.set(url(r), res) } }
+  }
+  const caches = {
+    open,
+    keys: async () => [...stores.keys()],
+    delete: async (k: string) => stores.delete(k),
+    match: async (r: Request | string) => [...stores.values()].map((s) => s.get(url(r))).find(Boolean)?.clone(),
+  }
+  let fetched = 0
+  runInNewContext(SRC.replaceAll('__SW_VERSION__', version).replaceAll('__FOOD_GATE_SHA256__', sha).replaceAll('__ORT_VERSION__', ort), {
+    self: { addEventListener: (n: string, h: (e: unknown) => void) => { handlers[n] = h }, location: { origin: ORIGIN },
+      skipWaiting: async () => undefined, clients: { claim: async () => undefined } },
+    caches, crypto, URL, Response, Uint8Array, Array, fetch: async () => { fetched++; return reply() },
+  })
+  const fire = async (name: string, extra = {}) => {
+    const waits: Promise<unknown>[] = []
+    let response: Promise<Response> | undefined
+    handlers[name]({ waitUntil: (p: Promise<unknown>) => waits.push(p), respondWith: (p: Promise<Response>) => { response = p }, ...extra })
+    const res = await response
+    await Promise.all(waits)
+    return res
+  }
+  return { activate: () => fire('activate'), get: (path: string) => fire('fetch', { request: new Request(ORIGIN + path) }), fetched: () => fetched }
+}
+const res = (body: BodyInit, type: string) => () => new Response(body, { headers: { 'content-type': type } })
+const gateCache = `pyramid-food-gate-${SHA}-ort1.0.0`
+
+describe('service worker', () => {
+  it('το cache του μοντέλου μένει σε νέα έκδοση και σβήνεται μόνο αν αλλάξει το sha256', async () => {
+    const stores: Stores = new Map([['pyramid-shell-1', new Map()], [gateCache, new Map()]])
+    await worker('2', SHA, stores, res('', 'text/plain')).activate()
+    expect([...stores.keys()]).toEqual([gateCache])
+    await worker('3', '', stores, res('', 'text/plain')).activate()               // build χωρίς μοντέλο: δεν το αγγίζει
+    expect([...stores.keys()]).toEqual([gateCache])
+    await worker('4', 'f'.repeat(64), stores, res('', 'text/plain')).activate()
+    expect([...stores.keys()]).toEqual([])
+  })
+
+  it('νέα έκδοση του ort, ίδιο .onnx: οι παλιές caches με το πρόθεμα σβήνονται, το wasm κατεβαίνει ξανά', async () => {
+    const stores: Stores = new Map([[`pyramid-food-gate-${SHA}`, new Map()]])
+    await worker('1', SHA, stores, res('παλιό', 'application/wasm')).get(WASM)
+    expect([...stores.keys()]).toEqual([`pyramid-food-gate-${SHA}`, gateCache])
+    const v2 = worker('2', SHA, stores, res('νέο', 'application/wasm'), '2.0.0')
+    await v2.activate()
+    expect([...stores.keys()]).toEqual([])
+    expect(await (await v2.get(WASM))!.text()).toBe('νέο')
+    expect([v2.fetched(), [...stores.keys()]]).toEqual([1, [`pyramid-food-gate-${SHA}-ort2.0.0`]])
+  })
+
+  it('σωστό .onnx και wasm: μόνιμο cache, χωρίς νέα λήψη μετά από ενημέρωση', async () => {
+    const stores: Stores = new Map()
+    const v1 = worker('1', SHA, stores, res(model, 'application/octet-stream'))
+    const first = await v1.get(ONNX)
+    expect(new Uint8Array(await first!.arrayBuffer())).toEqual(model)
+    await worker('1', SHA, stores, res('w', 'application/wasm')).get(WASM)
+    expect([...stores.get(gateCache)!.keys()]).toEqual([ONNX, WASM])
+    const v2 = worker('2', SHA, stores, res('άλλο', 'text/plain'))
+    await v2.activate()
+    expect(new Uint8Array(await (await v2.get(ONNX))!.arrayBuffer())).toEqual(model)
+    await v2.get(WASM)
+    expect(v2.fetched()).toBe(0)
+  })
+
+  it.each([
+    ['λάθος .onnx', ONNX, 'χαλασμένο', 'application/octet-stream'],
+    ['index.html αντί για .onnx', ONNX, '<html>', 'text/html'],
+    ['index.html αντί για wasm', WASM, '<html>', 'text/html'],
+    ['index.html αντί για metadata', META, '<html>', 'text/html'],
+  ])('%s: δεν αποθηκεύεται', async (_, path, body, type) => {
+    const stores: Stores = new Map()
+    await worker('1', SHA, stores, res(body, type)).get(path)
+    expect([...stores.values()].every((s) => s.size === 0)).toBe(true)
+  })
+
+  it('το metadata μπαίνει μόνο στο SHELL, άρα ανανεώνεται σε κάθε έκδοση', async () => {
+    const stores: Stores = new Map()
+    await worker('1', SHA, stores, res('{}', 'application/json')).get(META)
+    expect([...stores.keys()]).toEqual(['pyramid-shell-1'])
+    const v2 = worker('2', SHA, stores, res('{}', 'application/json'))
+    await v2.activate()
+    await v2.get(META)
+    expect(v2.fetched()).toBe(1)
+  })
+
+  it('το /api/ δεν περνά ποτέ από το service worker', async () => {
+    const stores: Stores = new Map()
+    const w = worker('1', SHA, stores, res('{}', 'application/json'))
+    expect(await w.get('/api/v1/me')).toBeUndefined()
+    expect([w.fetched(), stores.size]).toEqual([0, 0])
+  })
+})

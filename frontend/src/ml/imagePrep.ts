@@ -1,7 +1,8 @@
 /**
  * Προετοιμασία φωτογραφίας στον browser (DPIA): από το video της κάμερας σε JPEG με μεγαλύτερη πλευρά ≤ 448 px και
  * ≤ 1 MB, μέσω canvas (άρα χωρίς EXIF / θέση). Το αποτέλεσμα είναι Blob ΜΟΝΟ στη μνήμη: ποτέ σε localStorage,
- * IndexedDB, Cache ή ουρά. Το food gate (φίλτρο «είναι φαγητό;» στη συσκευή) είναι εκτός αυτής της φάσης.
+ * IndexedDB, Cache ή ουρά. Ένα παγωμένο καρέ → ένα τετράγωνο canvas: αυτό ελέγχει το food gate (foodGate.ts) και,
+ * αν περάσει, αυτό ακριβώς γίνεται JPEG.
  */
 export const MAX_EDGE_PX = 448
 export const MAX_BYTES = 1_048_576
@@ -10,27 +11,40 @@ function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', quality))
 }
 
-/** Καρέ από <video> → JPEG Blob. Τετράγωνη περικοπή στο κέντρο (το πλαίσιο πιάτου του S06). */
-export async function captureFrame(video: HTMLVideoElement): Promise<Blob> {
-  const vw = video.videoWidth, vh = video.videoHeight
-  if (!vw || !vh) throw new Error('no_frame')
-  const side = Math.min(vw, vh)
-  const sx = (vw - side) / 2, sy = (vh - side) / 2
-  const out = Math.min(MAX_EDGE_PX, side)
-  const canvas = document.createElement('canvas')
-  canvas.width = out
-  canvas.height = out
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('canvas')
-  ctx.drawImage(video, sx, sy, side, side, 0, 0, out, out)
+/** Παγωμένο καρέ από <video> → τετράγωνο canvas ≤ 448 px, κομμένο στο κέντρο (το πλαίσιο πιάτου του S06). */
+export async function captureSquare(video: HTMLVideoElement): Promise<HTMLCanvasElement> {
+  const frame = await createImageBitmap(video)
+  try {
+    const side = Math.min(frame.width, frame.height)
+    if (!side) throw new Error('no_frame')
+    const out = Math.min(MAX_EDGE_PX, side)
+    const canvas = document.createElement('canvas')
+    canvas.width = out
+    canvas.height = out
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('canvas')
+    ctx.imageSmoothingQuality = 'high'                       // Απόφαση 13: με 'low' η σμίκρυνση ~1280→448 κάνει aliasing
+    ctx.drawImage(frame, (frame.width - side) / 2, (frame.height - side) / 2, side, side, 0, 0, out, out)
+    return canvas
+  } finally {
+    frame.close()
+  }
+}
+
+/** Μηδενίζει το canvas (ελευθερώνει το bitmap). */
+export function releaseCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0
+  canvas.height = 0
+}
+
+/** Το ΙΔΙΟ τετράγωνο που ελέγχθηκε → JPEG Blob. */
+export async function encodeSquare(canvas: HTMLCanvasElement): Promise<Blob> {
   let quality = 0.85
   let blob = await toBlob(canvas, quality)
   while (blob.size > MAX_BYTES && quality > 0.4) {           // πρακτικά δεν συμβαίνει στα 448 px
     quality -= 0.15
     blob = await toBlob(canvas, quality)
   }
-  ctx.clearRect(0, 0, out, out)
-  canvas.width = 0                                           // ελευθερώνει το bitmap
   return blob
 }
 

@@ -32,6 +32,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ROOT = Path(__file__).resolve().parents[2]
 MIN_SECRET_LENGTH = 32
 SECRET_FIELDS = ("JWT_SECRET", "ACCESS_KEY_PEPPER", "ADMIN_TOKEN")
+MODEL_PINS = ("FOOD_GATE_METADATA_SHA256", "SIGLIP_REVISION", "SIGLIP_SHA256", "NSFW_REVISION", "NSFW_SHA256")
 DEFAULT_AVATAR_IDS = ",".join(f"avatar_{i:02d}" for i in range(1, 13))
 
 
@@ -104,7 +105,25 @@ class Settings(BaseSettings):
     # DEMO_MODE=true γεμίζει με demo όσα είναι none· ρητή τιμή υπερισχύει (π.χ. demo φίλτρα + πραγματικό OliveGemma).
     # Κάθε demo επιτρέπεται ΜΟΝΟ με ENVIRONMENT=development (ίδιος φραγμός με το DEMO_MODE), αλλιώς η εφαρμογή δεν ξεκινά.
     PHOTO_RECOGNIZER: Literal["none", "demo", "olivegemma"] = "none"
-    PHOTO_CONTENT_FILTER: Literal["none", "demo", "real"] = "none"   # real: NSFW + food gate #2· ΔΕΝ υπάρχουν ακόμα (503)
+    PHOTO_CONTENT_FILTER: Literal["none", "demo", "real"] = "none"   # real: NSFW + food gate #2 (αποτυχία φόρτωσης = 503)
+
+    # --- NSFW + food gate #2 (ai_pipeline/vision/content_filter.py)· όλα ΠΡΟΣΧΕΔΙΟ (R7) ---
+    # Κατώφλι, φράσεις και προεπεξεργασία του food gate: ΜΟΝΟ από το FOOD_GATE_METADATA.
+    FOOD_GATE_METADATA: Path = ROOT / "models" / "food_gate_server" / "food_gate_metadata.json"
+    FOOD_GATE_ONNX_DIR: Path = ROOT / "models" / "food_gate_server"
+    SIGLIP_DIR: Path = ROOT / "models" / "siglip-base-patch16-224"
+    NSFW_DIR: Path = ROOT / "models" / "nsfw_image_detection"
+    NSFW_THRESHOLD: float = Field(0.5, gt=0, le=1)                # ΠΡΟΣΧΕΔΙΟ: ΔΕΝ έχει μετρηθεί· P(nsfw) >= -> απόρριψη
+    # Pins (Απόφαση 8 του 2026-11-28): αλλάζουν ΜΟΝΟ εδώ, με diff. Override από env μόνο με ENVIRONMENT=development.
+    # Το metadata ορίζει κατώφλι, φράσεις, προεπεξεργασία ΚΑΙ το sha256 του ONNX.
+    FOOD_GATE_METADATA_SHA256: str = Field("175708827e2257a1ebfdd4226a61589e8da6125c034c1dfbcdf456f6afc1dd67",
+                                           pattern=r"^[0-9a-f]{64}$")
+    SIGLIP_REVISION: str = Field("7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed", pattern=r"^[0-9a-f]{40}$")
+    SIGLIP_SHA256: str = Field("2c63cb7d1f2e95ba501893cbb8faeb4ea9a3af295498d35097126228659c2af8",
+                               pattern=r"^[0-9a-f]{64}$")
+    NSFW_REVISION: str = Field("96cb0d0342c7afb80cab76ecc58b265fa44da256", pattern=r"^[0-9a-f]{40}$")
+    NSFW_SHA256: str = Field("97b2ce64ec146884b37f98ee7944ca4891aa72f6827dc0cb10684a1cbecd5830",
+                             pattern=r"^[0-9a-f]{64}$")
 
     # --- OliveGemma-3B (ai_pipeline/vision/olivegemma.py)· τοπικά βάρη, καμία κλήση δικτύου ---
     OLIVEGEMMA_DIR: Path = ROOT / "models" / "olivegemma-3b"
@@ -169,6 +188,17 @@ class Settings(BaseSettings):
     def photo_demo_components(self) -> list[str]:
         return [name for name, value in (("recognizer", self.photo_recognizer),
                                          ("content_filter", self.photo_content_filter)) if value == "demo"]
+
+    @property
+    def overridden_model_pins(self) -> list[str]:
+        return [n for n in MODEL_PINS if getattr(self, n) != type(self).model_fields[n].default]
+
+    @model_validator(mode="after")
+    def _model_pin_guard(self) -> "Settings":
+        if self.ENVIRONMENT != "development" and self.overridden_model_pins:
+            raise ValueError("refusing to start: model pins can be overridden only with ENVIRONMENT=development: "
+                             + ", ".join(self.overridden_model_pins))
+        return self
 
     @model_validator(mode="after")
     def _production_guard(self) -> "Settings":

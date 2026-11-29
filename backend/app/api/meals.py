@@ -5,7 +5,8 @@
 /meals/photo (R4, Κανόνες 7-8): raw σώμα image/jpeg (ΟΧΙ multipart/UploadFile, που γράφει σε δίσκο πάνω από ~1 MB).
 Το σώμα διαβάζεται σε κομμάτια στη RAM και η ανάγνωση σταματά μόλις ξεπεράσει το MAX_PHOTO_BYTES. Πριν διαβαστεί
 οτιδήποτε: JWT (και ομάδα ελέγχου), διαθεσιμότητα (503) και αναστολή (403). Για ΚΑΘΕ λόγο απόρριψης η απάντηση είναι
-η ίδια: 422 {"rejected": true}· ο λόγος γράφεται μόνο στο audit (photo_rejected, stored_bytes: 0).
+η ίδια: 422 {"rejected": true}· ο λόγος γράφεται μόνο στο audit (photo_rejected, stored_bytes: 0). Για NSFW / food gate
+το photo_rejected γράφει μόνο "content"· stage και σκορ πάνε στο screening_rejected, χωρίς κωδικό παιδιού.
 """
 import uuid
 from datetime import date
@@ -99,7 +100,7 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
         return JSONResponse(REJECTED, status_code=422)
 
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
-    reason, raw = None, None
+    reason, raw, screening = None, None, None
     if content_type != "image/jpeg":
         reason = "content_type"
     else:
@@ -114,7 +115,7 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
         try:
             found = await run_in_threadpool(process)
         except PhotoRejected as e:
-            reason = e.reason
+            reason, screening = e.reason, e.screening       # όχι το ίδιο το e: το traceback κρατά τα bytes
         except RecognizerUnavailable:                       # το μοντέλο δεν φόρτωσε: όπως «μη ρυθμισμένη», όχι απόρριψη
             return JSONResponse(PHOTO_UNAVAILABLE, status_code=503)
         except RecognizerBusy:                              # ουρά γεμάτη: όχι απόρριψη, δεν μετρά στην αναστολή
@@ -124,6 +125,9 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
         finally:
             raw = None                                      # καμία αναφορά στα bytes μετά την επεξεργασία
     if reason is not None:
+        if screening is not None:
+            analysis_audit.record_screening(db, screening, pipeline.versions, now)
+            reason = "content"                              # με κωδικό παιδιού: ούτε stage ούτε σκορ
         await run_in_threadpool(record_rejection, db, participant, reason, settings, now)
         return reject(reason)
 

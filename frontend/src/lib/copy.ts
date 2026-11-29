@@ -4,3 +4,5 @@ export const PRIVACY_PHOTO_COPY = 'Η φωτογραφία πηγαίνει κρ
 export const PRIVACY_PHOTO_APPROVAL = '[*προς έγκριση από την Επιτροπή Ηθικής]'
 /** Ίδιο κείμενο για αναστολή και για μη διαθέσιμα μοντέλα (mockups_delta §2). */
 export const PHOTO_UNAVAILABLE_COPY = 'Η φωτογραφία δεν είναι διαθέσιμη τώρα. Γράψε ή ψάξε τι έφαγες.'
+/** S06, όσο φορτώνει το food gate (από το S01β, mockups_delta §3) [*προς έγκριση]. */
+export const CAMERA_LOADING_COPY = 'Ετοιμάζουμε την κάμερα…'

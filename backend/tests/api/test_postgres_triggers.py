@@ -99,6 +99,19 @@ def test_insert_is_still_allowed(pg_engine):
     assert _counts(pg_engine) == (before[0] + 1, before[1])
 
 
+def test_unlinked_insert_does_not_use_the_sequence(pg_engine):
+    """Το screening_rejected έχει τυχαίο αρνητικό id: η ακολουθία δεν αφήνει κενό που θα έδειχνε τη διπλανή γραμμή."""
+    from app.core.clock import utcnow
+    with Session(pg_engine) as s:
+        first = audit.record(s, "test_event", None, n=3)
+        s.flush()
+        row = audit.record_unlinked(s, "test_unlinked", utcnow(), n=4)
+        s.flush()
+        second = audit.record(s, "test_event", None, n=5)
+        s.commit()
+        assert row.id < 0 and second.id == first.id + 1
+
+
 def test_find_analysis_json_lookup_works_on_postgresql(pg_engine):
     """Το analysis_id αναζητείται μέσα στο JSON payload (payload ->> 'analysis_id')· ίδιο query με το SQLite."""
     import uuid

@@ -66,7 +66,8 @@ def test_demo_components_allowed_in_development():
 
 def test_real_components_allowed_everywhere_and_olivegemma_needs_no_weights_to_configure(tmp_path):
     """Ο recognizer olivegemma ρυθμίζεται χωρίς βάρη (lazy)· χωρίς φάκελο η φωτογραφία είναι 503, όχι σφάλμα εκκίνησης."""
-    s = make_settings(PHOTO_RECOGNIZER="olivegemma", PHOTO_CONTENT_FILTER="real", OLIVEGEMMA_DIR=tmp_path / "none")
+    s = make_settings(PHOTO_RECOGNIZER="olivegemma", PHOTO_CONTENT_FILTER="real", OLIVEGEMMA_DIR=tmp_path / "none",
+                      NSFW_DIR=tmp_path / "none")
     assert s.photo_demo_components == []
     app = create_app(s)
     pipeline = app.state.photo_pipeline

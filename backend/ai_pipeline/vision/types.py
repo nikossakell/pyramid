@@ -4,7 +4,7 @@ ai_pipeline/vision/types.py — κοινοί τύποι ανάμεσα στο ph
 Ζουν εδώ (και όχι στο app/) ώστε το ai_pipeline να μην εισάγει τίποτα από το app: η εφαρμογή εξαρτάται από το
 ai_pipeline, ποτέ το αντίστροφο. Το app/services/photo_pipeline.py τα ξαναεξάγει με τα ίδια ονόματα.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 
@@ -17,6 +17,13 @@ class RecognizedFood:
     alternatives: tuple[str, ...] = ()
     # Υλικά συνταγής κατά το μοντέλο (ΠΡΟΣΧΕΔΙΟ, μόνο με OLIVEGEMMA_INGREDIENTS=true): λέξεις, ποτέ ποσότητες.
     components: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class FilterResult:
+    """Απόφαση φίλτρου. Τα σκορ πηγαίνουν ΜΟΝΟ στο audit χωρίς κωδικό παιδιού, ποτέ στον client (R1)."""
+    allowed: bool
+    scores: dict[str, float] = field(default_factory=dict)
 
 
 class RecognizerUnavailable(Exception):

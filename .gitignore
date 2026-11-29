@@ -95,6 +95,9 @@ Thumbs.db
 
 # μοντέλα (ποτέ στο git: μέγεθος, άδεια Gemma)
 models/
+# κώδικας ORM, όχι βάρη: το «models/» παραπάνω θα έκρυβε νέα αρχεία
+!backend/app/db/models/
+frontend/public/models/
 *.safetensors
 *.gguf
 *.bin

@@ -1,0 +1,12 @@
+{
+  "server": "μέσος όρος P(food) EfficientNet-B0 fine-tuned και SigLIP zero-shot (softmax, 12 φράσεις)",
+  "server_threshold": 0.5398,
+  "browser_threshold": 0.2,
+  "rule": "χαμηλότερο κατώφλι με 95% άνω όριο FAR <= 2% σε όλο το external_v1 (956 non_food, <= 10 FP)",
+  "expected_v1": {
+    "FAR": 0.0105,
+    "FRR": 0.129,
+    "FRR_with_browser_0.20": 0.165
+  },
+  "acceptance": "FAR 95% άνω όριο <= 2% στο v2· FRR αναφέρεται με διάστημα"
+}

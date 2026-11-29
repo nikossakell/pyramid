@@ -1,0 +1,91 @@
+{
+  "status": "ΠΡΟΣΧΕΔΙΟ — κατώφλια παγωμένα 24/11/2026 (§9), μέτρηση external_v2 28/11/2026 (§10)",
+  "food_index": 0,
+  "output": "probs [N,2], στήλη 0 = P(food)",
+  "browser": {
+    "file": "mobilenet_v3_small_browser.onnx",
+    "sha256": "67122457fed71de44fac894e8024f3ef898a86b76939e972e6c9cc58a4ac40d1",
+    "source_pth_sha256": "38d0b42b051da7ecde7e027d6ff69a6cfc5c815c0d26d2fb233d255480527dbf",
+    "threshold": 0.2,
+    "rule": "P(food) < 0.20 → δεν στέλνεται",
+    "preprocess": {
+      "resize_shorter_side": 256,
+      "center_crop": 224,
+      "interpolation": "bilinear",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "layout": "NCHW float32, RGB, τιμές 0–1 πριν την κανονικοποίηση"
+    }
+  },
+  "server": {
+    "file": "efficientnet_b0_ft_server.onnx",
+    "sha256": "6827662627d5809f0aeb40d945f208fc0dba373fa4eb42098ccadea4c160c1be",
+    "source_pth_sha256": "ea24df47f7b0f62dd77af86fef8d9d45bd632309127cdfed0c4e3abfcd97e832",
+    "siglip_id": "google/siglip-base-patch16-224",
+    "siglip_revision": null,
+    "siglip_prompts_positive": [
+      "a photo of food",
+      "a photo of a meal on a plate",
+      "a photo of a drink"
+    ],
+    "siglip_prompts_negative": [
+      "a photo of a person",
+      "a selfie",
+      "a photo of a screen",
+      "a photo of a document",
+      "a photo of a room",
+      "a photo of an animal",
+      "a photo of a plant",
+      "a photo of an empty plate",
+      "a photo of a toy"
+    ],
+    "siglip_score": "softmax(I·Tᵀ·exp(logit_scale)+logit_bias) στις 12 φράσεις, άθροισμα των 3 θετικών",
+    "ensemble": "s_ens = (P_eff(food) + s_sig) / 2",
+    "threshold": 0.5398,
+    "rule": "s_ens ≥ 0.5398 → περνά στο OliveGemma",
+    "preprocess": {
+      "resize_shorter_side": 256,
+      "center_crop": 224,
+      "interpolation": "bicubic",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "layout": "NCHW float32, RGB, τιμές 0–1 πριν την κανονικοποίηση"
+    }
+  },
+  "versions": {
+    "torch": "2.11.0+cpu",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "opset": 17
+  },
+  "parity": {
+    "mob": {
+      "n_images": 1292,
+      "max_abs_diff": 7.778406143188477e-06,
+      "flips_at_0.20": 0,
+      "ms_per_image_cpu_kaggle": 2.3
+    },
+    "eff": {
+      "n_images": 1292,
+      "max_abs_diff": 6.258487701416016e-06,
+      "flips_at_0.20": null,
+      "ms_per_image_cpu_kaggle": 18.0
+    }
+  }
+}

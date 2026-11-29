@@ -50,7 +50,8 @@ def test_server_side_gates_and_order(nsfw_ok, food_ok, reason, calls):
     else:
         assert r.status_code == 422 and r.json() == {"rejected": True}
         with app.state.sessionmaker() as s:
-            assert s.query(AuditLog).filter_by(event="photo_rejected").one().payload["reason"] == reason
+            assert s.query(AuditLog).filter_by(event="photo_rejected").one().payload["reason"] == "content"
+            assert s.query(AuditLog).filter_by(event="screening_rejected").one().payload["reason"] == reason
 
 
 def test_non_food_straight_to_api_is_rejected_by_demo_gate():

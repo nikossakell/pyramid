@@ -9,8 +9,8 @@ app/services/photo_pipeline.py — φωτογραφία γεύματος: ΜΟΝ
 
 Εδώ ορίζονται τα interfaces (Protocol). Επιλογή ανά component (2026-11-16): PHOTO_CONTENT_FILTER (none | demo | real)
 για NSFW + food gate #2, PHOTO_RECOGNIZER (none | demo | olivegemma). Τα demo ενεργοποιούνται ΜΟΝΟ με
-ENVIRONMENT=development (το DEMO_MODE=true είναι συντόμευση «όλα demo»). NSFW και food gate #2 δεν υπάρχουν ακόμα
-(real -> None). Χωρίς ρυθμισμένα και τα τρία, η φωτογραφία είναι «μη διαθέσιμη» (503), όχι απόρριψη: δεν
+ENVIRONMENT=development (το DEMO_MODE=true είναι συντόμευση «όλα demo»). real: NSFW και food gate #2 φορτώνονται στην
+εκκίνηση (content_filter.py)· αν αποτύχει οτιδήποτε, λείπουν και τα δύο. Χωρίς ρυθμισμένα και τα τρία, η φωτογραφία είναι «μη διαθέσιμη» (503), όχι απόρριψη: δεν
 επεξεργάζεται τίποτα και δεν μετρά στο όριο απορρίψεων. Το ίδιο 503 όταν ο πραγματικός recognizer δεν φόρτωσε
 (RecognizerUnavailable) και 503 photo_busy όταν η ουρά του είναι γεμάτη (RecognizerBusy).
 Οι πραγματικές υλοποιήσεις ζουν στο ai_pipeline/vision/ (OliveGemma: olivegemma.py) και τηρούν τα ίδια Protocols.
@@ -19,11 +19,12 @@ import io
 import logging
 import warnings
 from dataclasses import dataclass
-from typing import Literal, Optional, Protocol, runtime_checkable
+from typing import Literal, Mapping, Optional, Protocol, runtime_checkable
 
 from PIL import Image, ImageStat
 
-from ai_pipeline.vision.types import RecognizedFood, RecognizerBusy, RecognizerUnavailable   # noqa: F401 (ξαναεξάγονται)
+from ai_pipeline.vision.types import (FilterResult, RecognizedFood, RecognizerBusy,  # noqa: F401 (ξαναεξάγονται)
+                                      RecognizerUnavailable)
 from app.config import Settings
 
 JPEG_SIGNATURE = b"\xff\xd8\xff"
@@ -33,12 +34,21 @@ PipelineKind = Literal["demo", "mixed", "real"]
 log = logging.getLogger("pyramid.startup")
 
 
+@dataclass(frozen=True)
+class Screening:
+    """Απόρριψη από NSFW / food gate, για το audit ΧΩΡΙΣ κωδικό παιδιού. Καμία αναφορά στην εικόνα."""
+    stage: str
+    reason: str
+    scores: Mapping[str, float]
+
+
 class PhotoRejected(Exception):
     """Ο λόγος πηγαίνει ΜΟΝΟ στο audit· το παιδί παίρνει πάντα το ίδιο 422 {"rejected": true}."""
 
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, screening: Optional[Screening] = None):
         super().__init__(reason)
         self.reason = reason
+        self.screening = screening
 
 
 @runtime_checkable
@@ -47,7 +57,8 @@ class ContentFilter(Protocol):
     version: str
 
     def allows(self, jpeg: bytes) -> bool:
-        """True = επιτρέπεται. Οποιαδήποτε exception = απόρριψη (fail-closed)."""
+        """True = επιτρέπεται. Οποιαδήποτε exception = απόρριψη (fail-closed).
+        Προαιρετικά: evaluate(jpeg) -> FilterResult (απόφαση + σκορ για το audit)· αν υπάρχει, καλείται αυτό."""
 
 
 @runtime_checkable
@@ -149,7 +160,8 @@ class PhotoPipeline:
                         raise PhotoRejected("dimensions")
                     img.load()
                     out = io.BytesIO()
-                    img.convert("RGB").save(out, format="JPEG", quality=REENCODE_QUALITY)
+                    # comment=b"": αλλιώς το Pillow αντιγράφει το σχόλιο JPEG (COM) της αρχικής εικόνας
+                    img.convert("RGB").save(out, format="JPEG", quality=REENCODE_QUALITY, comment=b"")
                     return out.getvalue()
         except PhotoRejected:
             raise
@@ -157,15 +169,22 @@ class PhotoPipeline:
             raise PhotoRejected("decode") from None
 
     def screen(self, jpeg: bytes) -> None:
+        scores: dict[str, float] = {}
         for stage, f in (("nsfw", self.nsfw), ("food_gate", self.food_gate)):
+            reason = None
             if f is None:
-                raise PhotoRejected(f"{stage}_missing")
-            try:
-                ok = f.allows(jpeg)
-            except Exception:
-                raise PhotoRejected(f"{stage}_error") from None
-            if ok is not True:
-                raise PhotoRejected(stage)
+                reason = f"{stage}_missing"
+            else:
+                try:
+                    evaluate = getattr(f, "evaluate", None)
+                    result = evaluate(jpeg) if evaluate is not None else FilterResult(f.allows(jpeg))
+                    scores.update(result.scores)
+                    if result.allowed is not True:
+                        reason = stage
+                except Exception:
+                    reason = f"{stage}_error"
+            if reason is not None:
+                raise PhotoRejected(reason, Screening(stage, reason, scores))
 
     def recognize(self, jpeg: bytes) -> list[RecognizedFood]:
         if self.recognizer is None:
@@ -211,8 +230,31 @@ def build_content_filters(settings: Settings) -> tuple[Optional[ContentFilter], 
     if choice == "demo":
         return DemoNsfwFilter(), DemoBrightnessFilter()
     if choice == "real":
-        log.warning("photo_content_filter_not_implemented",      # NSFW + food gate #2 (Βήματα 3.1b/3.1c) δεν υπάρχουν
-                    extra={"fields": {"content_filter": "real", "effect": "photo_unavailable"}})
+        if settings.overridden_model_pins:                       # μόνο development (Settings._model_pin_guard)
+            log.warning("photo_model_pins_overridden", extra={"fields": {"pins": settings.overridden_model_pins}})
+        try:
+            from ai_pipeline.vision.content_filter import EnsembleFoodGate, FalconsaiNsfwFilter, FilterLoadError
+        except Exception as e:
+            return _filters_unavailable(type(e).__name__)
+        try:
+            nsfw = FalconsaiNsfwFilter(settings.NSFW_DIR, revision=settings.NSFW_REVISION,
+                                       sha256=settings.NSFW_SHA256, threshold=settings.NSFW_THRESHOLD)
+            food_gate = EnsembleFoodGate(settings.FOOD_GATE_METADATA, settings.FOOD_GATE_ONNX_DIR, settings.SIGLIP_DIR,
+                                         metadata_sha256=settings.FOOD_GATE_METADATA_SHA256,
+                                         siglip_revision=settings.SIGLIP_REVISION,
+                                         siglip_sha256=settings.SIGLIP_SHA256)
+        except FilterLoadError as e:
+            return _filters_unavailable(str(e))
+        except Exception as e:                                   # μόνο ο τύπος: το μήνυμα μπορεί να έχει path
+            return _filters_unavailable(type(e).__name__)
+        return nsfw, food_gate
+    return None, None
+
+
+def _filters_unavailable(reason: str) -> tuple[None, None]:
+    """Fail-closed: η εφαρμογή ξεκινά (κείμενο, αναζήτηση), η φωτογραφία δίνει 503."""
+    log.warning("photo_content_filter_load_failed",
+                extra={"fields": {"reason": reason, "effect": "photo_unavailable"}})
     return None, None
 
 

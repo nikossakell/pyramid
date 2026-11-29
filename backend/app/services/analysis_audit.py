@@ -10,10 +10,16 @@ app/services/analysis_audit.py — έξοδος του μοντέλου για �
 2. Έκβαση (`suggestion_outcome`, ΜΕ participant_id): όταν το παιδί επιβεβαιώνει γεύμα με analysis_id. Payload:
    analysis_id, meal_id, analysis_found και ανά τρόφιμο {outcome, food_id[, instead_of]}, outcome ∈ OUTCOMES.
 
+3. Απόρριψη φίλτρου (`screening_rejected`): ΧΩΡΙΣ participant_id. Payload: νέο analysis_id (ΔΕΝ επιστρέφεται σε
+   κανέναν), stage, reason, scores (3 δεκαδικά), εκδόσεις μοντέλων, stored_bytes: 0. Στη γραμμή: μόνο ημερομηνία και τυχαίο id
+   (audit.record_unlinked), ώστε να μη συνδέεται με το `photo_rejected` μέσω ts ή id. Το `photo_rejected` (με
+   participant_id, για την αναστολή) γράφει μόνο reason="content", χωρίς stage και σκορ.
+
 Η σύνδεση ανάλυσης ↔ παιδιού υπάρχει ΜΟΝΟ για αναλύσεις που κατέληξαν σε επιβεβαιωμένο γεύμα. Κανένα endpoint (ούτε
 admin) δεν διαβάζει αυτές τις εγγραφές· πρόσβαση μόνο με εξαγωγή από τη βάση (Κύριος Ερευνητής, DPIA).
 """
 import uuid
+from datetime import datetime
 from typing import Any, Optional
 
 from sqlalchemy import select
@@ -21,10 +27,12 @@ from sqlalchemy.orm import Session
 
 from app.core import audit
 from app.db.models import AuditLog, Meal
+from app.services.photo_pipeline import Screening
 from app.services.suggestion_service import Suggestion
 
 ANALYSIS_EVENTS = ("photo_processed", "text_processed")
 OUTCOME_EVENT = "suggestion_outcome"
+SCREENING_EVENT = "screening_rejected"
 ACCEPTED, PORTION_CHANGED, ALTERNATIVE_CHOSEN, REMOVED, ADDED = (
     "accepted", "portion_changed", "alternative_chosen", "removed", "added")
 OUTCOMES = (ACCEPTED, PORTION_CHANGED, ALTERNATIVE_CHOSEN, REMOVED, ADDED)
@@ -40,6 +48,13 @@ def record_analysis(db: Session, event: str, analysis_id: uuid.UUID, **payload: 
     if event not in ANALYSIS_EVENTS:
         raise ValueError(f"not an analysis event: {event}")
     return audit.record(db, event, None, analysis_id=str(analysis_id), **payload)   # participant_id: ΠΟΤΕ
+
+
+def record_screening(db: Session, screening: Screening, versions: dict, now: datetime) -> AuditLog:
+    """Το analysis_id είναι νέο και δεν φεύγει από εδώ. Το commit το κάνει ο καλών."""
+    return audit.record_unlinked(db, SCREENING_EVENT, now, analysis_id=str(uuid.uuid4()), stage=screening.stage,
+                                 reason=screening.reason, scores=dict(screening.scores), stored_bytes=0,
+                                 models={"nsfw": versions["nsfw"], "food_gate": versions["food_gate"]})
 
 
 def find_analysis(db: Session, analysis_id: uuid.UUID) -> Optional[dict]:

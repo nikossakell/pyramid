@@ -36,6 +36,9 @@ dependencies = [
   "transformers>=4.46",
   "accelerate>=1.1",
   "pillow==13.0.0",
+  "onnxruntime==1.31.1",          # food gate #2: EfficientNet-B0 (CPU)
+  "torchvision==0.29.2",          # ίδια προεπεξεργασία με το Kaggle (SigLIP, EfficientNet)· θέλει torch >= 2.14
+  "sentencepiece==0.2.3",         # SiglipTokenizer
   # --- Text: Krikri over llama.cpp's HTTP server ---
   "httpx==0.28.1",
   # --- RAG ---
@@ -78,7 +81,7 @@ asyncio_mode = "auto"
 markers = [
   "slow: needs a model loaded",
   "gpu: needs a GPU",
-  "model: loads real model weights (OliveGemma); skipped automatically when OLIVEGEMMA_DIR has no weights",
+  "model: loads real model weights (OliveGemma, food gate, NSFW); see each test for its skip condition",
   "postgres: needs a real, empty PostgreSQL database in PG_TEST_URL (skipped without it)",
 ]
 

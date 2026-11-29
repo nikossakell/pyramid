@@ -127,7 +127,7 @@ def test_every_rejection_has_identical_status_and_body(app, client):
         reasons = [a.payload["reason"] for a in s.query(AuditLog).filter_by(event="photo_rejected").order_by(AuditLog.id)]
         assert s.query(Meal).count() == 0
     assert reasons == ["content_type", "content_type", "content_type", "decode", "signature", "too_large",
-                       "dimensions", "dimensions", "decode", "food_gate", "signature"]
+                       "dimensions", "dimensions", "decode", "content", "signature"]
     # bomb: το Pillow σηκώνει DecompressionBombError ήδη στο open() (κεφαλίδα 60000 x 60000): απόρριψη χωρίς αποσυμπίεση
 
 
@@ -171,7 +171,8 @@ def test_filter_exception_or_denial_rejects(app, client, child, pipeline_args, r
     r = post_photo(client, headers, jpeg())
     assert r.status_code == 422 and r.json() == {"rejected": True}
     with app.state.sessionmaker() as s:
-        assert s.query(AuditLog).filter_by(event="photo_rejected").one().payload["reason"] == reason
+        assert s.query(AuditLog).filter_by(event="photo_rejected").one().payload["reason"] == "content"
+        assert s.query(AuditLog).filter_by(event="screening_rejected").one().payload["reason"] == reason
 
 
 def test_suspension_after_five_rejections(app, client, child, db):
