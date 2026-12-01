@@ -1,5 +1,6 @@
 """/feedback/today: rule engine + presenter + ασφάλεια από alerts. R1: κανένας αριθμός στο παιδί· τα research_values
 μόνο στο feedback_record. Ανοιχτό alert kind=safety -> κανένα μήνυμα."""
+import time
 import uuid
 from datetime import timedelta
 from zoneinfo import ZoneInfo
@@ -38,6 +39,15 @@ def log_days(client, headers, n_days, complete=True, menu=MENU):
         assert r.status_code == 201, r.text
         if complete:
             assert client.post(f"/api/v1/days/{day}/complete", headers=headers).status_code == 200
+
+
+def wait_idle(app, seconds=10.0):
+    """Μέχρι να τελειώσουν οι παραγωγές στο παρασκήνιο. (Χωρίς jobs, δηλαδή πριν από το K3, δεν περιμένει.)"""
+    jobs = getattr(app.state.presenter, "jobs", None)
+    end = time.monotonic() + seconds
+    while jobs is not None and jobs.pending_count() and time.monotonic() < end:
+        time.sleep(0.01)
+    assert jobs is None or jobs.pending_count() == 0
 
 
 def test_messages_from_three_complete_days(client, child, db):
@@ -125,11 +135,16 @@ def test_llm_output_with_numbers_or_error_falls_back_to_template(app, client, ch
     _, _, headers = child
     app.state.presenter = KrikriPresenter(client=ScriptedClient(lambda _msgs: reply))   # Exception -> LLMError
     log_days(client, headers, 3)
+    first = client.get(FEEDBACK, headers=headers).json()
+    wait_idle(app)
     body = client.get(FEEDBACK, headers=headers).json()
+    assert body == first                                                       # και μετά την παραγωγή: σταθερό κείμενο
     assert body["messages"] and all("1300" not in m["text"] for m in body["messages"])
     assert_no_numbers(body)
-    reasons = {x["reason"] for x in db.query(FeedbackRecord).one().presented if x["shown_text"]}
-    assert reasons <= {"validator", "llm_error"}
+    assert {x["reason"] for x in db.query(FeedbackRecord).one().presented} == {"pending"}   # ό,τι ίσχυε στο 1ο GET
+    outcomes = {a.payload["outcome"] for a in db.query(AuditLog).filter_by(event="feedback_generation")}
+    last = db.query(AuditLog).filter_by(event="feedback_presented").order_by(AuditLog.id.desc()).first()
+    assert outcomes == {x["reason"] for x in last.payload["shown"]} == {"validator" if isinstance(reply, str) else "error"}
 
 
 def test_llm_rewording_that_passes_the_validator_is_shown(app, client, child):
@@ -137,6 +152,8 @@ def test_llm_rewording_that_passes_the_validator_is_shown(app, client, child):
     app.state.presenter = KrikriPresenter(client=ScriptedClient(lambda m: "Δοκίμασε πιο συχνά τροφές με ασβέστιο, "
                                                                           "όπως γαλακτοκομικά."))
     log_days(client, headers, 3)
+    client.get(FEEDBACK, headers=headers)
+    wait_idle(app)
     body = client.get(FEEDBACK, headers=headers).json()
     assert any(m["text"] == "Δοκίμασε πιο συχνά τροφές με ασβέστιο, όπως γαλακτοκομικά." for m in body["messages"])
     assert_no_numbers(body)

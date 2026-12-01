@@ -5,13 +5,12 @@ demo_mode: η ρύθμιση DEMO_MODE (όλα demo). photo_components: demo | r
           recognizer), αφού από 16/11 επιλέγονται χωριστά. Μόνο εδώ και στο log εκκίνησης· τίποτα προς το παιδί.
 versions: sha256 των CSV (data_versions του engine), sha256 του rag_sources.csv (μόνο ανάγνωση), εκδόσεις presenter /
           prompt, αν ο πίνακας τροφίμων έχει demo γραμμές, ονόματα μοντέλων από τις ρυθμίσεις (ή null).
-services: db (SELECT 1), llm (GET {LLM_BASE_URL}/models με LLM_PROBE_TIMEOUT_SECONDS· "not_configured" αν λείπουν οι
-          ρυθμίσεις), photo_pipeline (available | demo | unavailable), last_card_job (από τον πίνακα job_runs).
+services: db (SELECT 1), llm ("ok" μόνο αν το GET {LLM_BASE_URL}/models περιέχει το LLM_MODEL, με συνολικό όριο
+          LLM_PROBE_TIMEOUT_SECONDS· "not_configured" αν λείπουν οι ρυθμίσεις· δεν δείχνει αν το μοντέλο είναι στη
+          μνήμη), photo_pipeline (available | demo | unavailable), last_card_job (από τον πίνακα job_runs).
 Δεν επιστρέφει ποτέ URL, κλειδιά ή μηνύματα σφαλμάτων (μπορεί να περιέχουν διευθύνσεις): μόνο κλειστές τιμές.
 """
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -21,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from ai_pipeline.presentation.krikri_presenter import PRESENTER_VERSION
 from ai_pipeline.presentation.prompts import PROMPT_VERSION
+from ai_pipeline.text.krikri_client import LLMError, OpenAICompatibleClient
 
 from app.config import Settings
 from app.core.clock import aware
@@ -31,21 +31,19 @@ from app.services.photo_pipeline import PhotoPipeline
 LLM_PROBE_TIMEOUT_SECONDS = 2.0     # ΠΡΟΣΧΕΔΙΟ: η κονσόλα δεν περιμένει το μοντέλο
 RAG_SOURCES_CSV = "rag_sources.csv"
 
-LlmProbe = Callable[[str, float], bool]
+LlmProbe = Callable[[str, str, float], bool]
 
 
-def http_llm_probe(base_url: str, timeout_s: float) -> bool:
-    """True αν το GET {base_url}/models απαντά 2xx μέσα στο timeout. Τοπικός server: ποτέ μέσω proxy."""
-    url = base_url.rstrip("/") + "/models"
-    if urllib.parse.urlparse(url).scheme not in ("http", "https"):
+def http_llm_probe(base_url: str, model: str, timeout_s: float) -> bool:
+    """True μόνο αν το GET {base_url}/models περιέχει το model. Ίδιος κώδικας client με τον presenter (ίδιο συνολικό
+    όριο χρόνου· τοπικός server: ποτέ μέσω proxy). Το Ollama γράφει «όνομα:latest» όταν δεν έχει δοθεί tag, άρα χωρίς
+    tag δεκτό είναι και το «:latest»· κανένα άλλο tag."""
+    if urllib.parse.urlparse(base_url).scheme not in ("http", "https"):
         return False
-    host = urllib.parse.urlparse(url).hostname or ""
-    opener = (urllib.request.build_opener(urllib.request.ProxyHandler({}))
-              if host in {"localhost", "127.0.0.1", "::1"} else urllib.request.build_opener())
+    wanted = {model} if ":" in model.rsplit("/", 1)[-1] else {model, f"{model}:latest"}
     try:
-        with opener.open(urllib.request.Request(url, method="GET"), timeout=timeout_s) as resp:
-            return 200 <= resp.status < 300
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return any(m in wanted for m in OpenAICompatibleClient(base_url, model, timeout_s=timeout_s).available_models())
+    except LLMError:
         return False
 
 
@@ -61,7 +59,8 @@ def _llm_status(settings: Settings, probe: LlmProbe) -> str:
     if not (settings.LLM_BASE_URL and settings.LLM_MODEL):
         return "not_configured"
     try:
-        return "ok" if probe(settings.LLM_BASE_URL, LLM_PROBE_TIMEOUT_SECONDS) else "unavailable"
+        found = probe(settings.LLM_BASE_URL, settings.LLM_MODEL, LLM_PROBE_TIMEOUT_SECONDS)
+        return "ok" if found else "unavailable"
     except Exception:
         return "unavailable"
 

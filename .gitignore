@@ -106,3 +106,4 @@ frontend/public/models/
 
 # --- Responsive screenshots (frontend, Στάδιο 4) ---
 frontend/screenshots/
+.claude/
