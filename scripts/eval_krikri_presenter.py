@@ -27,9 +27,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from ai_pipeline.presentation.krikri_presenter import KrikriPresenter, clean_output   # noqa: E402
-from ai_pipeline.presentation.prompts import build_messages                          # noqa: E402
-from ai_pipeline.presentation.safety_validator import validate_child_text            # noqa: E402
+from ai_pipeline.presentation.krikri_presenter import PRESENTER_VERSION, KrikriPresenter, clean_output   # noqa: E402
+from ai_pipeline.presentation.prompts import PROMPT_VERSION, build_messages          # noqa: E402
+from ai_pipeline.presentation.safety_validator import VALIDATOR_VERSION, validate_child_text   # noqa: E402
 from ai_pipeline.presentation.templates import render_fallback                       # noqa: E402
 from ai_pipeline.text.krikri_client import LLMError, OpenAICompatibleClient          # noqa: E402
 from rule_engine.models import IntakeStatus as S, NutrientEvaluation                 # noqa: E402
@@ -77,7 +77,8 @@ for rule in all_nutrient_rules():
 
 with (args.out / "krikri_eval.jsonl").open("w", encoding="utf-8") as f:
     meta = {"model": args.model, "base_url": args.base_url, "temperature": args.temperature,
-            "params": presenter.params, "lexicon_versions": presenter.lexicon.versions}
+            "params": presenter.params, "presenter_version": PRESENTER_VERSION, "prompt_version": PROMPT_VERSION,
+            "validator_version": VALIDATOR_VERSION, "lexicon_versions": presenter.lexicon.versions}
     f.write(json.dumps({"meta": meta}, ensure_ascii=False) + "\n")
     for r in rows:
         f.write(json.dumps(r, ensure_ascii=False) + "\n")

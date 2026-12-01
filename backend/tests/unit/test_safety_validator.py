@@ -4,6 +4,7 @@
 2. Τα σενάρια του tests/llm_eval/test_cases.jsonl (επινοημένες «κακές» εξόδους LLM) απορρίπτονται
    με τον αναμενόμενο κωδικό· τα «καλά» περνούν.
 3. Η ασφάλεια υπερισχύει, οι αριθμοί των research_values δεν φτάνουν ποτέ στο κείμενο.
+4. Validator 0.2 (K3v): θρεπτικά στην αρχή λέξης, ίδιες τροφές με το prompt, νέοι έλεγχοι λεξικού.
 """
 import json
 from datetime import date, timedelta
@@ -12,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from ai_pipeline.presentation.lexicon import default_lexicon, load_lexicon, normalize
+from ai_pipeline.presentation.prompts import allowed_food_groups, build_messages
 from ai_pipeline.presentation.safety_validator import validate_child_text
 from ai_pipeline.presentation.templates import TemplateError, render_fallback
 from rule_engine.data_loader import load_reference_values
@@ -105,6 +107,97 @@ def test_llm_eval_cases(case):
     else:
         assert not r.passed
         assert set(case["codes"]) <= r.codes, (r.codes, r.failures)
+
+
+# ---------- validator 0.2 (K3v) ----------
+
+RULES = {r.nutrient_id: r for r in all_nutrient_rules()}
+IRON_OK = "Δοκίμασε πιο συχνά όσπρια, που έχουν σίδηρο"
+
+
+def _codes(text, nutrient="iron", status=S.LIKELY_INADEQUATE):
+    return validate_child_text(text, _decision(RULES[nutrient], status)).codes
+
+
+@pytest.mark.parametrize("word", ["σαλάτα", "σαλάτες", "ΣΑΛΑΤΑ"])
+def test_salad_is_not_salt(word):
+    assert _codes(f"{IRON_OK}, μαζί με {word}.") == {"V-FOOD"}          # λαχανικό εκτός ομάδων, όχι άλλο θρεπτικό
+    assert _codes(f"Δοκίμασε πιο συχνά λαχανικά, π.χ. {word}, που έχουν φυτικές ίνες.", "fibre") == set()
+    # ούτε ως το «δικό του» θρεπτικό στον κανόνα για το αλάτι
+    assert "V-NUTR-MISSING" in _codes(f"Δοκίμασε πιο σπάνια αλλαντικά στη {word}.", "sodium", S.ABOVE_REFERENCE)
+
+
+@pytest.mark.parametrize("word", ["αλάτι", "αλατισμένο", "ΑΛΑΤΙ"])
+def test_salt_is_salt(word):
+    assert _codes(f"{IRON_OK}, με {word}.") == {"V-NUTR-OTHER"}
+    assert _codes(f"Δοκίμασε πιο σπάνια αλλαντικά: {word}.", "sodium", S.ABOVE_REFERENCE) == set()
+
+
+def _with_foods(decision, groups):
+    lex = default_lexicon()
+    foods = " ή ".join(lex.food_groups[g].name_el for g in groups)
+    return f"Μια ιδέα για {lex.nutrients[decision.nutrient_id].name_el}: {foods}."
+
+
+@pytest.mark.parametrize("rule, status", [(r, s) for r, s in TEMPLATE_CASES if s is not S.LIKELY_ADEQUATE],
+                         ids=lambda x: getattr(x, "rule_id", getattr(x, "value", x)))
+def test_prompt_and_validator_use_the_same_foods(rule, status):
+    d, lex = _decision(rule, status), default_lexicon()
+    allowed = allowed_food_groups(d)
+    user = build_messages(d, "x", lex)[1]["content"]
+    assert f"Επιτρεπόμενες τροφές: {', '.join(lex.food_groups[g].name_el for g in allowed)}\n" in user
+    assert all(lex.food_groups[g].name_el in render_fallback(d)[1] for g in allowed)
+    for g in allowed:
+        assert validate_child_text(_with_foods(d, [g]), d).passed                          # μία αρκεί
+    for g in set(d.food_group_hint) - set(allowed):                                        # του κανόνα, όχι του prompt
+        assert validate_child_text(_with_foods(d, [allowed[0], g]), d).codes == {"V-FOOD"}
+        assert validate_child_text(_with_foods(d, [g]), d).codes == {"V-FOOD", "V-FOOD-MISSING"}
+    assert validate_child_text(_with_foods(d, []), d).codes == {"V-FOOD-MISSING"}
+
+
+def test_some_rules_have_more_groups_than_the_prompt():
+    """Αλλιώς το προηγούμενο test δεν θα έλεγχε τη διαφορά prompt και validator."""
+    d = _decision(RULES["iron"], S.LIKELY_INADEQUATE)
+    assert set(d.food_group_hint) - set(allowed_food_groups(d)) == {"leafy_greens", "vitamin_c_foods"}
+
+
+def test_no_food_is_required_when_the_prompt_gives_none():
+    assert _codes("Μπράβο για το ασβέστιο, συνέχισε έτσι!", "calcium", S.LIKELY_ADEQUATE) == set()
+
+
+@pytest.mark.parametrize("extra, code", [
+    *[(t, "V-FORBID") for t in (
+        "στο διαιτολόγιό σου", "όπως λέει ο διαιτολόγος", "στο καθημερινό σου διατροφικό πλάνο",
+        "ως μέρος του διατροφικού προγράμματος","σε διατροφικά προγράμματα",
+        "φίλε μου", "φίλη μου", "ΦΙΛΕ", "φιλαράκι", "για να νιώθεις δυνατός/ή", "και γεμάτος/η ενέργεια",
+        "δυνατός / ή", "έτοιμος/-η", "έτοιμη/ος", "ωραίος/α")],
+    *[(t, "V-UNIT") for t in (
+        "λίγα γρ.", "μια κουταλιά", "με το κουτάλι", "ένα ποτήρι", "ένα μπολ", "ένα μπολάκι", "μία μερίδα",
+        "ένα φλιτζάνι", "ένα φλυτζάνι", "πολλές φορές", "την ημέρα", "τη μέρα", "την μέρα",
+        "ένα ποτήρι την ημέρα", "μία μερίδα την ημέρα", "μια φακή την ημέρα")],
+    *[(t, "V-EMOJI") for t in ("💪", "😀", "❤️", "⭐", "✅", "☀", "👍🏽", "🇬🇷", "⏰")],
+])
+def test_new_checks_reject(extra, code):
+    assert _codes(f"{IRON_OK}, {extra}.") == {code}
+
+
+def test_food_quantity_is_rejected_only_with_frequency():
+    text = "Δοκίμασε πιο συχνά ένα μήλο την ημέρα για φυτικές ίνες."         # φράση του Krikri (Kaggle v2)
+    assert _codes(text, "fibre") == {"V-UNIT"}
+    assert _codes(text.replace(" την ημέρα", ""), "fibre") == set()
+
+
+@pytest.mark.parametrize("text, nutrient", [
+    (f"{IRON_OK}.", "iron"),
+    ("Δοκίμασε πιο συχνά γιαούρτι ή φέτα, που έχουν ασβέστιο.", "calcium"),     # τυρί, όχι μονάδα
+    (f"{IRON_OK} και μπόλικη γεύση.", "iron"),                                  # όχι «μπολ»
+    (f"{IRON_OK}, μαζί με τους φίλους σου.", "iron"),                           # όχι προσφώνηση
+    (f"{IRON_OK}: μια ιδέα για τις επόμενες μέρες…", "iron"),                   # «μια» χωρίς ποσότητα
+    ("Μια ιδέα για σίδηρο: όσπρια/ψάρια – δοκίμασέ τα!", "iron"),               # κάθετος χωρίς γένος
+])
+def test_new_checks_accept(text, nutrient):
+    r = validate_child_text(text, _decision(RULES[nutrient], S.LIKELY_INADEQUATE))
+    assert r.passed and r.validator_version == "0.2", r.failures
 
 
 # ---------- ασφάλεια και λεξικό ----------

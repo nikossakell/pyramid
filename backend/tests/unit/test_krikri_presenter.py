@@ -12,8 +12,9 @@ from pathlib import Path
 import pytest
 
 from ai_pipeline.presentation.krikri_presenter import PRESENTER_VERSION, BackgroundJobs, KrikriPresenter, clean_output
-from ai_pipeline.presentation.prompts import age_band, build_messages
+from ai_pipeline.presentation.prompts import PROMPT_VERSION, SYSTEM_PROMPT, age_band, build_messages
 from ai_pipeline.presentation.lexicon import default_lexicon
+from ai_pipeline.presentation.safety_validator import VALIDATOR_VERSION
 from ai_pipeline.presentation.templates import render_fallback
 from ai_pipeline.text.krikri_client import LLMBusy, LLMError, LLMTimeout, OpenAICompatibleClient, ScriptedClient
 from rule_engine.data_loader import load_reference_values
@@ -60,6 +61,11 @@ def test_no_prompt_for_non_presentable_status():
         build_messages(decision(status=S.INSUFFICIENT_DATA), "x", default_lexicon())
 
 
+def test_prompt_asks_for_neutral_wording_and_at_least_one_food():
+    assert "χωρίς προσφώνηση" in SYSTEM_PROMPT and "χωρίς επίθετα με γένος" in SYSTEM_PROMPT
+    assert "ανάφερε τουλάχιστον μία" in SYSTEM_PROMPT
+
+
 # ---------- presenter ----------
 
 def test_valid_llm_output_is_used():
@@ -77,6 +83,11 @@ def test_valid_llm_output_is_used():
     ("Έχεις έλλειψη σιδήρου, φάε κρέας.", "V-DIAG"),
     ("Eat more beans for iron!", "V-LANG"),
     ("Για σίδηρο δοκίμασε ένα ποτήρι γάλα.", "V-FOOD"),
+    ("Για σίδηρο δοκίμασε πιο συχνά όσπρια ή σπανάκι.", "V-FOOD"),      # ομάδα του κανόνα, όχι του prompt
+    ("Δοκίμασε πιο συχνά τροφές με σίδηρο!", "V-FOOD-MISSING"),
+    ("Φίλε μου, δοκίμασε πιο συχνά όσπρια για σίδηρο!", "V-FORBID"),
+    ("Φάε μία μερίδα όσπρια για σίδηρο.", "V-UNIT"),
+    ("Δοκίμασε πιο συχνά όσπρια για σίδηρο! 💪", "V-EMOJI"),
 ])
 def test_invalid_llm_output_falls_back_to_template(bad, code):
     m = KrikriPresenter(ScriptedClient([bad])).present(decision())
@@ -116,6 +127,8 @@ def test_prepare_never_calls_the_llm():
     assert (m.source, m.reason) == ("template", "pending") and m.text == render_fallback(decision())[1]
     assert client.calls == [] and m.audit()["message_key"] == m.message_key and len(m.message_key) == 64
     assert m.audit()["presenter_version"] == PRESENTER_VERSION == "0.2"
+    assert m.audit()["prompt_version"] == PROMPT_VERSION == "0.2"
+    assert m.audit()["validator_version"] == VALIDATOR_VERSION == "0.2"
     assert p.present(decision(), age_years=12).message_key == m.message_key     # ίδιο μήνυμα πριν και μετά την παραγωγή
 
 
@@ -135,7 +148,7 @@ def test_message_key_changes_with_anything_that_affects_the_text_or_its_check():
     variants = [key(), key(age=14), key(model="m2"), key(temperature=0.0), key(lexicon=other_lexicon),
                 key(decision(status=S.UNCERTAIN)), key(decision(SODIUM, S.ABOVE_REFERENCE)),
                 key(replace(decision(), rule_version="9")),
-                key(replace(decision(), food_group_hint=decision().food_group_hint[:4]))]   # 5η ομάδα: μόνο ο validator
+                key(replace(decision(), food_group_hint=decision().food_group_hint[:4]))]   # 5η ομάδα: μόνο στο key
     assert len(set(variants)) == len(variants)
     assert key() == key(age=11) == key(replace(decision(), research_values={"AR": 1.0}))    # ίδιο εύρος / ίδιο μήνυμα
 
