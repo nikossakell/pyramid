@@ -5,6 +5,7 @@
    με τον αναμενόμενο κωδικό· τα «καλά» περνούν.
 3. Η ασφάλεια υπερισχύει, οι αριθμοί των research_values δεν φτάνουν ποτέ στο κείμενο.
 4. Validator 0.2 (K3v): θρεπτικά στην αρχή λέξης, ίδιες τροφές με το prompt, νέοι έλεγχοι λεξικού.
+5. Validator 0.3 (K3b): διφορούμενα θέματα τροφίμων μόνο ως ολόκληρη λέξη.
 """
 import json
 from datetime import date, timedelta
@@ -197,7 +198,43 @@ def test_food_quantity_is_rejected_only_with_frequency():
 ])
 def test_new_checks_accept(text, nutrient):
     r = validate_child_text(text, _decision(RULES[nutrient], S.LIKELY_INADEQUATE))
-    assert r.passed and r.validator_version == "0.2", r.failures
+    assert r.passed and r.validator_version == "0.3", r.failures
+
+
+# ---------- validator 0.3 (K3b): διφορούμενα θέματα τροφίμων ----------
+
+@pytest.mark.parametrize("word", ["χορταστικό", "χορταστικά", "χορταίνεις", "τον Αύγουστο", "την αυγή", "καρότσι",
+                                  "αρνιέσαι", "βρώμικο", "ροκανίζεις", "φάκελο"])
+def test_lookalike_words_are_not_foods(word):
+    assert _codes(f"{IRON_OK}: {word}.") == set()                         # ούτε τροφή εκτός ομάδων...
+    for nutrient in RULES:                                                # ...ούτε αναφορά επιτρεπόμενης τροφής
+        status = S.ABOVE_REFERENCE if nutrient == "sodium" else S.LIKELY_INADEQUATE
+        d = _decision(RULES[nutrient], status)
+        assert validate_child_text(f"{_with_foods(d, [])} {word}.", d).codes == {"V-FOOD-MISSING"}
+
+
+@pytest.mark.parametrize("word, nutrient", [
+    ("χόρτα", "folate"), ("χόρτων", "folate"), ("χορταρικά", "folate"), ("χορτόπιτα", "folate"), ("ρόκα", "folate"),
+    ("ρόκας", "folate"), ("αυγό", "protein"), ("ΑΥΓΑ", "protein"), ("αυγολέμονο", "protein"), ("φακές", "iron"),
+    ("φακή", "iron"), ("αρνί", "iron"), ("αρνίσιο", "iron"), ("καρότα", "vitamin_a"), ("καροτάκια", "vitamin_a")])
+def test_real_foods_still_count(word, nutrient):
+    d = _decision(RULES[nutrient], S.LIKELY_INADEQUATE)
+    assert validate_child_text(f"{_with_foods(d, [])} {word}.", d).passed
+    assert "V-FOOD" in _codes(f"Δοκίμασε πιο συχνά πιπεριές ή {word} για βιταμίνη C.", "vitamin_c")
+
+
+def test_oats_still_count_outside_the_groups():
+    assert _codes(f"{IRON_OK}, με βρώμη.") == {"V-FOOD"}
+
+
+def test_fats_are_a_nutrient_but_oily_fish_is_a_food():
+    vit_d = "Μια ιδέα για βιταμίνη D: "
+    assert _codes(f"{vit_d}λιπαρά ψάρια.", "vitamin_d") == set()
+    assert _codes(f"{vit_d}ΛΙΠΑΡΑ ΨΑΡΙΑ.", "vitamin_d") == set()
+    assert _codes(f"{vit_d}λιπαρά.", "vitamin_d") == {"V-NUTR-OTHER", "V-FOOD-MISSING"}
+    assert _codes(f"{vit_d}λιπαρά ψάρια με λίγα λιπαρά.", "vitamin_d") == {"V-NUTR-OTHER"}
+    assert _codes(f"{IRON_OK} και λίγα λιπαρά.") == {"V-NUTR-OTHER"}       # πριν: V-FOOD· κόβεται ακόμα
+    assert _codes("Δοκίμασε πιο συχνά γιαούρτι ή λιπαρά ψάρια για ασβέστιο.", "calcium") == {"V-FOOD"}
 
 
 # ---------- ασφάλεια και λεξικό ----------

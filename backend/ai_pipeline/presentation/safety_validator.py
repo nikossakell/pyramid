@@ -33,6 +33,9 @@ CSV να πιάνεται στα tests) και την έξοδο του Krikri (
   V-FOOD-MISSING  δόθηκαν ομάδες τροφίμων και το κείμενο δεν αναφέρει καμία
 
 Τα μοτίβα του nutrient_names_el.csv ταιριάζουν ΜΟΝΟ στην αρχή λέξης: το «σαλάτα» δεν είναι «αλάτι».
+Τα θέματα του food_groups.csv ταιριάζουν στην αρχή λέξης. Όσα μπερδεύονται με άλλη συνηθισμένη λέξη ταιριάζουν
+ΜΟΝΟ σε ολόκληρη λέξη (_WHOLE_WORD): το «χορταστικό» δεν είναι «χόρτα». Τα σκέτα «λιπαρά» είναι θρεπτικό
+(V-NUTR-OTHER), όχι τροφή· τα «λιπαρά ψάρια» αναγνωρίζονται από το «ψάρια».
 
 ΓΝΩΣΤΟΣ ΠΕΡΙΟΡΙΣΜΟΣ: ο έλεγχος V-FOOD πιάνει μόνο τρόφιμα που υπάρχουν στις λέξεις-κλειδιά του
 food_groups.csv. Ένα τρόφιμο εκτός λεξικού (π.χ. «σοκολάτα») δεν ανιχνεύεται. Γι' αυτό το prompt
@@ -51,7 +54,7 @@ from rule_engine.safety_rules import SafetyDecision
 from .lexicon import Lexicon, Term, default_lexicon, normalize, tokens
 from .prompts import allowed_food_groups
 
-VALIDATOR_VERSION = "0.2"
+VALIDATOR_VERSION = "0.3"
 MAX_CHARS = 300          # ΠΡΟΣΧΕΔΙΟ
 MAX_SENTENCES = 3        # ΠΡΟΣΧΕΔΙΟ
 MIN_GREEK_RATIO = 0.9    # ΠΡΟΣΧΕΔΙΟ: ποσοστό ελληνικών γραμμάτων
@@ -70,6 +73,19 @@ _LINK = re.compile(r"https?://|www\.|@")
 _EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u20E3]")
 # Διπλό γένος σε κανονικοποιημένο κείμενο: «δυνατός/ή», «γεμάτος/η», «ωραίος / -α», «έτοιμη/ος». Πιάνει και «και/ή».
 _DOUBLE_GENDER = re.compile(r"\w+\s*/\s*-?\s*(?:η|α|οσ)(?!\w)")
+# ΠΡΟΣΧΕΔΙΟ (K3b): θέμα του food_groups.csv -> οι ολόκληρες λέξεις που είναι τρόφιμο (κανονικοποιημένες).
+# Δεξιά, η λέξη με την οποία μπερδεύεται το θέμα. None: το θέμα μόνο του δεν είναι ποτέ τρόφιμο.
+_WHOLE_WORD: dict[str, Optional[re.Pattern]] = {
+    "χορτ": re.compile(r"χορτ(?:ο|α|ου|ων|αρικ\w+|οπιτ\w+|οσουπ\w+)"),              # χορταστικό, χορταίνω
+    "αυγ": re.compile(r"αυγ(?:ο|α|ου|ων|ουλ\w+|ολεμον\w+|οφετ\w+)"),                # Αύγουστος, αυγή
+    "καροτ": re.compile(r"καροτ(?:ο|α|ου|ων|ακι\w*|οσουπ\w+|οσαλατ\w+|οκεικ|οπιτ\w+)"),  # καρότσι
+    "αρνι": re.compile(r"αρνι(?:α|ου|ων|σι\w+)?"),                                   # αρνιέμαι
+    "βρωμ": re.compile(r"βρωμησ?"),                                                  # βρώμικο
+    "ροκα": re.compile(r"ροκασ?"),                                                   # ροκανίζω
+    "φακε": re.compile(r"φακεσ"),                                                    # φάκελος
+    "λιπαρ": None,                                                                   # λιπαρά = θρεπτικό
+}
+_OILY_FISH = re.compile(r"(?<!\w)λιπαρ\w*\s+(?=ψαρ)")
 
 
 @dataclass(frozen=True)
@@ -102,6 +118,16 @@ def _hits(terms: tuple[Term, ...], norm: str, toks: list[str]) -> list[str]:
         elif t.match == "phrase" and re.search(r"(?<!\w)" + re.escape(t.term), norm):
             out.append(t.term)
     return out
+
+
+def _is_food(token: str, stems: set[str]) -> bool:
+    for stem in stems:
+        if stem not in _WHOLE_WORD:
+            if token.startswith(stem):
+                return True
+        elif _WHOLE_WORD[stem] is not None and _WHOLE_WORD[stem].fullmatch(token):
+            return True
+    return False
 
 
 @lru_cache(maxsize=None)
@@ -186,7 +212,8 @@ def validate_child_text(text: str, decision: RuleDecision, lexicon: Optional[Lex
     # Άλλα θρεπτικά
     others = [n.nutrient_id for nid, n in lex.nutrients.items()
               if nid != decision.nutrient_id and _at_word_start(n.pattern).search(rest)]
-    others += _hits(lex.terms_of("other_nutrient"), rest, rest_toks)
+    no_oily = _OILY_FISH.sub("", rest)                     # «λιπαρά ψάρια» = τρόφιμο· τα σκέτα «λιπαρά» = άλλο θρεπτικό
+    others += _hits(lex.terms_of("other_nutrient"), no_oily, tokens(no_oily))
     if not decision.nutrient_id.startswith("vitamin_") and any(t.startswith("βιταμιν") for t in rest_toks):
         others.append("βιταμιν*")
     if others:
@@ -196,11 +223,10 @@ def validate_child_text(text: str, decision: RuleDecision, lexicon: Optional[Lex
     groups = allowed_food_groups(decision)
     allowed = {s for g in groups if g in lex.food_groups for s in lex.food_groups[g].stems}
     all_stems = {s for g in lex.food_groups.values() for s in g.stems}
-    outside = sorted({tok for tok in toks
-                      if any(tok.startswith(s) for s in all_stems) and not any(tok.startswith(s) for s in allowed)})
+    outside = sorted({tok for tok in toks if _is_food(tok, all_stems) and not _is_food(tok, allowed)})
     if outside:
         fail("V-FOOD", f"foods outside prompt groups {outside}")
-    if groups and not any(tok.startswith(s) for tok in toks for s in allowed):
+    if groups and not any(_is_food(tok, allowed) for tok in toks):
         fail("V-FOOD-MISSING", f"no food from {list(groups)}")
 
     return ValidationResult(tuple(fails))
