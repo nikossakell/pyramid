@@ -1,0 +1,3 @@
+﻿μοντέλο,endpoint,context (/api/ps),context (log),VRAM MiB (/api/ps)
+ilsp/llama-krikri-8b-instruct:q4_k_m,/v1,131072,131072,23607
+pyramid-krikri,/v1,4096,4096,5103
