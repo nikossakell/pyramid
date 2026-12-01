@@ -446,13 +446,13 @@ def test_system_status_without_models(app, client, child, db):
 def test_system_status_services(app, client, db):
     calls = []
 
-    def probe(base_url, timeout_s):
-        calls.append((base_url, timeout_s))
+    def probe(base_url, model, timeout_s):
+        calls.append((base_url, model, timeout_s))
         return True
 
     app.state.llm_probe = probe
     body = client.get(STATUS, headers=ADMIN).json()
-    assert calls == [("http://llm.internal:8080/v1", 2.0)]                        # GET /models με timeout 2 s
+    assert calls == [("http://llm.internal:8080/v1", "krikri-test", 2.0)]         # GET /models με timeout 2 s
     assert body["services"]["llm"] == "ok" and body["services"]["photo_pipeline"] == "demo"
     assert body["demo_mode"] is True                                              # ορατό στην κονσόλα (A03)
     assert body["photo_components"] == {"nsfw": "demo", "food_gate": "demo", "recognizer": "demo"}
@@ -460,10 +460,10 @@ def test_system_status_services(app, client, db):
                                           "recognizer": "demo-1"}
     assert "llm.internal" not in json.dumps(body)                                 # το URL δεν βγαίνει
 
-    app.state.llm_probe = lambda base_url, timeout_s: False
+    app.state.llm_probe = lambda base_url, model, timeout_s: False
     assert client.get(STATUS, headers=ADMIN).json()["services"]["llm"] == "unavailable"
 
-    def boom(base_url, timeout_s):
+    def boom(base_url, model, timeout_s):
         raise RuntimeError("secret detail http://llm.internal")
     app.state.llm_probe = boom
     r = client.get(STATUS, headers=ADMIN)
@@ -473,9 +473,9 @@ def test_system_status_services(app, client, db):
 def test_http_llm_probe_fails_closed_and_fast():
     from app.services.system_status import LLM_PROBE_TIMEOUT_SECONDS, http_llm_probe
     assert LLM_PROBE_TIMEOUT_SECONDS == 2.0                                       # ΠΡΟΣΧΕΔΙΟ
-    assert http_llm_probe("http://127.0.0.1:9/v1", 0.5) is False                  # κλειστή θύρα: unavailable, όχι σφάλμα
-    assert http_llm_probe("file:///etc/passwd", 0.5) is False                     # μόνο http/https
-    assert http_llm_probe("not a url", 0.5) is False
+    assert http_llm_probe("http://127.0.0.1:9/v1", "m", 0.5) is False             # κλειστή θύρα: unavailable, όχι σφάλμα
+    assert http_llm_probe("file:///etc/passwd", "m", 0.5) is False                # μόνο http/https
+    assert http_llm_probe("not a url", "m", 0.5) is False
 
 
 def test_job_runs_and_last_card_job(app, client, db):

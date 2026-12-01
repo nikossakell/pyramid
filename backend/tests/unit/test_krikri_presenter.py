@@ -3,17 +3,20 @@
 import json
 import re
 import threading
+import time
+from dataclasses import replace
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
 
-from ai_pipeline.presentation.krikri_presenter import KrikriPresenter, clean_output
-from ai_pipeline.presentation.prompts import age_band, build_messages
+from ai_pipeline.presentation.krikri_presenter import PRESENTER_VERSION, BackgroundJobs, KrikriPresenter, clean_output
+from ai_pipeline.presentation.prompts import PROMPT_VERSION, SYSTEM_PROMPT, age_band, build_messages
 from ai_pipeline.presentation.lexicon import default_lexicon
+from ai_pipeline.presentation.safety_validator import VALIDATOR_VERSION
 from ai_pipeline.presentation.templates import render_fallback
-from ai_pipeline.text.krikri_client import LLMError, OpenAICompatibleClient, ScriptedClient
+from ai_pipeline.text.krikri_client import LLMBusy, LLMError, LLMTimeout, OpenAICompatibleClient, ScriptedClient
 from rule_engine.data_loader import load_reference_values
 from rule_engine.engine import NutritionRuleEngine
 from rule_engine.models import DailyIntake, EvaluationContext, IntakeStatus, NutrientEvaluation, Sex, UserProfile
@@ -58,6 +61,11 @@ def test_no_prompt_for_non_presentable_status():
         build_messages(decision(status=S.INSUFFICIENT_DATA), "x", default_lexicon())
 
 
+def test_prompt_asks_for_neutral_wording_and_at_least_one_food():
+    assert "χωρίς προσφώνηση" in SYSTEM_PROMPT and "χωρίς επίθετα με γένος" in SYSTEM_PROMPT
+    assert "ανάφερε τουλάχιστον μία" in SYSTEM_PROMPT
+
+
 # ---------- presenter ----------
 
 def test_valid_llm_output_is_used():
@@ -75,6 +83,11 @@ def test_valid_llm_output_is_used():
     ("Έχεις έλλειψη σιδήρου, φάε κρέας.", "V-DIAG"),
     ("Eat more beans for iron!", "V-LANG"),
     ("Για σίδηρο δοκίμασε ένα ποτήρι γάλα.", "V-FOOD"),
+    ("Για σίδηρο δοκίμασε πιο συχνά όσπρια ή σπανάκι.", "V-FOOD"),      # ομάδα του κανόνα, όχι του prompt
+    ("Δοκίμασε πιο συχνά τροφές με σίδηρο!", "V-FOOD-MISSING"),
+    ("Φίλε μου, δοκίμασε πιο συχνά όσπρια για σίδηρο!", "V-FORBID"),
+    ("Φάε μία μερίδα όσπρια για σίδηρο.", "V-UNIT"),
+    ("Δοκίμασε πιο συχνά όσπρια για σίδηρο! 💪", "V-EMOJI"),
 ])
 def test_invalid_llm_output_falls_back_to_template(bad, code):
     m = KrikriPresenter(ScriptedClient([bad])).present(decision())
@@ -90,7 +103,115 @@ def test_retry_then_success():
 
 def test_llm_error_falls_back():
     m = KrikriPresenter(ScriptedClient([TimeoutError("timeout")])).present(decision())
-    assert m.source == "template" and m.reason == "llm_error" and "timeout" in m.llm_error
+    assert m.source == "template" and m.reason == "error" and "timeout" in m.llm_error
+
+
+@pytest.mark.parametrize("error, reason", [(LLMBusy("x"), "busy"), (LLMTimeout("x"), "timeout"),
+                                           (LLMError("x"), "error"), (ValueError("x"), "error")])
+def test_fallback_reason_for_each_error(error, reason):
+    class Failing:
+        model_id = "m"
+
+        def generate(self, *args, **kwargs):
+            raise error
+    m = KrikriPresenter(Failing()).present(decision())
+    assert (m.source, m.reason) == ("template", reason) and m.text == render_fallback(decision())[1]
+
+
+# ---------- prepare (άμεσο) και message_key ----------
+
+def test_prepare_never_calls_the_llm():
+    client = ScriptedClient([GOOD_IRON])
+    p = KrikriPresenter(client)
+    m = p.prepare(decision(), age_years=12)
+    assert (m.source, m.reason) == ("template", "pending") and m.text == render_fallback(decision())[1]
+    assert client.calls == [] and m.audit()["message_key"] == m.message_key and len(m.message_key) == 64
+    assert m.audit()["presenter_version"] == PRESENTER_VERSION == "0.2"
+    assert m.audit()["prompt_version"] == PROMPT_VERSION == "0.2"
+    assert m.audit()["validator_version"] == VALIDATOR_VERSION == "0.3"
+    assert p.present(decision(), age_years=12).message_key == m.message_key     # ίδιο μήνυμα πριν και μετά την παραγωγή
+
+
+def test_prepare_without_client_safety_or_template():
+    safety = evaluate_safety(SafetySignals(RiskLevel.MODERATE, "disordered_eating"))
+    assert KrikriPresenter(None).prepare(decision()).reason == "no_client"
+    assert KrikriPresenter(ScriptedClient([])).prepare(decision(), safety=safety).text is None
+    assert KrikriPresenter(ScriptedClient([])).prepare(decision(status=S.INSUFFICIENT_DATA)).reason == "no_template"
+
+
+def test_message_key_changes_with_anything_that_affects_the_text_or_its_check():
+    def key(d=None, age=12, model="m", lexicon=None, **params):
+        return KrikriPresenter(ScriptedClient([], model_id=model), lexicon, params).prepare(
+            d or decision(), age_years=age).message_key
+    lex = default_lexicon()
+    other_lexicon = replace(lex, versions={**lex.versions, "validator_lexicon_el.csv": "0" * 64})
+    variants = [key(), key(age=14), key(model="m2"), key(temperature=0.0), key(lexicon=other_lexicon),
+                key(decision(status=S.UNCERTAIN)), key(decision(SODIUM, S.ABOVE_REFERENCE)),
+                key(replace(decision(), rule_version="9")),
+                key(replace(decision(), food_group_hint=decision().food_group_hint[:4]))]   # 5η ομάδα: μόνο στο key
+    assert len(set(variants)) == len(variants)
+    assert key() == key(age=11) == key(replace(decision(), research_values={"AR": 1.0}))    # ίδιο εύρος / ίδιο μήνυμα
+
+
+# ---------- BackgroundJobs ----------
+
+def wait_empty(jobs):
+    end = time.monotonic() + 5
+    while jobs.pending_count() and time.monotonic() < end:
+        time.sleep(0.005)
+    assert jobs.pending_count() == 0
+
+
+def test_background_jobs_one_per_key_in_order_one_at_a_time():
+    jobs, gate, done, active = BackgroundJobs(), threading.Event(), [], []
+
+    def job(name):
+        def run():
+            active.append(name)
+            assert len(active) == 1
+            gate.wait(5)
+            done.append(name)
+            active.remove(name)
+        return run
+    for name in "ab":
+        assert jobs.reserve(name, 2) == "reserved"
+        jobs.start(name, job(name))
+    assert jobs.reserve("a", 2) == jobs.reserve("b", 2) == "pending"            # σε εκτέλεση και στην ουρά
+    assert jobs.reserve("c", 2) == "busy" and not jobs.is_pending("c")
+    gate.set()
+    wait_empty(jobs)
+    assert done == ["a", "b"] and jobs.reserve("a", 2) == "reserved"
+    jobs.release("a")
+    assert not jobs.is_pending("a")
+
+
+@pytest.mark.parametrize("error", [RuntimeError("SECRET"), SystemExit("SECRET")])
+def test_background_job_failure_does_not_stop_the_queue(caplog, error):
+    jobs, done = BackgroundJobs(), []
+
+    def fail():
+        raise error
+    for name, job in (("bad", fail), ("good", lambda: done.append(1))):
+        assert jobs.reserve(name, 5) == "reserved"
+        jobs.start(name, job)
+    wait_empty(jobs)
+    assert done == [1] and "SECRET" not in caplog.text
+
+
+def test_background_jobs_survive_a_thread_that_cannot_start(monkeypatch):
+    jobs, done = BackgroundJobs(), []
+
+    def start(self):
+        raise RuntimeError("can't start new thread")
+    with monkeypatch.context() as m:
+        m.setattr(threading.Thread, "start", start)
+        assert jobs.reserve("a", 5) == "reserved"
+        jobs.start("a", lambda: done.append("lost"))                            # δεν πετά εξαίρεση
+    assert jobs.pending_count() == 0
+    assert jobs.reserve("a", 5) == "reserved"
+    jobs.start("a", lambda: done.append("again"))
+    wait_empty(jobs)
+    assert done == ["again"]
 
 
 def test_safety_suppression_never_calls_llm():
@@ -175,10 +296,11 @@ def stub_server():
 
 def test_openai_client_request_and_parse(stub_server):
     c = OpenAICompatibleClient(stub_server, "krikri-test", api_key="k")
-    r = c.generate([{"role": "user", "content": "x"}], temperature=0.3, max_tokens=50, seed=42)
+    messages = [{"role": "system", "content": "s"}, {"role": "user", "content": "x"}]
+    r = c.generate(messages, temperature=0.3, max_tokens=50, seed=42)
     path, headers, body = _Handler.received[0]
     assert path == "/v1/chat/completions" and headers["Authorization"] == "Bearer k"
-    assert body == {"model": "krikri-test", "messages": [{"role": "user", "content": "x"}],
+    assert body == {"model": "krikri-test", "messages": messages,
                     "temperature": 0.3, "max_tokens": 50, "stream": False, "seed": 42}
     assert r.text == GOOD_IRON and r.finish_reason == "stop"
     assert c.available_models() == ["krikri-test"]
@@ -191,4 +313,5 @@ def test_openai_client_end_to_end_with_presenter(stub_server):
 
 def test_openai_client_unreachable_raises():
     with pytest.raises(LLMError):
-        OpenAICompatibleClient("http://127.0.0.1:9/v1", "x", timeout_s=1).generate([], 0.3, 10)
+        OpenAICompatibleClient("http://127.0.0.1:9/v1", "x", timeout_s=1).generate(
+            [{"role": "system", "content": "s"}], 0.3, 10)

@@ -1,0 +1,24 @@
+{
+  "date_utc": "2026-11-29T12:59:31+00:00",
+  "ollama_version": "Warning: client version is 0.40.18",
+  "base_model": "ilsp/llama-krikri-8b-instruct:q4_k_m",
+  "base_digest": "9028268039f4cc90f0744a3ff3e77c6ff293065f1a94a7d2a3d208a8e60d237a",
+  "local_model": "pyramid-krikri",
+  "local_digest": "801a253f8f64cc4a72dbb93b2ae4b9828856f3f92e61f1ce0116580ca0525d72",
+  "modelfile": "FROM ilsp/llama-krikri-8b-instruct:q4_k_m\nPARAMETER num_ctx 4096\nPARAMETER temperature 0\nSYSTEM \"\"\"Είσαι βοηθός της εφαρμογής PYRAMID. Απαντάς σύντομα, στα ελληνικά, μόνο σε ό,τι σου ζητείται.\"\"\"\n",
+  "base_model_has_system_prompt": true,
+  "default_ctx_without_settings": 32768,
+  "num_ctx": 4096,
+  "keep_alive": "30m",
+  "prod_env": {
+    "OLLAMA_CONTEXT_LENGTH": "4096",
+    "OLLAMA_NO_CLOUD": "1",
+    "OLLAMA_KEEP_ALIVE": "30m"
+  },
+  "gpu": [
+    "Tesla T4, 15360 MiB",
+    "Tesla T4, 15360 MiB"
+  ],
+  "python": "3.13.16",
+  "data": "μόνο συνθετικά κείμενα δοκιμής"
+}

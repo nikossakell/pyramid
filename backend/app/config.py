@@ -93,6 +93,10 @@ class Settings(BaseSettings):
     LLM_BASE_URL: Optional[str] = None
     LLM_MODEL: Optional[str] = None
     PRESENTER_TIMEOUT_SECONDS: float = Field(20.0, gt=0, le=120)   # ΠΡΟΣΧΕΔΙΟ: ανά μήνυμα, μετά σταθερό κείμενο
+    # Παραγωγή στο παρασκήνιο (2026-12-01): το GET /feedback/today δεν περιμένει ποτέ το LLM.
+    PRESENTER_MAX_ATTEMPTS: int = Field(3, ge=1, le=10)            # ΠΡΟΣΧΕΔΙΟ: κλήσεις LLM ανά (παιδί, ημέρα, μήνυμα)
+    PRESENTER_RETRY_INTERVAL_SECONDS: float = Field(300.0, ge=0, le=86_400)   # ΠΡΟΣΧΕΔΙΟ: ελάχιστο διάστημα μεταξύ τους
+    PRESENTER_MAX_PENDING: int = Field(20, ge=1, le=1000)          # ΠΡΟΣΧΕΔΙΟ: εκκρεμείς παραγωγές, όλα τα παιδιά μαζί
 
     # --- φωτογραφία (R4, Κανόνες 7-8) ---
     MAX_PHOTO_BYTES: int = Field(1_048_576, ge=1, le=1_048_576)   # ≤ client_max_body_size του Nginx (1m)

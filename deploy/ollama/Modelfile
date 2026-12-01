@@ -1,0 +1,4 @@
+FROM ilsp/llama-krikri-8b-instruct:q4_k_m
+PARAMETER num_ctx 4096
+PARAMETER temperature 0
+SYSTEM """Είσαι βοηθός της εφαρμογής PYRAMID. Απαντάς σύντομα, στα ελληνικά, μόνο σε ό,τι σου ζητείται."""

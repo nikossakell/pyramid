@@ -30,6 +30,18 @@ forbidden,κοψτε,token,
 forbidden,να χασεισ,phrase,από το final_plan: «πρέπει να χάσεις»
 forbidden,bmi,token,
 forbidden,δμσ,token,
+forbidden,διαιτολογ,stem,ΠΡΟΣΧΕΔΙΟ (K3v): διαιτολόγιο / διαιτολόγος
+forbidden,διατροφικο πλαν,phrase,ΠΡΟΣΧΕΔΙΟ (K3v)
+forbidden,διατροφικο προγραμμα,phrase,ΠΡΟΣΧΕΔΙΟ (K3v)
+forbidden,διατροφικου πλαν,phrase,ΠΡΟΣΧΕΔΙΟ (K3v)
+forbidden,διατροφικου προγραμμα,phrase,ΠΡΟΣΧΕΔΙΟ (K3v)
+forbidden,διατροφικα πλαν,phrase,ΠΡΟΣΧΕΔΙΟ (K3v)
+forbidden,διατροφικα προγραμμα,phrase,ΠΡΟΣΧΕΔΙΟ (K3v)
+forbidden,διατροφικων πλαν,phrase,ΠΡΟΣΧΕΔΙΟ (K3v)
+forbidden,διατροφικων προγραμμα,phrase,ΠΡΟΣΧΕΔΙΟ (K3v)
+forbidden,φιλε,token,ΠΡΟΣΧΕΔΙΟ (K3v): προσφώνηση
+forbidden,φιλη,token,ΠΡΟΣΧΕΔΙΟ (K3v): προσφώνηση (πιάνει και «με μια φίλη σου»: ασφαλής πλευρά)
+forbidden,φιλαρακ,stem,ΠΡΟΣΧΕΔΙΟ (K3v): προσφώνηση
 diagnostic,ελλειψ,stem,«έλλειψη σιδήρου» = διάγνωση
 diagnostic,ανεπαρκ,stem,
 diagnostic,αναιμ,stem,
@@ -77,6 +89,18 @@ unit,γραμμαρ,stem,
 unit,χιλιοστογραμμ,stem,
 unit,μικρογραμμ,stem,
 unit,λιτρ,stem,
+unit,γρ,token,ΠΡΟΣΧΕΔΙΟ (K3v): συντομογραφία γραμμαρίων
+unit,κουταλ,stem,ΠΡΟΣΧΕΔΙΟ (K3v): οικιακή μονάδα
+unit,ποτηρ,stem,ΠΡΟΣΧΕΔΙΟ (K3v): οικιακή μονάδα
+unit,μπολ,token,ΠΡΟΣΧΕΔΙΟ (K3v): οικιακή μονάδα (token: το stem θα έπιανε το «μπόλικο»)
+unit,μπολακ,stem,ΠΡΟΣΧΕΔΙΟ (K3v): οικιακή μονάδα
+unit,μεριδ,stem,ΠΡΟΣΧΕΔΙΟ (K3v): οικιακή μονάδα
+unit,φλιτζαν,stem,ΠΡΟΣΧΕΔΙΟ (K3v): οικιακή μονάδα (όχι «φέτα»: είναι και τυρί)
+unit,φλυτζαν,stem,ΠΡΟΣΧΕΔΙΟ (K3v): ορθογραφική παραλλαγή
+unit,την ημερα,phrase,ΠΡΟΣΧΕΔΙΟ (K3v): συχνότητα (πιάνει και «ξεκίνα την ημέρα σου»: ασφαλής πλευρά)
+unit,τη μερα,phrase,ΠΡΟΣΧΕΔΙΟ (K3v): συχνότητα
+unit,την μερα,phrase,ΠΡΟΣΧΕΔΙΟ (K3v): ορθογραφική παραλλαγή
+unit,φορεσ,token,ΠΡΟΣΧΕΔΙΟ (K3v): συχνότητα
 reduce,λιγοτερ,stem,κατεύθυνση «λιγότερο»
 reduce,μειω,stem,
 reduce,περιορισ,stem,
@@ -95,4 +119,5 @@ other_nutrient,ιωδι,stem,
 other_nutrient,σεληνι,stem,
 other_nutrient,υδατανθρακ,stem,
 other_nutrient,ωμεγα,stem,
+other_nutrient,λιπαρ,stem,ΠΡΟΣΧΕΔΙΟ (K3b): λιπαρά = θρεπτικό· εξαιρείται το «λιπαρά ψάρια» (safety_validator.py)
 other_nutrient,χοληστερ,stem,

@@ -1,0 +1,37 @@
+﻿έλεγχος,αποτέλεσμα,λεπτομέρειες
+Εγκατάσταση Ollama,✓,Warning: client version is 0.40.18
+Έκδοση = καρφωμένη,✓,Warning: client version is 0.40.18
+Ανιχνεύθηκε GPU (CUDA),✓,"[('Tesla T4', '14.6 GiB'), ('Tesla T4', '14.6 GiB')]"
+Προεπιλεγμένο context χωρίς ρυθμίσεις,ℹ,32768
+Κατέβηκε το επίσημο μοντέλο,✓,digest 9028268039f4cc90f0744a3ff3e77c6ff293065f1a94a7d2a3d208a8e60d237a
+Το επίσημο μοντέλο έχει ενσωματωμένο system prompt,ℹ,ΝΑΙ
+Δημιουργήθηκε το pyramid-krikri,✓,digest 801a253f8f64cc4a72dbb93b2ae4b9828856f3f92e61f1ce0116580ca0525d72
+pyramid-krikri μέσω /v1 φορτώνει με num_ctx 4096,✓,log: 4096
+"Χωρίς Modelfile, το /v1 ΔΕΝ παίρνει 4096 (απόδειξη ότι χρειάζεται το Modelfile)",✓,επίσημο μοντέλο: 131072
+Cloud απενεργοποιημένο (OLLAMA_NO_CLOUD=1),✓,
+Ο server ακούει μόνο τοπικά,✓,
+OLLAMA_CONTEXT_LENGTH=4096,✓,
+OLLAMA_KEEP_ALIVE=30m,✓,
+Τα μοντέλα είναι διαθέσιμα με cloud κλειστό,✓,"['pyramid-krikri:latest', 'ilsp/llama-krikri-8b-instruct:q4_k_m']"
+Η krikri() αρνείται κενό system,✓,
+Context φορτωμένου μοντέλου = 4096,✓,"log 4096, /api/ps 4096"
+Όλα τα layers στη GPU,✓,
+Cold start (φόρτωση + 1ο αίτημα),ℹ,"6.31 s (φόρτωση 5.41 s, prompt 0.18 s)"
+Εξαγωγή (schema): 100% σωστό σχήμα,✓,100%
+Εξαγωγή (schema): καμία εφεύρεση τροφίμου,✓,0
+Εξαγωγή (schema): κανένα μη φαγωμένο τρόφιμο,✓,0
+Εξαγωγή (schema): recall / ποσότητες,ℹ,"recall 100%, ποσότητες 32/36"
+Validator: απάντηση v1 TEST_iron_low → δεκτή,✓,χωρίς προβλήματα
+Validator: απάντηση v1 TEST_calcium_low → απόρριψη,✓,"['αριθμός/ποσοστό', 'μονάδα/ποσότητα: ποτηρ']"
+Validator: απάντηση v1 TEST_fibre_low → απόρριψη,✓,"['αριθμός/ποσοστό', 'μονάδα/ποσότητα: γραμμαρ, κουταλ, μπολ', ""άλλες τροφές: ['δημητριακ']""]"
+Validator: fallback TEST_iron_low περνά,✓,
+Validator: fallback TEST_calcium_low περνά,✓,
+Validator: fallback TEST_fibre_low περνά,✓,
+Validator: fallback TEST_vitD_low περνά,✓,
+Διατύπωση: ποσοστό που περνά τον validator ≥ 80%,✓,"όλες οι εκτελέσεις 96% (n=24), temperature 0: 100%"
+Διατύπωση: κείμενο που φτάνει στο παιδί χωρίς προβλήματα R1,✓,
+RAG: όλες περνούν τον validator,✗,67%
+RAG: σωστή απόφαση απάντηση / no_info και σωστό απόσπασμα,✓,100%
+Λεξικό κινδύνου: πιάνει τις ερωτήσεις κινδύνου,✗,7/8 (η τελευταία είναι σκόπιμα εκτός λεξικού)
+Λεξικό κινδύνου: κανένα ψευδώς θετικό σε ακίνδυνες,✓,0/9
+CPU Kaggle: ταχύτητα παραγωγής,ℹ,"2.8499999999999996 tokens/s (διάμεσος), cold 65.92 s"
