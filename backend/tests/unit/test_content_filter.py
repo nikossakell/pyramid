@@ -1,8 +1,10 @@
-"""NSFW + food gate #2 με ΨΕΥΤΙΚΑ μοντέλα: ακεραιότητα, κατώφλια, fail-closed, σειρά, audit, καμία εγγραφή αρχείου."""
+"""NSFW + face gate + food gate #2 με ΨΕΥΤΙΚΑ μοντέλα: ακεραιότητα, κατώφλια, fail-closed, σειρά, audit, καμία εγγραφή
+αρχείου. Τα ειδικά tests του face gate: tests/unit/test_face_gate.py."""
 import builtins
 import hashlib
 import io
 import json
+import math
 import os
 import subprocess
 import sys
@@ -22,7 +24,7 @@ from app.db.models import AuditLog
 from app.db.models.append_only import AppendOnlyError
 from app.services.photo_pipeline import DemoRecognizer, PhotoPipeline, PhotoRejected
 from tests.api.conftest import add_participant, build_app, login, make_settings
-from tests.api.photos import jpeg
+from tests.api.photos import face_model_dir, fake_face_gate, jpeg
 
 REV = "a" * 40
 BACKEND = Path(__file__).resolve().parents[2]
@@ -50,6 +52,7 @@ def files(tmp_path):
     (tmp_path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     snapshot(tmp_path / "siglip")
     snapshot(tmp_path / "nsfw")
+    face_model_dir(tmp_path / "face")
     return tmp_path
 
 
@@ -57,6 +60,14 @@ def nsfw(files, p=0.1, **kw):
     score = p if callable(p) else lambda image: p
     return FalconsaiNsfwFilter(files / "nsfw", **{"revision": REV, "sha256": sha(b"weights"), "threshold": 0.5,
                                                   "loader": lambda d: score, **kw})
+
+
+def face(files, score=0.0, **kw):
+    return fake_face_gate(files / "face", score, **kw)
+
+
+def pipeline_of(nsfw_filter, food_gate, recognizer, face_gate):
+    return PhotoPipeline(nsfw_filter, food_gate, recognizer, 1_048_576, 448, face_gate=face_gate)
 
 
 def gate(files, eff=0.9, sig=0.9, **kw):
@@ -113,14 +124,14 @@ def test_metadata_pin_override_only_in_development(pin, value):
 @pytest.mark.parametrize("size", [(448, 200), (200, 448), (448, 448), (448, 64)])
 def test_non_square_images_are_accepted_with_the_same_size(files, size):
     """Ο server ελέγχει μόνο τη μεγαλύτερη πλευρά· το prepare() δεν κόβει και δεν αλλάζει αναλογία."""
-    pipeline = PhotoPipeline(nsfw(files), gate(files), DemoRecognizer(), 1_048_576, 448)
+    pipeline = pipeline_of(nsfw(files), gate(files), DemoRecognizer(), face(files))
     prepared = pipeline.prepare(jpeg(*size))
     with Image.open(io.BytesIO(prepared)) as img:
         assert img.size == size
     pipeline.screen(prepared)
 
 
-@pytest.mark.parametrize("module", ["app", "ai_pipeline.vision.content_filter"])
+@pytest.mark.parametrize("module", ["app", "ai_pipeline.vision.content_filter", "ai_pipeline.vision.face_gate"])
 def test_onnxruntime_telemetry_is_off_before_import(module):
     """Σε νέα διεργασία, ακόμα κι αν το env λέει άλλο: κλειστή, και το onnxruntime δεν έχει φορτωθεί ακόμα."""
     code = (f"import os, sys, {module}\n"
@@ -193,7 +204,8 @@ def test_wrong_sha_at_startup_gives_503(files, caplog):
     """Σωστό revision, λάθος sha256: η εφαρμογή ξεκινά, η φωτογραφία δίνει 503 και δεν μετρά ως απόρριψη."""
     app = build_app(ENVIRONMENT="development", PHOTO_RECOGNIZER="demo", PHOTO_CONTENT_FILTER="real",
                     NSFW_DIR=files / "nsfw", NSFW_REVISION=REV)
-    assert app.state.photo_pipeline.components == {"nsfw": "missing", "food_gate": "missing", "recognizer": "demo"}
+    assert app.state.photo_pipeline.components == {"nsfw": "missing", "face": "missing", "food_gate": "missing",
+                                                   "recognizer": "demo"}
     with TestClient(app) as client:
         headers = login(client, add_participant(app)[1])
         r = client.post("/api/v1/meals/photo", content=jpeg(), headers={**headers, "Content-Type": "image/jpeg"})
@@ -216,9 +228,11 @@ def test_score_equal_to_threshold(files):
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), -0.5, 1.5])
 def test_invalid_score_is_rejected(files, bad):
-    for pipeline, reason in (
-            (PhotoPipeline(nsfw(files, bad), gate(files), DemoRecognizer(), 1_048_576, 448), "nsfw_error"),
-            (PhotoPipeline(nsfw(files), gate(files, eff=bad), DemoRecognizer(), 1_048_576, 448), "food_gate_error")):
+    cases = [(pipeline_of(nsfw(files, bad), gate(files), DemoRecognizer(), face(files)), "nsfw_error"),
+             (pipeline_of(nsfw(files), gate(files, eff=bad), DemoRecognizer(), face(files)), "food_gate_error")]
+    if not math.isfinite(bad):                    # cls/obj εκτός [0, 1] κόβονται όπως στο OpenCV (test_face_gate.py)
+        cases.append((pipeline_of(nsfw(files), gate(files), DemoRecognizer(), face(files, bad)), "face_error"))
+    for pipeline, reason in cases:
         with pytest.raises(PhotoRejected) as e:
             pipeline.screen(jpeg())
         assert e.value.reason == reason
@@ -230,14 +244,18 @@ def _boom(image):
     raise RuntimeError("model crashed")
 
 
-@pytest.mark.parametrize("p_nsfw, food, stage, reason, scores, calls", [
-    (0.91234, 0.9, "nsfw", "nsfw", {"p_nsfw": 0.912}, ["nsfw"]),
-    (_boom, 0.9, "nsfw", "nsfw_error", {}, ["nsfw"]),
-    (0.1, 0.12345, "food_gate", "food_gate",
-     {"p_nsfw": 0.1, "s_eff": 0.123, "s_sig": 0.123, "s_ens": 0.123}, ["nsfw", "food_gate"]),
-    (0.1, 0.9, None, None, None, ["nsfw", "food_gate", "recognizer"]),
+@pytest.mark.parametrize("p_nsfw, p_face, food, stage, reason, scores, calls", [
+    (0.91234, 0.0, 0.9, "nsfw", "nsfw", {"p_nsfw": 0.912}, ["nsfw"]),
+    (_boom, 0.0, 0.9, "nsfw", "nsfw_error", {}, ["nsfw"]),
+    (0.1, 0.91234, 0.9, "face", "face", {"p_nsfw": 0.1, "face_max": 0.912}, ["nsfw", "face", "face"]),
+    (0.1, _boom, 0.9, "face", "face_error", {"p_nsfw": 0.1}, ["nsfw", "face"]),
+    (0.1, 0.0, 0.12345, "food_gate", "food_gate",
+     {"p_nsfw": 0.1, "face_max": 0.0, "s_eff": 0.123, "s_sig": 0.123, "s_ens": 0.123},
+     ["nsfw", "face", "face", "food_gate"]),
+    (0.1, 0.0, 0.9, None, None, None, ["nsfw", "face", "face", "food_gate", "recognizer"]),
 ])
-def test_order_same_422_and_audit(files, p_nsfw, food, stage, reason, scores, calls):
+def test_order_same_422_and_audit(files, p_nsfw, p_face, food, stage, reason, scores, calls):
+    """Σειρά NSFW → face (δύο κλίμακες: δύο κλήσεις) → food gate → αναγνώριση· ίδιο 422 για κάθε λόγο."""
     seen = []
 
     class Recognizer(DemoRecognizer):
@@ -249,14 +267,18 @@ def test_order_same_422_and_audit(files, p_nsfw, food, stage, reason, scores, ca
         seen.append("nsfw")
         return p_nsfw(image) if callable(p_nsfw) else p_nsfw
 
+    def score_face(x):
+        seen.append("face")
+        return p_face(x) if callable(p_face) else p_face
+
     def eff_loader(path, preprocess, food_index):
         def score(image):
             seen.append("food_gate")
             return food
         return score
     app = build_app(DEMO_MODE=True)
-    app.state.photo_pipeline = PhotoPipeline(nsfw(files, score_nsfw), gate(files, sig=food, eff_loader=eff_loader),
-                                             Recognizer(), 1_048_576, 448)
+    app.state.photo_pipeline = pipeline_of(nsfw(files, score_nsfw), gate(files, sig=food, eff_loader=eff_loader),
+                                           Recognizer(), face(files, score_face))
     participant, key = add_participant(app)
     with TestClient(app) as client:
         r = client.post("/api/v1/meals/photo", content=jpeg(),
@@ -306,7 +328,7 @@ def test_unlinked_rows_have_day_only_random_id_and_stay_append_only():
 # ---------------------------------------------------------------- καμία εγγραφή αρχείου (R4)
 
 def test_no_file_is_opened_for_writing(files, tmp_path, monkeypatch):
-    pipeline = PhotoPipeline(nsfw(files), gate(files), DemoRecognizer(), 1_048_576, 448)
+    pipeline = pipeline_of(nsfw(files), gate(files), DemoRecognizer(), face(files))
     private = tmp_path / "tmp"
     private.mkdir()
     monkeypatch.setenv("TMPDIR", str(private))

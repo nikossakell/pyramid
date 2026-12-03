@@ -75,6 +75,7 @@ class ParticipantOut(BaseModel):
 class ModelVersionsOut(BaseModel):
     llm: Optional[str]
     nsfw: Optional[str]
+    face: Optional[str]
     food_gate: Optional[str]
     recognizer: Optional[str]
 
@@ -110,6 +111,7 @@ ComponentKind = Literal["demo", "real", "missing"]
 class PhotoComponentsOut(BaseModel):
     """Ποιο component της φωτογραφίας είναι demo, πραγματικό ή λείπει (PHOTO_CONTENT_FILTER / PHOTO_RECOGNIZER)."""
     nsfw: ComponentKind
+    face: ComponentKind
     food_gate: ComponentKind
     recognizer: ComponentKind
 

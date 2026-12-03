@@ -1,0 +1,98 @@
+ΑΠΟΦΑΣΕΙΣ: FACE GATE (YuNet) ΣΕ BROWSER ΚΑΙ SERVER
+Ημερομηνία: 01/12/2026 (Στάδια Α και Β: 03/12/2026)
+Κατάσταση: ΠΡΟΣΧΕΔΙΟ (R7)· η πολιτική οριστικοποιείται στη DPIA.
+
+Σκοπός: τα test sets του food gate δεν έχουν πρόσωπα· μια σέλφι με πιάτο είναι «φαγητό» και περνά. Το face gate
+απορρίπτει κάθε φωτογραφία με πρόσωπο (πολιτική Α). Recall σε πραγματικά πρόσωπα ΔΕΝ μετριέται (δεν υπάρχουν τέτοιες
+εικόνες στο repo και δεν προστίθενται)· εκκρεμεί απόφαση επιβλέποντα.
+
+ΣΤΑΔΙΟ Α: ΜΟΝΤΕΛΟ ΚΑΙ ΕΛΕΓΧΟΙ
+
+Απόφαση 1 (ΑΝΤΙΚΑΤΑΣΤΑΘΗΚΕ από την Απόφαση 7): Μοντέλο face_detection_yunet_2023mar.onnx από το Hugging Face opencv/face_detection_yunet (OpenCV Zoo).
+  revision: 3cc26e7f1014a5ee5d74a42acee58bafc9d0a310 (main στις 03/12/2026, 20/06/2025)
+  sha256:   8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4 (ίδιο με το LFS του Hub)
+  μέγεθος:  232.589 bytes. Άδεια MIT (Copyright (c) 2020 Shiqi Yu), αρχείο LICENSE δίπλα στο μοντέλο.
+  Στο models/face_gate/ (εκτός git, όπως τα άλλα μοντέλα): .onnx, REVISION.txt, .sha256, LICENSE, README.md.
+Απόφαση 2 (για το 2023mar· στο 2026may οι H, W και N είναι δυναμικές): Σχήμα. Είσοδος «input» float32
+  [1, 3, 640, 640], ΣΤΑΘΕΡΗ. Έξοδοι cls_s, obj_s [1, N_s, 1],
+  bbox_s [1, N_s, 4], kps_s [1, N_s, 10], με s = 8, 16, 32 και N = 6400, 1600, 400. Τα kps (σημεία προσώπου)
+  δεν διαβάζονται. Opset 11.
+Απόφαση 3: Η αποκωδικοποίηση γράφτηκε μία φορά ως προδιαγραφή (docs/face_gate_decode.md) από τον κώδικα του
+  OpenCV 5.1.0 (face_detect.cpp, nms.inl.hpp)· η 4.12.0 είναι ίδια. Διόρθωση στο αρχικό σχέδιο: score =
+  sqrt(clamp(cls)·clamp(obj)), όχι cls·obj. Υλοποιήσεις: backend/ai_pipeline/vision/yunet.py και
+  frontend/src/ml/yunet.ts· κοινά tests με γνωστή απάντηση: backend/tests/fixtures/yunet_decode_cases.json
+  (13 περιπτώσεις αποκωδικοποίησης/NMS, 6 σφαλμάτων, 3 εισόδου, 1 σφάλματος εισόδου). Σκόπιμη απόκλιση από το OpenCV: μη πεπερασμένη
+  έξοδος = σφάλμα (fail-closed)· το OpenCV με NaN στο cls δίνει score 1.
+Απόφαση 4: Η απόφαση του face gate θα είναι maxScore ≥ FACE_THRESHOLD (όλα τα priors). Η αποκωδικοποίηση με NMS
+  μένει για την ισοδυναμία με το cv2 και δεν αλλάζει την απόφαση (το NMS δεν αφαιρεί ποτέ το μέγιστο).
+Απόφαση 5: opencv-python 5.1.0.95 μόνο ως dev εξάρτηση (pyproject [dev]), για το test ισοδυναμίας.
+Απόφαση 6 (2023mar, συμπλήρωση στο 640· ΑΝΤΙΚΑΤΑΣΤΑΘΗΚΕ από την Απόφαση 8): Ισοδυναμία με
+  cv2.FaceDetectorYN (tests/integration/test_yunet_cv2_golden.py, 03/12/2026): 10 golden ×
+  2 κλίμακες (448 και 160 από το κεντρικό τετράγωνο, BILINEAR), ίδια είσοδος 640×640 και στα δύο, κατώφλια
+  0,1 / 0,3 / 0,7. Ίδιος αριθμός ανιχνεύσεων σε όλα (σύνολα 73 / 8 / 0), μέγιστο |Δscore| = 8,34e-07 (όριο 1e-3).
+  Στο 0,7 καμία ανίχνευση. Μέγιστο score στις golden: 0,622 (00039.jpg, 448)· κοντά στο προσωρινό 0,7.
+
+Απόφαση 7 (03/12/2026, έγκριση): κρατάμε το face_detection_yunet_2026may.onnx (αντικαθιστά την Απόφαση 1 ως
+  μοντέλο· το 2023mar σβήστηκε από το models/face_gate/).
+  Πηγή: GitHub opencv/opencv_zoo, models/face_detection_yunet/, ίδιος φάκελος και ίδια άδεια MIT (LICENSE ίδιο
+  bit προς bit με του Hugging Face). ΔΕΝ υπάρχει στο Hugging Face.
+  revision (commit, στο REVISION.txt): 26cc381e4d2594bb9f47a26eb8fd96c94a13660d
+    (22/05/2026, «add dynamic input Face detection model for OpenCV 5.x ORT engine»)
+  sha256: ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0, 229.738 bytes.
+  Τεκμηρίωση:
+  - ίδια 112 initializers (βάρη) bit προς bit και ίδιοι 106 κόμβοι με το 2023mar· διαφέρουν μόνο οι διαστάσεις
+    (height, width, anchors συμβολικές). Opset 11.
+  - Η σταθερή είσοδος του 2023mar ΔΕΝ δουλεύει σε 448 ή 160 στο onnxruntime 1.31.1 και στο onnxruntime-web 1.31.1
+    (INVALID_ARGUMENT: Expected 640). Η συμπλήρωση στο 640 άλλαζε τα scores σε σχέση με το OpenCV στο εγγενές
+    μέγεθος έως 0,092 (golden, maxScore· π.χ. 00007/160 0,180 έναντι 0,088, 00194/448 0,406 έναντι 0,478).
+  - Με το 2026may στο εγγενές μέγεθος: ίδια scores με το cv2.FaceDetectorYN (Απόφαση 8).
+  Είσοδος: συμπλήρωση με μηδενικά δεξιά/κάτω στο επόμενο πολλαπλάσιο του 32, όπως το OpenCV (padWithDivisor).
+Απόφαση 8: Ισοδυναμία με cv2.FaceDetectorYN, 2026may, εγγενές μέγεθος (03/12/2026). 10 golden × 2 κλίμακες
+  (κεντρικό τετράγωνο → 448 BILINEAR → face_gate.scales(): 448 και 160), κατώφλια 0,1 / 0,3 / 0,7:
+  - Python (onnxruntime 1.31.1, tests/integration/test_yunet_cv2_golden.py): ίδιος αριθμός ανιχνεύσεων σε όλα
+    (σύνολα 68 / 8 / 0), μέγιστο |Δscore| = 8,94e-07, κουτιά < 0,01 px.
+  - onnxruntime-web 1.31.1 (wasm, Node, frontend/tests/yunet.test.ts): ίδιες ακριβώς είσοδοι από το
+    scripts/make_face_gate_golden.py (raw RGB και scores του cv2 στο ~/datasets/face_gate_golden/, εκτός repo,
+    χωρίς συντεταγμένες). Ίδιος αριθμός σε όλα (68 / 8 / 0), μέγιστο |Δscore| = 7,45e-07.
+  Όριο 1e-3. Στο 0,7 καμία ανίχνευση. Μέγιστο score: 0,630 (00039, 448, φαγητό). Άρα το FACE_THRESHOLD 0,7 είναι
+  προσωρινό· η τιμή βγαίνει από το Στάδιο Δ.
+
+ΣΤΑΔΙΟ Β: SERVER
+
+Απόφαση 9: Σειρά prepare() → NSFW → FACE → food gate → OliveGemma, όλα στη RAM, fail-closed, ίδιο 422
+  {"rejected": true}. Υλοποίηση: ai_pipeline/vision/face_gate.py (YuNetFaceGate), PhotoPipeline.face_gate.
+  Χωρίς face gate (None) η φωτογραφία είναι μη διαθέσιμη (503) και το screen απορρίπτει με face_missing.
+  Λόγοι στο audit: face, face_error, face_missing. Με PHOTO_CONTENT_FILTER=real τα τρία φίλτρα φορτώνονται μαζί·
+  αποτυχία οποιουδήποτε (και λάθος sha256/revision του YuNet) → λείπουν και τα τρία → 503. Demo: DemoFaceGate
+  (επιτρέπει τα πάντα, μόνο development).
+Απόφαση 10: Δύο κλίμακες (face_gate.scales, ΙΔΙΑ συνάρτηση για εφαρμογή, tests και scripts/eval_face_gate.py):
+  η εικόνα όπως έρχεται (≤ 448) και BILINEAR (Pillow) με μεγαλύτερη πλευρά SMALL_SIDE = 160 (ΠΡΟΣΧΕΔΙΟ), με την
+  ίδια αναλογία, μόνο αν η εικόνα είναι μεγαλύτερη (ποτέ μεγέθυνση). Ο YuNet πιάνει ~10–300 px· στο 160 ένα πρόσωπο
+  που γεμίζει τετράγωνο 448 γίνεται ~160 px. Πρόσωπο = μέγιστο score σε ΟΛΑ τα priors και των δύο κλιμάκων
+  ≥ FACE_THRESHOLD (όχι μόνο μετά το NMS· βλ. docs/face_gate_decode.md §6).
+Απόφαση 11: FACE_THRESHOLD = 0,7, ΠΡΟΣΧΕΔΙΟ και ΠΡΟΣΩΡΙΝΟ, μέχρι τη μέτρηση του Σταδίου Δ.
+Απόφαση 12: Audit. Μόνο στο screening_rejected (χωρίς κωδικό παιδιού): stage "face" και scores.face_max (3
+  δεκαδικά). Καμία συντεταγμένη, κανένα πλήθος προσώπων. Όπως με τα άλλα φίλτρα, μια απόρριψη στο food gate
+  γράφει και τα σκορ των προηγούμενων σταδίων (p_nsfw, face_max). Στο models προστίθεται "face". Το
+  photo_rejected μένει reason="content".
+Απόφαση 13: Pins όπως η Απόφαση 8 του 2026-11-28: FACE_REVISION και FACE_MODEL_SHA256 στις ρυθμίσεις, με τις
+  τιμές της Απόφασης 7, μέσα στο MODEL_PINS. Στην εκκίνηση: REVISION.txt και sha256 του .onnx· διαφορά → 503.
+  Override μόνο με ENVIRONMENT=development. Νέα ρύθμιση FACE_GATE_DIR (προεπιλογή models/face_gate/).
+Απόφαση 14: /admin/system-status: «face» στα photo_components και στα versions.models.
+Απόφαση 15: Χρόνος CPU ανά εικόνα (03/12/2026, μηχάνημα ανάπτυξης, 8 πυρήνες): face gate evaluate() (decode
+  JPEG + δύο κλίμακες + αποκωδικοποίηση), διάμεσος 10 επαναλήψεων: 11,1–15,5 ms, διάμεσος 10 εικόνων 13,1 ms.
+  Golden μετά την επεξεργασία της εφαρμογής (τετράγωνο → 448 → JPEG 85 → prepare()): 10/10 χωρίς πρόσωπο,
+  μέγιστο face_max 0,574 (00039).
+
+ΕΚΚΡΕΜΟΤΗΤΕΣ
+
+- Σμίκρυνση στο 160: Pillow BILINEAR στον server, canvas στον browser· διαφορά όπως στην Απόφαση 17 του food gate.
+  Θα μετρηθεί στο Στάδιο Γ.
+- FACE_THRESHOLD = 0,7 (ΠΡΟΣΧΕΔΙΟ, προσωρινό)· θα οριστεί από τη μέτρηση του Σταδίου Δ (κανόνας γραμμένος ΠΡΙΝ
+  τρέξει).
+- Στάδιο Δ: λείπουν οι ~/datasets/external_v1/ και ~/datasets/external_v2/.
+- scripts/download_models.py και scripts/sync_models.sh δεν ξέρουν ακόμα το YuNet· το sync προς τον browser στο
+  Στάδιο Γ. Docker: ίδια εκκρεμότητα διαδρομών με το food gate (/models/… έναντι /app/models).
+- Στάδιο 3 (DPIA): περιορισμός (τα FAR/FRR του food gate δεν καλύπτουν πρόσωπα), τι μένει ακάλυπτο (προφίλ,
+  μικρά/σκοτεινά πρόσωπα, πρόσωπα σε οθόνη, άλλα αναγνωριστικά), επιλογές Α (απόρριψη) / Β (θόλωμα).
+  THIRD_PARTY_LICENSES: YuNet, MIT. Recall σε πραγματικά πρόσωπα: δεν μετριέται (απόφαση επιβλέποντα).

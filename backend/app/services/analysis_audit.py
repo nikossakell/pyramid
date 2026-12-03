@@ -54,7 +54,8 @@ def record_screening(db: Session, screening: Screening, versions: dict, now: dat
     """Το analysis_id είναι νέο και δεν φεύγει από εδώ. Το commit το κάνει ο καλών."""
     return audit.record_unlinked(db, SCREENING_EVENT, now, analysis_id=str(uuid.uuid4()), stage=screening.stage,
                                  reason=screening.reason, scores=dict(screening.scores), stored_bytes=0,
-                                 models={"nsfw": versions["nsfw"], "food_gate": versions["food_gate"]})
+                                 models={"nsfw": versions["nsfw"], "face": versions["face"],
+                                         "food_gate": versions["food_gate"]})
 
 
 def find_analysis(db: Session, analysis_id: uuid.UUID) -> Optional[dict]:

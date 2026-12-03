@@ -36,3 +36,47 @@ def bomb_jpeg() -> bytes:
     sof = data.index(b"\xff\xc0")
     data[sof + 5:sof + 9] = (60000).to_bytes(2, "big") * 2
     return bytes(data)
+
+
+# ---------------------------------------------------------------- face gate (YuNet) χωρίς μοντέλο
+
+FACE_REV = "f" * 40
+FACE_MODEL_BYTES = b"yunet"
+
+
+def face_model_dir(path):
+    """Φάκελος όπως ο models/face_gate/ με ψεύτικο .onnx (sha256 του FACE_MODEL_BYTES) και REVISION.txt."""
+    from ai_pipeline.vision.face_gate import MODEL_FILE
+    path.mkdir()
+    (path / MODEL_FILE).write_bytes(FACE_MODEL_BYTES)
+    (path / "REVISION.txt").write_text(FACE_REV + "\n", encoding="utf-8")
+    return path
+
+
+def yunet_outputs(x, score: float) -> dict:
+    """Έξοδοι YuNet για την είσοδο x ([1,3,H,W]) με ένα prior score = sqrt(score·score) στο stride 32, όλα τα άλλα 0."""
+    import numpy as np
+    pad_h, pad_w = x.shape[2], x.shape[3]
+    out = {}
+    for s in (8, 16, 32):
+        n = (pad_w // s) * (pad_h // s)
+        out[f"cls_{s}"] = np.zeros((1, n, 1), np.float32)
+        out[f"obj_{s}"] = np.zeros((1, n, 1), np.float32)
+        out[f"bbox_{s}"] = np.zeros((1, n, 4), np.float32)
+    out["cls_32"][0, 0, 0] = out["obj_32"][0, 0, 0] = score
+    return out
+
+
+def fake_face_gate(path, score=0.0, *, threshold=0.7, seen=None, **kw):
+    """YuNetFaceGate με ψεύτικο loader. score: αριθμός ή συνάρτηση της εισόδου x. seen: λίστα με τα σχήματα εισόδου."""
+    from ai_pipeline.vision.face_gate import YuNetFaceGate
+    import hashlib
+
+    def loader(onnx_path):
+        def run(x):
+            if seen is not None:
+                seen.append(tuple(x.shape))
+            return yunet_outputs(x, score(x) if callable(score) else score)
+        return run
+    return YuNetFaceGate(path, **{"revision": FACE_REV, "sha256": hashlib.sha256(FACE_MODEL_BYTES).hexdigest(),
+                                  "threshold": threshold, "loader": loader, **kw})

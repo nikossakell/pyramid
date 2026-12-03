@@ -5,12 +5,13 @@ app/services/photo_pipeline.py — φωτογραφία γεύματος: ΜΟΝ
     πρόσβαση (JWT, ομάδα ελέγχου, αναστολή)          — στο api/meals.py, πριν διαβαστεί το σώμα
     μορφή: Content-Type image/jpeg, ≤ MAX_PHOTO_BYTES, υπογραφή FF D8 FF, Pillow (MAX_IMAGE_PIXELS, μεγαλύτερη
            πλευρά ≤ PHOTO_MAX_EDGE_PX ελεγμένη ΠΡΙΝ την αποσυμπίεση), νέα κωδικοποίηση JPEG στη RAM (χωρίς EXIF)
-    NSFW (ContentFilter) -> food / non-food #2 (ContentFilter) -> αναγνώριση (FoodRecognizer)
+    NSFW (ContentFilter) -> πρόσωπο (ContentFilter, face gate) -> food / non-food #2 (ContentFilter)
+    -> αναγνώριση (FoodRecognizer)
 
 Εδώ ορίζονται τα interfaces (Protocol). Επιλογή ανά component (2026-11-16): PHOTO_CONTENT_FILTER (none | demo | real)
 για NSFW + food gate #2, PHOTO_RECOGNIZER (none | demo | olivegemma). Τα demo ενεργοποιούνται ΜΟΝΟ με
-ENVIRONMENT=development (το DEMO_MODE=true είναι συντόμευση «όλα demo»). real: NSFW και food gate #2 φορτώνονται στην
-εκκίνηση (content_filter.py)· αν αποτύχει οτιδήποτε, λείπουν και τα δύο. Χωρίς ρυθμισμένα και τα τρία, η φωτογραφία είναι «μη διαθέσιμη» (503), όχι απόρριψη: δεν
+ENVIRONMENT=development (το DEMO_MODE=true είναι συντόμευση «όλα demo»). real: NSFW, face gate και food gate #2
+φορτώνονται στην εκκίνηση (content_filter.py, face_gate.py)· αν αποτύχει οτιδήποτε, λείπουν και τα τρία. Χωρίς ρυθμισμένα και τα τρία, η φωτογραφία είναι «μη διαθέσιμη» (503), όχι απόρριψη: δεν
 επεξεργάζεται τίποτα και δεν μετρά στο όριο απορρίψεων. Το ίδιο 503 όταν ο πραγματικός recognizer δεν φόρτωσε
 (RecognizerUnavailable) και 503 photo_busy όταν η ουρά του είναι γεμάτη (RecognizerBusy).
 Οι πραγματικές υλοποιήσεις ζουν στο ai_pipeline/vision/ (OliveGemma: olivegemma.py) και τηρούν τα ίδια Protocols.
@@ -36,7 +37,7 @@ log = logging.getLogger("pyramid.startup")
 
 @dataclass(frozen=True)
 class Screening:
-    """Απόρριψη από NSFW / food gate, για το audit ΧΩΡΙΣ κωδικό παιδιού. Καμία αναφορά στην εικόνα."""
+    """Απόρριψη από NSFW / face / food gate, για το audit ΧΩΡΙΣ κωδικό παιδιού. Καμία αναφορά στην εικόνα."""
     stage: str
     reason: str
     scores: Mapping[str, float]
@@ -86,6 +87,14 @@ class DemoNsfwFilter:
         return True
 
 
+class DemoFaceGate:
+    """DEMO: δεν υπάρχει μοντέλο προσώπου· επιτρέπει τα πάντα. Μόνο για επίδειξη της ροής."""
+    name, version, is_demo = "demo_face", "demo-0", True
+
+    def allows(self, jpeg: bytes) -> bool:
+        return True
+
+
 class DemoBrightnessFilter:
     """DEMO food gate #2: απορρίπτει εικόνα με μέση φωτεινότητα < 10 (σχεδόν μαύρη), για να δοκιμάζεται η απόρριψη."""
     name, version, is_demo = "demo_brightness", "demo-0", True
@@ -116,23 +125,25 @@ class PhotoPipeline:
     recognizer: Optional[FoodRecognizer]
     max_bytes: int
     max_edge_px: int
+    face_gate: Optional[ContentFilter] = None       # None = λείπει: φωτογραφία μη διαθέσιμη (fail-closed)
 
     @property
     def available(self) -> bool:
-        """Και τα τρία ρυθμισμένα ΚΑΙ ο recognizer έτοιμος (ένα πραγματικό μοντέλο που απέτυχε να φορτώσει = όχι)."""
-        return (None not in (self.nsfw, self.food_gate, self.recognizer)
+        """Όλα ρυθμισμένα ΚΑΙ ο recognizer έτοιμος (ένα πραγματικό μοντέλο που απέτυχε να φορτώσει = όχι)."""
+        return (None not in (self.nsfw, self.face_gate, self.food_gate, self.recognizer)
                 and bool(getattr(self.recognizer, "ready", True)))
 
     @property
     def versions(self) -> dict:
-        return {"nsfw": getattr(self.nsfw, "version", None), "food_gate": getattr(self.food_gate, "version", None),
+        return {"nsfw": getattr(self.nsfw, "version", None), "face": getattr(self.face_gate, "version", None),
+                "food_gate": getattr(self.food_gate, "version", None),
                 "recognizer": getattr(self.recognizer, "version", None)}
 
     @property
     def components(self) -> dict[str, ComponentKind]:
         """demo | real | missing ανά component, για το /admin/system-status."""
-        return {"nsfw": component_kind(self.nsfw), "food_gate": component_kind(self.food_gate),
-                "recognizer": component_kind(self.recognizer)}
+        return {"nsfw": component_kind(self.nsfw), "face": component_kind(self.face_gate),
+                "food_gate": component_kind(self.food_gate), "recognizer": component_kind(self.recognizer)}
 
     @property
     def kind(self) -> PipelineKind:
@@ -170,7 +181,7 @@ class PhotoPipeline:
 
     def screen(self, jpeg: bytes) -> None:
         scores: dict[str, float] = {}
-        for stage, f in (("nsfw", self.nsfw), ("food_gate", self.food_gate)):
+        for stage, f in (("nsfw", self.nsfw), ("face", self.face_gate), ("food_gate", self.food_gate)):
             reason = None
             if f is None:
                 reason = f"{stage}_missing"
@@ -225,20 +236,27 @@ def build_recognizer(settings: Settings, foods: Optional[dict] = None) -> Option
     return None
 
 
-def build_content_filters(settings: Settings) -> tuple[Optional[ContentFilter], Optional[ContentFilter]]:
+Filters = tuple[Optional[ContentFilter], Optional[ContentFilter], Optional[ContentFilter]]
+
+
+def build_content_filters(settings: Settings) -> Filters:
+    """(nsfw, face_gate, food_gate)."""
     choice = settings.photo_content_filter
     if choice == "demo":
-        return DemoNsfwFilter(), DemoBrightnessFilter()
+        return DemoNsfwFilter(), DemoFaceGate(), DemoBrightnessFilter()
     if choice == "real":
         if settings.overridden_model_pins:                       # μόνο development (Settings._model_pin_guard)
             log.warning("photo_model_pins_overridden", extra={"fields": {"pins": settings.overridden_model_pins}})
         try:
             from ai_pipeline.vision.content_filter import EnsembleFoodGate, FalconsaiNsfwFilter, FilterLoadError
+            from ai_pipeline.vision.face_gate import YuNetFaceGate
         except Exception as e:
             return _filters_unavailable(type(e).__name__)
         try:
             nsfw = FalconsaiNsfwFilter(settings.NSFW_DIR, revision=settings.NSFW_REVISION,
                                        sha256=settings.NSFW_SHA256, threshold=settings.NSFW_THRESHOLD)
+            face_gate = YuNetFaceGate(settings.FACE_GATE_DIR, revision=settings.FACE_REVISION,
+                                      sha256=settings.FACE_MODEL_SHA256, threshold=settings.FACE_THRESHOLD)
             food_gate = EnsembleFoodGate(settings.FOOD_GATE_METADATA, settings.FOOD_GATE_ONNX_DIR, settings.SIGLIP_DIR,
                                          metadata_sha256=settings.FOOD_GATE_METADATA_SHA256,
                                          siglip_revision=settings.SIGLIP_REVISION,
@@ -247,21 +265,21 @@ def build_content_filters(settings: Settings) -> tuple[Optional[ContentFilter], 
             return _filters_unavailable(str(e))
         except Exception as e:                                   # μόνο ο τύπος: το μήνυμα μπορεί να έχει path
             return _filters_unavailable(type(e).__name__)
-        return nsfw, food_gate
-    return None, None
+        return nsfw, face_gate, food_gate
+    return None, None, None
 
 
-def _filters_unavailable(reason: str) -> tuple[None, None]:
+def _filters_unavailable(reason: str) -> tuple[None, None, None]:
     """Fail-closed: η εφαρμογή ξεκινά (κείμενο, αναζήτηση), η φωτογραφία δίνει 503."""
     log.warning("photo_content_filter_load_failed",
                 extra={"fields": {"reason": reason, "effect": "photo_unavailable"}})
-    return None, None
+    return None, None, None
 
 
 def build_photo_pipeline(settings: Settings, foods: Optional[dict] = None) -> PhotoPipeline:
     """foods: ο πίνακας τροφίμων (food_id -> name_el, food_group) για την αντιστοίχιση ετικετών του OliveGemma."""
     # Pillow: όριο pixels για κάθε εικόνα της διεργασίας (δίχτυ για decompression bombs, πέρα από τον έλεγχο πλευράς).
     Image.MAX_IMAGE_PIXELS = settings.PHOTO_MAX_EDGE_PX * settings.PHOTO_MAX_EDGE_PX
-    nsfw, food_gate = build_content_filters(settings)
+    nsfw, face_gate, food_gate = build_content_filters(settings)
     return PhotoPipeline(nsfw, food_gate, build_recognizer(settings, foods),
-                         settings.MAX_PHOTO_BYTES, settings.PHOTO_MAX_EDGE_PX)
+                         settings.MAX_PHOTO_BYTES, settings.PHOTO_MAX_EDGE_PX, face_gate=face_gate)

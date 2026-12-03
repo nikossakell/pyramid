@@ -32,7 +32,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ROOT = Path(__file__).resolve().parents[2]
 MIN_SECRET_LENGTH = 32
 SECRET_FIELDS = ("JWT_SECRET", "ACCESS_KEY_PEPPER", "ADMIN_TOKEN")
-MODEL_PINS = ("FOOD_GATE_METADATA_SHA256", "SIGLIP_REVISION", "SIGLIP_SHA256", "NSFW_REVISION", "NSFW_SHA256")
+MODEL_PINS = ("FOOD_GATE_METADATA_SHA256", "SIGLIP_REVISION", "SIGLIP_SHA256", "NSFW_REVISION", "NSFW_SHA256",
+              "FACE_REVISION", "FACE_MODEL_SHA256")
 DEFAULT_AVATAR_IDS = ",".join(f"avatar_{i:02d}" for i in range(1, 13))
 
 
@@ -109,7 +110,7 @@ class Settings(BaseSettings):
     # DEMO_MODE=true γεμίζει με demo όσα είναι none· ρητή τιμή υπερισχύει (π.χ. demo φίλτρα + πραγματικό OliveGemma).
     # Κάθε demo επιτρέπεται ΜΟΝΟ με ENVIRONMENT=development (ίδιος φραγμός με το DEMO_MODE), αλλιώς η εφαρμογή δεν ξεκινά.
     PHOTO_RECOGNIZER: Literal["none", "demo", "olivegemma"] = "none"
-    PHOTO_CONTENT_FILTER: Literal["none", "demo", "real"] = "none"   # real: NSFW + food gate #2 (αποτυχία φόρτωσης = 503)
+    PHOTO_CONTENT_FILTER: Literal["none", "demo", "real"] = "none"   # real: NSFW + face + food gate #2 (αποτυχία = 503)
 
     # --- NSFW + food gate #2 (ai_pipeline/vision/content_filter.py)· όλα ΠΡΟΣΧΕΔΙΟ (R7) ---
     # Κατώφλι, φράσεις και προεπεξεργασία του food gate: ΜΟΝΟ από το FOOD_GATE_METADATA.
@@ -128,6 +129,15 @@ class Settings(BaseSettings):
     NSFW_REVISION: str = Field("96cb0d0342c7afb80cab76ecc58b265fa44da256", pattern=r"^[0-9a-f]{40}$")
     NSFW_SHA256: str = Field("97b2ce64ec146884b37f98ee7944ca4891aa72f6827dc0cb10684a1cbecd5830",
                              pattern=r"^[0-9a-f]{64}$")
+
+    # --- Face gate: YuNet 2026may (ai_pipeline/vision/face_gate.py, docs/decisions/2026-12-01_face_gate.txt) ---
+    FACE_GATE_DIR: Path = ROOT / "models" / "face_gate"
+    # ΠΡΟΣΧΕΔΙΟ (R7), ΠΡΟΣΩΡΙΝΟ: θα οριστεί από τη μέτρηση του Σταδίου Δ. Μέγιστο score προσώπου >= -> απόρριψη.
+    FACE_THRESHOLD: float = Field(0.7, gt=0, le=1)
+    # Pins όπως η Απόφαση 8 του 2026-11-28: GitHub opencv/opencv_zoo commit και sha256 του .onnx.
+    FACE_REVISION: str = Field("26cc381e4d2594bb9f47a26eb8fd96c94a13660d", pattern=r"^[0-9a-f]{40}$")
+    FACE_MODEL_SHA256: str = Field("ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
+                                   pattern=r"^[0-9a-f]{64}$")
 
     # --- OliveGemma-3B (ai_pipeline/vision/olivegemma.py)· τοπικά βάρη, καμία κλήση δικτύου ---
     OLIVEGEMMA_DIR: Path = ROOT / "models" / "olivegemma-3b"
