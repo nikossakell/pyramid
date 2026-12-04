@@ -10,8 +10,8 @@ An AI-assisted, gamified dietary logging web application for children and adoles
 
 - **Meal logging** by photo, search or free Greek text. The child always confirms or corrects the suggestions; only
   confirmed meals are stored.
-- **Photo screening and dish recognition.** The browser rejects photos without food before anything is sent (an
-  in-browser face check is ready but awaiting approval). Photos that pass are sent to the university server, screened again (NSFW, faces, food/non-food), recognised by
+- **Photo screening and dish recognition.** The browser rejects photos with a face or without food before anything
+  is sent. Photos that pass are sent to the university server, screened again (NSFW, faces, food/non-food), recognised by
   OliveGemma-3B **in memory only**, and discarded. No photo is ever written to disk. There is no portion estimation:
   the child picks the portion.
 - **Nutrition engine.** Deterministic matching against a food-composition table and EFSA reference values, with no AI

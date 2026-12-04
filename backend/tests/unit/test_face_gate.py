@@ -89,6 +89,19 @@ def test_default_threshold_is_the_stage_d_value():
     assert make_settings().FACE_THRESHOLD == 0.75              # Απόφαση 19 του 2026-12-01_face_gate
 
 
+def test_settings_and_module_read_the_shared_params_file():
+    """Μία πηγή με τον browser (face_gate_params.json): καμία τιμή αντιγραμμένη στον κώδικα."""
+    import json
+    from ai_pipeline.vision.face_gate_params import PARAMS_FILE
+    params = json.loads(PARAMS_FILE.read_text(encoding="utf-8"))
+    assert set(params) == {"_doc", "model_file", "revision", "sha256", "threshold", "small_side"}
+    s = make_settings()
+    assert (s.FACE_THRESHOLD, s.FACE_REVISION, s.FACE_MODEL_SHA256) == (params["threshold"], params["revision"],
+                                                                       params["sha256"])
+    assert (face_gate.MODEL_FILE, face_gate.SMALL_SIDE) == (params["model_file"], params["small_side"])
+    assert isinstance(params["small_side"], int) and isinstance(params["threshold"], float)
+
+
 def test_matching_pins_load_through_the_loader(face_dir):
     seen = []
     gate = face_gate.YuNetFaceGate(face_dir, revision=FACE_REV, sha256=hashlib.sha256(FACE_MODEL_BYTES).hexdigest(),
@@ -147,3 +160,16 @@ def test_non_finite_outputs_raise(face_dir, bad):
 def test_audit_scores_have_only_the_maximum(face_dir):
     result = fake_face_gate(face_dir, 0.91234).evaluate(jpeg())
     assert result.scores == {"face_max": 0.912}                # καμία συντεταγμένη, κανένα πλήθος
+
+
+def test_pillow_bilinear_fixture_matches_installed_pillow():
+    """Το frontend μεταφέρει το Pillow BILINEAR (pillowBilinear)· αν αλλάξει η έκδοση του Pillow, αυτό αποτυγχάνει."""
+    import json
+    import numpy as np
+    cases = json.loads((Path(__file__).parents[1] / "fixtures" / "pillow_bilinear_cases.json").read_text(encoding="utf-8"))
+    for case in cases["cases"]:
+        (w, h), (ow, oh) = case["size"], case["out"]
+        y, x, c = np.mgrid[0:h, 0:w, 0:3]
+        rgb = ((x * 37 + y * 91 + c * 53 + (x * y) % 17) % 256).astype(np.uint8)
+        out = np.asarray(Image.fromarray(rgb).resize((ow, oh), Image.BILINEAR))
+        assert hashlib.sha256(out.tobytes()).hexdigest() == case["sha256_rgb_out"], case["name"]

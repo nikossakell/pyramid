@@ -12,10 +12,10 @@
 2. Cropped to the centre square and downscaled to at most 448 px on a canvas, so
    no EXIF or location leaves the device (`frontend/src/ml/imagePrep.ts`). The
    preview shows the whole square that would be sent.
-3. Screened in the browser by the food gate; non-food never leaves the device
-   (`frontend/src/ml/foodGate.ts`). An in-browser face gate is ready but awaiting
-   approval (face gate Stage Γ); until then, a photo with a face is sent and
-   rejected on the server.
+3. Screened in the browser, first by the face gate (`frontend/src/ml/faceGate.ts`,
+   applied 4 December 2026) and then by the food gate (`frontend/src/ml/foodGate.ts`).
+   A photo with a detected face, or without food, never leaves the device; the
+   square is cleared and nothing counts towards the suspension limit.
 4. Transmitted over TLS as a raw body, capped at 1 MB.
 5. Held in process memory only, re-encoded without metadata, screened again
    server-side (NSFW → face gate → food gate #2), passed to OliveGemma, then
@@ -38,7 +38,7 @@ Residual risk is addressed by the controls in `docs/ephemeral-processing.md`
 |---|---|---|---|
 | A photograph persists on disk | low | high | Rule 7 controls, tmpfs, no swap, automated check |
 | An inappropriate image is uploaded | low | high | Rule 8: browser food gate + server NSFW + face gate + food re-check (`docs/content-safety.md`) |
-| A photo with a child's face reaches the server | medium | high | Face gate on the server (and in the browser, pending approval). Recall on real faces **not measured**; see §7 |
+| A photo with a child's face reaches the server | medium | high | Face gate in the browser first (the photo is not sent), and again on the server as a re-check. Recall on real faces **not measured**; see §7 |
 | Re-identification from meal data | low | medium | Pseudonymisation, key kept off-server |
 | The LLM invents a nutritional claim | medium | medium | Safety validator; engine output is authoritative |
 | Harm from stigmatising feedback | low | high | No calories, no BMI, no leaderboards; ED safety rules |
@@ -109,8 +109,9 @@ Residual risk is addressed by the controls in `docs/ephemeral-processing.md`
 1. **Πρόσωπα** (`2026-12-01_face_gate.txt`, Αποφάσεις 17–20): τα test sets του food gate δεν έχουν πρόσωπα, άρα τα
    FAR/FRR του δεν καλύπτουν σέλφι με πιάτο. Το face gate (πολιτική Α: απόρριψη) και η εναλλακτική Β (θόλωμα). Τι μένει
    ακάλυπτο: προφίλ, μικρά ή σκοτεινά πρόσωπα, πρόσωπα σε οθόνη ή αφίσα, άλλα αναγνωριστικά (στολή, όνομα, τατουάζ).
-   Recall σε πραγματικά πρόσωπα **άγνωστο**. Κόστος: ~2% απορρίψεις φαγητών, ~6–7% στα φρούτα, συνολικό FRR ~15,6%,
-   που μετρά στο όριο αναστολής όσο ο έλεγχος γίνεται μόνο στον server.
+   Recall σε πραγματικά πρόσωπα **άγνωστο**. Κόστος: ~2% απορρίψεις φαγητών, ~6–7% στα φρούτα, συνολικό FRR ~15,6%.
+   Από 04/12/2026 το face gate τρέχει πρώτα στον browser: απόρριψη εκεί δεν στέλνει τίποτα και δεν μετρά στο όριο
+   αναστολής· μετρά μόνο ό,τι απορρίπτεται στον server (π.χ. αν παρακαμφθεί ο browser).
 2. **Σύνδεση `screening_rejected` / `photo_rejected`** (`2026-11-28_food_gate_integration.txt`, Απόφαση 9): λίγες
    απορρίψεις την ίδια ημέρα UTC, φυσική σειρά και ίδια συναλλαγή στη βάση (xmin, ctid, WAL, backups), εξαγωγή χωρίς
    ταξινόμηση. Προτεινόμενος κανόνας: κάθε εξαγωγή ταξινομεί ρητά και βγάζει το `screening_rejected` σε χωριστό αρχείο·

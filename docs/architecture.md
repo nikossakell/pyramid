@@ -9,7 +9,7 @@
 
 | Component | Responsibility |
 |---|---|
-| Frontend (Vue 3 PWA) | Capture, in-browser food gate (face gate pending approval), image preparation, confirmation UI |
+| Frontend (Vue 3 PWA) | Capture, in-browser face gate and food gate, image preparation, confirmation UI |
 | Nginx | TLS termination, 1 MB cap on `/api/meals/photo`, static and game hosting |
 | Backend (FastAPI) | API, content safety (NSFW → face gate → food gate #2), orchestration, persistence |
 | Rule engine | Deterministic assessment, evaluation and rules -- the source of truth |

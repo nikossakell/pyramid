@@ -148,3 +148,58 @@ describe.skipIf(!existsSync(FACE_GOLDEN))(`golden onnxruntime-web (${FACE_GOLDEN
     expect(problems).toEqual([])
   }, 60_000)
 })
+
+// Ροή του browser στις golden: τετράγωνο 448 σε canvas (Skia) → faceGate.faceMax (δύο κλίμακες με canvas, ort-web)
+// έναντι του face_max του server (Pillow) από το scripts/make_face_gate_golden.py. Η κλίμακα 448 είναι ίδια είσοδος·
+// η 160 βγαίνει από το pillowBilinear (μεταφορά του Pillow BILINEAR). Κριτήριο: ίδια απόφαση στο FACE_THRESHOLD και
+// |Δface_max| < FACE_MAX_TOL, και το ίδιο όριο χωριστά για την κλίμακα 160 (στις golden το μέγιστο είναι στο 448)·
+// στο 160 τα pixels του pillowBilinear πρέπει να είναι ΙΔΙΑ με του Pillow.
+const FACE_MAX_TOL = 0.02                                   // ΠΡΟΣΧΕΔΙΟ: ίδιο με το food gate (Απόφαση 17 του 2026-11-28)
+
+describe.skipIf(!existsSync(FACE_GOLDEN))(`golden ροής browser (${FACE_GOLDEN})`, () => {
+  it(`ίδια απόφαση με τον server και |Δface_max| < ${FACE_MAX_TOL}`, async () => {
+    const ort = await import('onnxruntime-web/wasm')
+    const { createCanvas } = await import('@napi-rs/canvas')
+    const { FACE_THRESHOLD, faceMax, scales } = await import('@/ml/faceGate')
+    const expected = JSON.parse(readFileSync(join(FACE_GOLDEN, 'expected.json'), 'utf-8'))
+    expect(expected.threshold).toBe(FACE_THRESHOLD)
+    ort.env.wasm.numThreads = 1
+    ort.env.wasm.wasmBinary = readFileSync(join(ROOT, 'frontend/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm'))
+    const session = await ort.InferenceSession.create(new Uint8Array(readFileSync(FACE_MODEL)), { executionProviders: ['wasm'] })
+    const run = async ({ data, padW, padH }: { data: Float32Array; padW: number; padH: number }) => {
+      const r = await session.run({ input: new ort.Tensor('float32', data, [1, 3, padH, padW]) })
+      return Object.fromEntries(OUTPUT_NAMES.map((n) => [n, r[n].data as Float32Array]))
+    }
+    const squares: GoldenItem[] & { face_max: number }[] = expected.items.filter((i: { face_max?: number }) => i.face_max !== undefined)
+    expect(squares).toHaveLength(10)
+    const rows = []
+    for (const item of squares) {
+      const raw = readFileSync(join(FACE_GOLDEN, item.file))
+      const square = createCanvas(item.width, item.height)
+      const ctx = square.getContext('2d')
+      const img = ctx.createImageData(item.width, item.height)
+      for (let i = 0; i < item.width * item.height; i++) img.data.set([raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2], 255], i * 4)
+      ctx.putImageData(img, 0, 0)
+      const got = await faceMax(square as unknown as HTMLCanvasElement, run)
+      // Μόνο η κλίμακα 160: pillowBilinear (browser) έναντι Pillow (server): ίδια pixels, άρα ίδιο score.
+      const small = scales(square as unknown as HTMLCanvasElement)[1]
+      const pyRaw = readFileSync(join(FACE_GOLDEN, item.file.replace(/_\d+x\d+\.rgb$/, `_${small.width}x${small.height}.rgb`)))
+      const pyRgba = new Uint8ClampedArray(small.width * small.height * 4)
+      for (let i = 0; i < small.width * small.height; i++) pyRgba.set([pyRaw[i * 3], pyRaw[i * 3 + 1], pyRaw[i * 3 + 2], 255], i * 4)
+      const max160 = async (rgba: Uint8ClampedArray) => {
+        const x = makeInput(rgba, small.width, small.height)
+        return maxScore(await run(x), x.padW, x.padH)
+      }
+      const [b160, s160] = [await max160(small.data), await max160(pyRgba)]
+      let diffPx = 0
+      for (let i = 0; i < pyRgba.length; i++) if (pyRgba[i] !== small.data[i]) diffPx++
+      rows.push({ file: item.file, server: item.face_max, browser: got, delta: Math.abs(got - item.face_max),
+        flip: (got >= FACE_THRESHOLD) !== (item.face_max >= FACE_THRESHOLD), server160: s160, browser160: b160,
+        delta160: Math.abs(b160 - s160), diffPx })
+    }
+    console.table(rows)
+    console.log(`browser flow: max |Δface_max| = ${Math.max(...rows.map((r) => r.delta)).toExponential(2)}, flips ${rows.filter((r) => r.flip).length}/10, `
+      + `scale 160 only: max |Δ| = ${Math.max(...rows.map((r) => r.delta160)).toExponential(2)}`)
+    expect(rows.filter((r) => r.flip || !(r.delta < FACE_MAX_TOL) || !(r.delta160 < FACE_MAX_TOL) || r.diffPx)).toEqual([])
+  }, 60_000)
+})

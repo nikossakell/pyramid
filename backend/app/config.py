@@ -29,6 +29,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ai_pipeline.vision.face_gate_params import PARAMS as FACE_GATE_PARAMS
+
 ROOT = Path(__file__).resolve().parents[2]
 MIN_SECRET_LENGTH = 32
 SECRET_FIELDS = ("JWT_SECRET", "ACCESS_KEY_PEPPER", "ADMIN_TOKEN")
@@ -132,13 +134,14 @@ class Settings(BaseSettings):
 
     # --- Face gate: YuNet 2026may (ai_pipeline/vision/face_gate.py, docs/decisions/2026-12-01_face_gate.txt) ---
     FACE_GATE_DIR: Path = ROOT / "models" / "face_gate"
-    # ΠΡΟΣΧΕΔΙΟ (R7): από τον προκαθορισμένο κανόνα του Σταδίου Δ (Αποφάσεις 17-19 του 2026-12-01_face_gate), μόνο
-    # με κριτήριο ψευδώς θετικών στα food του v1· recall σε πρόσωπα άγνωστο. Μέγιστο score προσώπου >= -> απόρριψη.
-    FACE_THRESHOLD: float = Field(0.75, gt=0, le=1)
+    # Κατώφλι και pins: ΜΙΑ πηγή με τον browser, το ai_pipeline/vision/face_gate_params.json (αλλάζει μόνο εκεί, με
+    # diff· Απόφαση 21 του 2026-12-01_face_gate). Override από env μόνο για τα pins και μόνο σε development.
+    # ΠΡΟΣΧΕΔΙΟ (R7): από τον προκαθορισμένο κανόνα του Σταδίου Δ (Αποφάσεις 17-19), μόνο με κριτήριο ψευδώς
+    # θετικών στα food του v1· recall σε πρόσωπα άγνωστο. Μέγιστο score προσώπου >= -> απόρριψη.
+    FACE_THRESHOLD: float = Field(FACE_GATE_PARAMS["threshold"], gt=0, le=1)
     # Pins όπως η Απόφαση 8 του 2026-11-28: GitHub opencv/opencv_zoo commit και sha256 του .onnx.
-    FACE_REVISION: str = Field("26cc381e4d2594bb9f47a26eb8fd96c94a13660d", pattern=r"^[0-9a-f]{40}$")
-    FACE_MODEL_SHA256: str = Field("ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
-                                   pattern=r"^[0-9a-f]{64}$")
+    FACE_REVISION: str = Field(FACE_GATE_PARAMS["revision"], pattern=r"^[0-9a-f]{40}$")
+    FACE_MODEL_SHA256: str = Field(FACE_GATE_PARAMS["sha256"], pattern=r"^[0-9a-f]{64}$")
 
     # --- OliveGemma-3B (ai_pipeline/vision/olivegemma.py)· τοπικά βάρη, καμία κλήση δικτύου ---
     OLIVEGEMMA_DIR: Path = ROOT / "models" / "olivegemma-3b"

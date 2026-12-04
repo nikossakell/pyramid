@@ -11,7 +11,7 @@ the same `422 {"rejected": true}`; the reason goes to the audit log only.
 ## Order
 
 ```text
-Browser:  frozen frame → centre square ≤ 448 px → [face gate, pending approval] → food gate #1 → JPEG → upload
+Browser:  frozen frame → centre square ≤ 448 px → face gate → food gate #1 → JPEG → upload
 Server:   prepare() → NSFW → face gate → food gate #2 → OliveGemma
 ```
 
@@ -19,8 +19,8 @@ Server:   prepare() → NSFW → face gate → food gate #2 → OliveGemma
 
 | Gate | Model | Rule | Threshold source |
 |---|---|---|---|
+| Face gate (runs first) | YuNet 2026may (ONNX, onnxruntime-web/WASM), same two scales and decoding as the server; second scale resized with a port of Pillow's bilinear filter (identical pixels) | max face score ≥ 0.75 → not sent; message «Φωτογράφισε μόνο το πιάτο, χωρίς πρόσωπα»; does not count towards the suspension limit | `backend/ai_pipeline/vision/face_gate_params.json`, shared with the server; model sha256 from the same file (`faceGate.ts`) |
 | Food gate #1 | MobileNetV3-Small (ONNX, onnxruntime-web/WASM) | P(food) < 0.20 → not sent | `food_gate_metadata.json`, pinned by sha256 (`foodGatePin.ts`) |
-| Face gate | YuNet 2026may (ONNX) | max face score ≥ 0.75 → not sent | **Not in the repo yet:** Stage Γ patch awaiting approval |
 
 Model files are downloaded from our own server only, checked by sha256, and cached by the service worker. Any
 integrity or runtime failure makes the photo **unavailable** (fail-closed); a network failure is retried on the next
@@ -31,7 +31,7 @@ tap.
 | Gate | Model | Rule (reject if) | Where the threshold lives |
 |---|---|---|---|
 | NSFW | Falconsai/nsfw_image_detection (ViT) | P(nsfw) ≥ 0.5 | `NSFW_THRESHOLD` (**not measured**) |
-| Face gate | YuNet 2026may, two scales (as received, and longest side 160 px) | max score over all priors ≥ 0.75 | `FACE_THRESHOLD` in `app/config.py` (Stage Δ rule) |
+| Face gate | YuNet 2026may, two scales (as received, and longest side 160 px) | max score over all priors ≥ 0.75 | `FACE_THRESHOLD` in `app/config.py`, default from `face_gate_params.json` (Stage Δ rule) |
 | Food gate #2 | EfficientNet-B0 (ONNX) + SigLIP, averaged | (P_eff + s_sig) / 2 < 0.5398 | `food_gate_metadata.json` only (not a setting) |
 
 - Models are pinned (revision and/or sha256 in `backend/app/config.py`, `MODEL_PINS`). A mismatch at start-up leaves
@@ -68,7 +68,8 @@ The external sets were built by removing images YuNet flagged, so face false-pos
   each rejection stops the chain.
 - `backend/tests/integration/test_food_gate_golden.py`, `test_face_gate_golden.py`, `test_yunet_cv2_golden.py` — real
   models (marker `model`).
-- `frontend/tests/foodGate.test.ts`, `yunet.test.ts` — browser side, including golden runs with onnxruntime-web.
+- `frontend/tests/foodGate.test.ts`, `faceGate.test.ts`, `yunet.test.ts`, `sw.test.ts` — browser side, including
+  golden runs with onnxruntime-web (browser face gate vs server: 0/10 decision changes, identical 160-px pixels).
 
 ## Open
 

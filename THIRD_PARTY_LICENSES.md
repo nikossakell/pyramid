@@ -18,7 +18,7 @@ the Python and npm packages were read from the installed package metadata.
 | multilingual-e5-large | RAG embeddings (not yet used by the app) | MIT | |
 | Falconsai/nsfw_image_detection | Server-side NSFW filter | Apache-2.0 | |
 | google/siglip-base-patch16-224 | Server food gate #2 (with EfficientNet-B0) | Apache-2.0 | |
-| YuNet `face_detection_yunet_2026may.onnx` (OpenCV Zoo) | Face gate (server; browser pending approval) | MIT, Copyright (c) 2020 Shiqi Yu | `LICENSE` kept next to the model in `models/face_gate/`. |
+| YuNet `face_detection_yunet_2026may.onnx` (OpenCV Zoo) | Face gate (server and browser) | MIT, Copyright (c) 2020 Shiqi Yu | `LICENSE` kept next to the model in `models/face_gate/`. |
 | MobileNetV3-Small, EfficientNet-B0 (fine-tuned by us) | Food gate #1 (browser) and #2 (server) | torchvision code BSD-3-Clause; ImageNet-pretrained starting weights | Our fine-tuned weights are **not redistributed** (trained with Food-5K, research use only). |
 
 ## Datasets
@@ -36,6 +36,7 @@ the Python and npm packages were read from the installed package metadata.
 | PyTorch / torchvision | Server inference (SigLIP, NSFW, OliveGemma), preprocessing | BSD-style (see package metadata) |
 | Hugging Face transformers, sentence-transformers | Model loading, embeddings | Apache-2.0 |
 | Pillow | Image decoding and re-encoding on the server | MIT-CMU (HPND) |
+| Pillow 13.0.0 `src/libImaging/Resample.c` (bilinear resampling), ported to TypeScript | Second scale of the browser face gate (`pillowBilinear` in `frontend/src/ml/faceGate.ts`) | MIT-CMU; notice at the top of `faceGate.ts`, full text in `frontend/src/ml/LICENSE-Pillow.txt` (verbatim from the installed package) |
 | ChromaDB | RAG vector store | Apache-2.0 |
 | Ollama / llama.cpp | Local LLM server for Krikri | MIT |
 | FastAPI, SQLAlchemy, Alembic, Pydantic | Backend | MIT |
@@ -43,10 +44,6 @@ the Python and npm packages were read from the installed package metadata.
 | Vue 3, Vue Router, Pinia, Vite | Frontend | MIT |
 | Nginx | Reverse proxy | BSD-2-Clause |
 | opencv-python, SciPy, Vitest, @napi-rs/canvas | **Development and tests only** (equivalence tests, confidence intervals, browser tests) | Apache-2.0, BSD-3-Clause, MIT, MIT |
-
-> **Pending (face gate Stage Γ):** the proposed browser face gate contains a TypeScript port of Pillow's bilinear
-> resampling (`src/libImaging/Resample.c`). If the patch is applied, Pillow's MIT-CMU notice must be kept with that
-> code and listed here.
 
 ## Reference data
 
@@ -63,8 +60,8 @@ the Python and npm packages were read from the installed package metadata.
 - Keep the "Built with Llama" notice in any user-facing about page, if Krikri is enabled.
 - Pass the Gemma Terms and the Gemma Prohibited Use Policy on to anyone we give
   the model files or a derivative to.
-- Keep the YuNet MIT notice with the model file (and the Pillow notice, if the
-  Stage Γ port is applied).
+- Keep the YuNet MIT notice with the model file, and the Pillow MIT-CMU notice
+  with the bilinear port (`frontend/src/ml/faceGate.ts`, `frontend/src/ml/LICENSE-Pillow.txt`).
 - Do not use Food-5K or the external evaluation sets outside research; do not
   redistribute them or the food-gate weights.
 - Cite EFSA, NASEM, CDC and the Hellenic Health Foundation wherever their values

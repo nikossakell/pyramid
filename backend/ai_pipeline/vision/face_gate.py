@@ -20,13 +20,14 @@ from PIL import Image
 from ai_pipeline.vision import yunet
 from ai_pipeline.vision.content_filter import (SCORE_DECIMALS, FilterLoadError, _open_rgb, _probability,
                                                verify_sha256)
+from ai_pipeline.vision.face_gate_params import PARAMS
 from ai_pipeline.vision.olivegemma import REVISION_FILE
 from ai_pipeline.vision.types import FilterResult
 
 os.environ["ORT_DISABLE_TELEMETRY"] = "1"         # πριν από κάθε import του onnxruntime (Απόφαση 18 του food gate)
 
-MODEL_FILE = "face_detection_yunet_2026may.onnx"
-SMALL_SIDE = 160                                  # ΠΡΟΣΧΕΔΙΟ (R7): δεύτερη κλίμακα, μεγαλύτερη πλευρά σε pixels
+MODEL_FILE: str = PARAMS["model_file"]             # κοινά με τον browser: face_gate_params.json
+SMALL_SIDE: int = PARAMS["small_side"]             # ΠΡΟΣΧΕΔΙΟ (R7): δεύτερη κλίμακα, μεγαλύτερη πλευρά σε pixels
 SCORE_KEY = "face_max"
 RunFn = Callable[[np.ndarray], Mapping[str, np.ndarray]]
 

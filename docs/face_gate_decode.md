@@ -34,6 +34,14 @@
 3. NCHW, η εικόνα πάνω αριστερά, **μηδενικά** δεξιά και κάτω μέχρι padW = ((W−1) div 32 + 1)·32 και
    padH = ((H−1) div 32 + 1)·32, όπως το `padWithDivisor` του OpenCV. Για 448 και 160 δεν προστίθεται τίποτα.
 
+### 2α. Δύο κλίμακες (face_gate.scales / faceGate.scales)
+
+Η εικόνα όπως είναι (≤ 448), και, μόνο αν η μεγαλύτερη πλευρά είναι > small_side (160,
+`backend/ai_pipeline/vision/face_gate_params.json`), σμίκρυνση σε (round(W·160/L), round(H·160/L)) με L τη μεγαλύτερη
+πλευρά, round της Python (μισό προς το άρτιο), ελάχιστο 1. Σμίκρυνση: Pillow `Image.resize(..., BILINEAR)` στον
+server· `pillowBilinear` (ίδια pixels, μεταφορά του `Resample.c` του Pillow 13.0.0) στον browser. Ποτέ μεγέθυνση.
+Απόφαση: max(maxScore) στις κλίμακες ≥ threshold.
+
 ## 3. Αποκωδικοποίηση
 
 Για κάθε stride s ∈ (8, 16, 32), με cols = padW/s, rows = padH/s, και για r = 0…rows−1, c = 0…cols−1

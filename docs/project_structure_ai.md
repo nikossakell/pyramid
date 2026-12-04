@@ -1,13 +1,13 @@
 # PYRAMID: δομή του project, λογική AI και κατάσταση
 
 > Κατάσταση στις **04/12/2026**, branch **`yunet-to-binary-classifier`**: face gate στον server (Στάδια Α–Β,
-> `85126ae`) και Στάδιο Δ (μέτρηση, `FACE_THRESHOLD = 0,75`, Αποφάσεις 16–20) σε commit. Το Στάδιο Γ (face gate στον
-> browser) είναι **έτοιμο ως patch, προς έγκριση, όχι στο repo**. Γράφτηκε από τον κώδικα
+> `85126ae`), Στάδιο Δ (μέτρηση, `FACE_THRESHOLD = 0,75`, Αποφάσεις 16–20, `ac1de3a`) και Στάδιο Γ (face gate στον
+> browser, εφαρμόστηκε 04/12/2026). Μένει η δοκιμή σε πραγματικά κινητά. Γράφτηκε από τον κώδικα
 > και τα αρχεία αποφάσεων, όχι από το αρχικό πλάνο. Όλα τα κατώφλια είναι **ΠΡΟΣΧΕΔΙΟ (R7)**. Αν κάτι εδώ διαφέρει
 > από τον κώδικα, ισχύει ο κώδικας.
 
 **Σύμβολα:** ✅ υλοποιημένο και συνδεδεμένο στην εφαρμογή · 🟡 υλοποιημένο, με προϋπόθεση ή ανοιχτό θέμα ·
-🔵 υλοποιημένο, αλλά **δεν το καλεί η εφαρμογή** · 🔶 έτοιμο, **προς έγκριση** (όχι στο repo) · 🧪 demo ·
+🔵 υλοποιημένο, αλλά **δεν το καλεί η εφαρμογή** · 🧪 demo ·
 ⬜ stub (μόνο `TODO: implement`) ή δεν υπάρχει
 
 ---
@@ -29,7 +29,7 @@
 | **Food gate #1** (browser, MobileNetV3) | ✅ | 🟡 golden σε Skia | 🟡 | Δοκιμή σε πραγματικά κινητά |
 | **NSFW** (server, Falconsai) | ✅ | 🟡 μόνο golden | 🟡 | Κατώφλι 0,5 **μη μετρημένο**· ψευδώς θετικά σε συνθήκες εφαρμογής |
 | **Face gate** (server, YuNet) | ✅ | ✅ cv2, golden, v1/v2 | 🟡 | Recall σε πραγματικά πρόσωπα **άγνωστο**· DPIA |
-| **Face gate** (browser) | 🔶 | ✅ στο patch | ⬜ | Έγκριση του patch (Στάδιο Γ), δοκιμή σε κινητά |
+| **Face gate** (browser) | ✅ | ✅ golden ίδιο με τον server, vitest, build | 🟡 | Δοκιμή σε πραγματικά κινητά (στο τέλος, μαζί με τις υπόλοιπες δοκιμές)· recall σε πρόσωπα άγνωστο |
 | **Food gate #2** (server, EfficientNet + SigLIP) | ✅ | ✅ v2 | 🟡 | **Το κριτήριο v2 δεν περνά** (άνω όριο FAR 2,08%)· απόφαση επιβλέποντα |
 | **Αναγνώριση πιάτου** (OliveGemma-3B) | ✅ | 🟡 Colab/Kaggle T4 | 🟡 | Μέτρηση στη GPU του ΑΠΘ· label map προς πραγματικά τρόφιμα |
 | **Frontend PWA** (S01–S12: είσοδος, σήμερα, καταγραφή, ιστορικό, προφίλ) | ✅ | ✅ vitest, build | 🟡 | Δοκιμή σε κινητά· εγκρίσεις κειμένων `[*προς έγκριση]` |
@@ -47,7 +47,7 @@
 | Food gate #1 (browser) | MobileNetV3-Small, ONNX / WASM | ✅ Δεν έχει δοκιμαστεί σε πραγματικό κινητό |
 | Φίλτρο NSFW (server) | Falconsai ViT | 🟡 Λειτουργεί. Το κατώφλι 0,5 **δεν έχει μετρηθεί** |
 | Face gate (server) | YuNet 2026may (OpenCV Zoo), ONNX | 🟡 Λειτουργεί, `FACE_THRESHOLD = 0,75` (Στάδιο Δ). Recall σε πρόσωπα άγνωστο |
-| Face gate (browser) | Ίδιο μοντέλο, onnxruntime-web | 🔶 Patch του Σταδίου Γ, προς έγκριση |
+| Face gate (browser) | Ίδιο μοντέλο, onnxruntime-web | ✅ Πριν το food gate #1, ίδιο κατώφλι και ίδιες κλίμακες με τον server. Δεν έχει δοκιμαστεί σε πραγματικό κινητό |
 | Food gate #2 (server) | EfficientNet-B0 (ONNX) + SigLIP | 🟡 Λειτουργεί. **Το κριτήριο v2 δεν περνά** (§4.3) |
 | Αναγνώριση πιάτου | OliveGemma-3B | 🟡 ~26 λεπτά/εικόνα στη CPU ανάπτυξης· **2,6 s στη T4 (float16)** |
 | Κείμενο → τρόφιμα | Ντετερμινιστικοί κανόνες, **χωρίς LLM** | ✅ Η εξαγωγή με Krikri είναι ⬜ |
@@ -68,8 +68,9 @@
 | 01/12 | Krikri στο παρασκήνιο: το `GET /feedback/today` δεν περιμένει ποτέ το LLM· ουρά, προσπάθειες, audit (`PRESENTER_VERSION` 0.2) | `2026-12-01_krikri_presenter_async.txt` |
 | 01/12 | Prompt 0.2, validator 0.3 (αρχή λέξης, ίδιες ομάδες τροφών, μονάδες/συχνότητα, emoji, ουδέτερο γένος) | `2026-12-01_validator_prompt_0.2.txt` |
 | 01/12 | Eval v3a του Krikri μέσω της ροής της εφαρμογής, notebook Kaggle (**δεν έχει τρέξει**) | `2026-12-01_eval_v3a.txt` |
-| 01–04/12 | Face gate (YuNet): Στάδια Α (μοντέλο, αποκωδικοποίηση), Β (server), Δ (μέτρηση, 0,75), Γ (browser, προς έγκριση) | `2026-12-01_face_gate.txt` |
+| 01–04/12 | Face gate (YuNet): Στάδια Α (μοντέλο, αποκωδικοποίηση), Β (server), Δ (μέτρηση, 0,75) | `2026-12-01_face_gate.txt` |
 | 03/12 | OliveGemma στη Kaggle T4: float16 2,61 s/φωτογραφία, 5,85 GiB VRAM, ίδιο όνομα πιάτου με float32 σε 42/42 | `2026-12-03_olivegemma_kaggle.md` |
+| 04/12 | Face gate στον browser (Στάδιο Γ): YuNet με onnxruntime-web πριν το food gate #1· κοινό `face_gate_params.json` με τον server· μεταφορά του Pillow BILINEAR (MIT-CMU)· νέο όνομα cache στον service worker | `2026-12-01_face_gate.txt` (Αποφάσεις 21–25) |
 
 ---
 
@@ -99,10 +100,10 @@ pyramid/
 │   ├── models/                   παλιές, κενές θέσεις (.gitkeep)· τα βάρη είναι στο /models
 │   └── tests/                    unit, api, integration, fixtures· e2e/ και 4 integration είναι stubs
 ├── frontend/                     Vue 3 PWA
-│   ├── src/ml/                   foodGate.ts, foodGatePin.ts, imagePrep.ts, yunet.ts (αποκωδικοποίηση YuNet)
+│   ├── src/ml/                   foodGate.ts, foodGatePin.ts, imagePrep.ts, faceGate.ts, yunet.ts, LICENSE-Pillow.txt
 │   ├── src/sw/sw.js              service worker, με χωριστή cache για τα μοντέλα
 │   ├── tests/                    vitest (μαζί με τα golden)
-│   └── public/models/food_gate/  [τοπικά] αντίγραφο από το sync_models.sh
+│   └── public/models/            [τοπικά] food_gate/ και face_gate/, αντίγραφα από το sync_models.sh
 ├── models/                       [τοπικά] βάρη μοντέλων, ~6,8 GB
 ├── data/                         πίνακες EFSA, λεξικά, demo τρόφιμα· efsa_pdfs/ [τοπικά]
 ├── docs/                         τεκμηρίωση, decisions/, results/, design/
@@ -121,7 +122,7 @@ pyramid/
 BROWSER
   Πάτημα «Φωτογραφία» → λήψη metadata, μοντέλου και WASM → έλεγχος pin και sha256
   Καρέ (createImageBitmap) → κεντρικό τετράγωνο ≤ 448 px, smoothing 'high'
-     ├─ [🔶 Στάδιο Γ] Face gate: face_max ≥ 0,75 → M05 «Φωτογράφισε μόνο το πιάτο…», η εικόνα ΔΕΝ στέλνεται
+     ├─ Face gate:  face_max ≥ 0,75 (δύο κλίμακες) → M05 «Φωτογράφισε μόνο το πιάτο…», η εικόνα ΔΕΝ στέλνεται
      ├─ Food gate #1:  P(food) < 0,20 → M05, η εικόνα ΔΕΝ στέλνεται
      └─ Αλλιώς → JPEG 0,85 από το ΙΔΙΟ canvas → POST /api/v1/meals/photo (raw image/jpeg)
 
@@ -139,8 +140,8 @@ SERVER (η εικόνα μένει μόνο στη RAM)
 ```
 
 Ο browser **μόνο απορρίπτει**. Κάθε εικόνα που φτάνει στον server περνά ξανά από όλα τα φίλτρα του, ακόμη κι αν
-κάποιος παρακάμψει τον browser. Σήμερα (χωρίς το Στάδιο Γ) ο browser δεν ελέγχει πρόσωπα: η σέλφι φτάνει στον server
-και απορρίπτεται εκεί με το ίδιο 422, που **μετρά** στο όριο αναστολής.
+κάποιος παρακάμψει τον browser. Απόρριψη στον browser (πρόσωπο ή μη φαγητό) δεν στέλνει τίποτα και **δεν** μετρά στο
+όριο αναστολής· μετρά μόνο ό,τι απορρίπτει ο server.
 
 ### Τι γίνεται σε κάθε αποτυχία (fail-closed)
 
@@ -210,8 +211,9 @@ SERVER (η εικόνα μένει μόνο στη RAM)
 - Βλέπει το κεντρικό **87,5% κάθε πλευράς**, δηλαδή ~77% της εικόνας που στέλνεται.
 - Τρέχει `onnxruntime-web/wasm` 1.31.1 σε ένα νήμα. Πρώτη λήψη: **20,9 MB** (WASM 14,85 + μοντέλο 6,09), πριν από
   τυχόν συμπίεση.
-- Το `.onnx` και το WASM μένουν στην cache `pyramid-food-gate-<sha256>-ort<έκδοση>` και μετά από ενημερώσεις της
-  εφαρμογής. Το metadata μένει στην cache της έκδοσης, ώστε να μη συγκρούεται με νέο pin.
+- Τα `.onnx` (food gate και face gate) και το WASM μένουν στην cache
+  `pyramid-food-gate-<sha256 food>-face<sha256 face>-ort<έκδοση>` και μετά από ενημερώσεις της εφαρμογής· αλλαγή
+  οποιουδήποτε σβήνει την cache. Το metadata μένει στην cache της έκδοσης, ώστε να μη συγκρούεται με νέο pin.
 
 **NSFW** · `FalconsaiNsfwFilter` στο `backend/ai_pipeline/vision/content_filter.py`
 - Softmax του ViT στην κλάση `nsfw` (`0 = normal`, `1 = nsfw`), float32 σε CPU.
@@ -224,6 +226,16 @@ SERVER (η εικόνα μένει μόνο στη RAM)
 - Προδιαγραφή, κοινή για Python και TypeScript: `docs/face_gate_decode.md`. Κοινά tests:
   `backend/tests/fixtures/yunet_decode_cases.json`.
 - ~13 ms ανά εικόνα σε CPU (μαζί με decode JPEG).
+- Μοντέλο, pins, κατώφλι και δεύτερη κλίμακα: ΜΙΑ πηγή για server και browser,
+  `backend/ai_pipeline/vision/face_gate_params.json`.
+
+**Face gate στον browser** · `frontend/src/ml/faceGate.ts`
+- Στο ίδιο παγωμένο τετράγωνο, **πριν** το food gate #1, με τις ίδιες δύο κλίμακες και την ίδια αποκωδικοποίηση
+  (`yunet.ts`). Η δεύτερη κλίμακα γίνεται με μεταφορά του Pillow BILINEAR (`pillowBilinear`, MIT-CMU), όχι με canvas:
+  ίδια pixels με τον server.
+- Φορτώνει μετά το food gate (που αρχικοποιεί ort και WASM)· sha256 από το `face_gate_params.json`· fail-closed όπως
+  το food gate. Πρόσωπο: η εικόνα δεν στέλνεται, οι είσοδοι μηδενίζονται, M05 με `FACE_REJECT_COPY` [*προς έγκριση].
+- Golden ροής browser έναντι server: 0/10 αλλαγές απόφασης, μέγιστο |Δface_max| 6e-07, κλίμακα 160 ίδια pixels.
 
 **Food gate #2** · `EnsembleFoodGate`, στο `content_filter.py`
 - **P_eff:** EfficientNet σε ONNX (CPU), με τα transforms `EfficientNet_B0_Weights.IMAGENET1K_V1` (256 → 224,
@@ -386,7 +398,7 @@ data/rag_sources.csv (sha256, έγκριση) → PDF → καθαρό κείμ�
 | `PHOTO_RECOGNIZER` | `none` | `none` (503), `demo` ή `olivegemma` |
 | `DEMO_MODE` | `false` | Βάζει demo όπου υπάρχει `none`. **Μόνο σε development**, όπως κάθε demo |
 | `NSFW_THRESHOLD` | `0.5` | Μη μετρημένο |
-| `FACE_THRESHOLD` | `0.75` | Από τον κανόνα του Σταδίου Δ· μόνο με κριτήριο ψευδώς θετικών |
+| `FACE_THRESHOLD` | `0.75` | Από τον κανόνα του Σταδίου Δ· μόνο με κριτήριο ψευδώς θετικών. Προεπιλογή (και pins `FACE_*`) από το `face_gate_params.json`, κοινό με τον browser |
 | `FOOD_GATE_METADATA`, `FOOD_GATE_ONNX_DIR`, `SIGLIP_DIR`, `NSFW_DIR`, `FACE_GATE_DIR` | `<repo>/models/…` | Διαδρομές μοντέλων |
 | `FOOD_GATE_METADATA_SHA256`, `SIGLIP_*`, `NSFW_*`, `FACE_REVISION`, `FACE_MODEL_SHA256` | pins του κώδικα | Αλλάζουν από env μόνο σε development |
 | `OLIVEGEMMA_TIMEOUT_S` | `600` | Για τη CPU ανάπτυξης χρειάζεται ~2400. **Το frontend σταματά στα 25 s** |
@@ -419,7 +431,7 @@ data/rag_sources.csv (sha256, έγκριση) → PDF → καθαρό κείμ�
 | `models/siglip-…/`, `models/nsfw_…/` | ~1,1 GB | `models/`, `*.safetensors` | Hugging Face, με τα pins της §4.1 |
 | `models/face_gate/` | 230 KB | `models/` | GitHub `opencv/opencv_zoo`, commit και sha256 της §4.1 (MIT) |
 | `models/olivegemma-3b/` | 5,7 GB | `models/`, `*.safetensors` | Hugging Face, με το revision της §4.1 (άδεια Gemma) |
-| `frontend/public/models/food_gate/*` | 5,9 MB | `frontend/public/models/` | `scripts/sync_models.sh` |
+| `frontend/public/models/{food_gate,face_gate}/*` | 6,1 MB | `frontend/public/models/` | `scripts/sync_models.sh` |
 | `backend/rag_db/*` | ~32 MB | `backend/rag_db/**` | `scripts/ingest_rag_sources.py` (θέλει PDF και e5) |
 | `data/efsa_pdfs/*.pdf` | ~40 MB | `data/efsa_pdfs/**` | Για τις πηγές RAG: URL και sha256 στο `rag_sources.csv` |
 | `ml_data/**` | κενό | `ml_data/**` | – |
@@ -476,8 +488,8 @@ data/rag_sources.csv (sha256, έγκριση) → PDF → καθαρό κείμ�
    cd ../frontend && npm test && npm run build
    ```
 
-Τελευταία αποτελέσματα (04/12/2026, χωρίς το patch του Σταδίου Γ): backend **916 passed, 0 failed**, 11 skipped ·
-model tests του face gate **2 passed** · frontend **55 passed** · build OK. Από τα skipped, τα tests PostgreSQL
+Τελευταία αποτελέσματα (04/12/2026, μετά το Στάδιο Γ): backend **918 passed, 0 failed**, 11 skipped ·
+model tests του face gate **2 passed** · frontend **90 passed** · build OK. Από τα skipped, τα tests PostgreSQL
 χρειάζονται `PG_TEST_URL`. Το test του πραγματικού OliveGemma δεν έτρεξε.
 
 ---
@@ -519,10 +531,8 @@ model tests του face gate **2 passed** · frontend **55 passed** · build OK.
 Η σειρά είναι **πρόταση**. Δεν είναι εγκεκριμένο πλάνο.
 
 **Άμεσα**
-1. **Στάδιο Γ του face gate:** έγκριση του patch (μαζί με τη μεταφορά του Pillow BILINEAR στο TS και την αλλαγή
-   ονόματος της cache του service worker), εφαρμογή, `sync_models.sh`, tests και build.
-2. Backup για ONNX, metadata και golden (§8.3).
-3. **Στάδιο 3, τεκμηρίωση ηθικής:** `docs/dpia.md` και `docs/gdpr-compliance.md`. Τα σημεία που πρέπει να γραφτούν
+1. Backup για ONNX, metadata και golden (§8.3).
+2. **Στάδιο 3, τεκμηρίωση ηθικής:** `docs/dpia.md` και `docs/gdpr-compliance.md`. Τα σημεία που πρέπει να γραφτούν
    είναι συγκεντρωμένα στο `docs/dpia.md` §7.
 
 **Αποφάσεις ειδικών που μπλοκάρουν**
@@ -578,7 +588,7 @@ model tests του face gate **2 passed** · frontend **55 passed** · build OK.
 | Αναγνώριση πιάτου και «σίγουρο» / «ίσως» | `backend/ai_pipeline/vision/olivegemma.py` |
 | Απαντήσεις 422, 403 και 503 | `backend/app/api/meals.py` |
 | Audit | `backend/app/core/audit.py`, `backend/app/services/analysis_audit.py` |
-| Food gate, λήψη καρέ και cache στον browser | `frontend/src/ml/`, `frontend/src/sw/sw.js` |
+| Food gate, face gate, λήψη καρέ και cache στον browser | `frontend/src/ml/`, `frontend/src/sw/sw.js` |
 | Διατροφικοί κανόνες και ασφάλεια | `backend/rule_engine/` |
 | Κείμενα, prompts, validator και ουρά Krikri | `backend/ai_pipeline/presentation/`, `backend/app/services/feedback_service.py`, `data/*_el.csv` |
 | RAG | `backend/ai_pipeline/rag/`, `scripts/ingest_rag_sources.py` |

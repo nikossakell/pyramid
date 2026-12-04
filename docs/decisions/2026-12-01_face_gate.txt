@@ -1,5 +1,5 @@
 ΑΠΟΦΑΣΕΙΣ: FACE GATE (YuNet) ΣΕ BROWSER ΚΑΙ SERVER
-Ημερομηνία: 01/12/2026 (Στάδια Α και Β: 03/12/2026)
+Ημερομηνία: 01/12/2026 (Στάδια Α, Β, Δ και Γ: 03/12/2026)
 Κατάσταση: ΠΡΟΣΧΕΔΙΟ (R7)· η πολιτική οριστικοποιείται στη DPIA.
 
 Σκοπός: τα test sets του food gate δεν έχουν πρόσωπα· μια σέλφι με πιάτο είναι «φαγητό» και περνά. Το face gate
@@ -192,10 +192,52 @@
   - Μόνο 3/26 έχουν μοτίβο σαν πρόσωπο (#6, #8, #25)· τα 23/26 δεν έχουν ορατό μοτίβο. Τα ψευδώς θετικά δεν
     εξηγούνται από «φαγητό που μοιάζει με πρόσωπο». Συγκέντρωση στα grocery_fruit (7 διαδοχικές εικόνες του v2).
 
+ΣΤΑΔΙΟ Γ: BROWSER
+
+Απόφαση 21: ΜΙΑ πηγή παραμέτρων για server και browser: backend/ai_pipeline/vision/face_gate_params.json
+  (model_file, revision, sha256, threshold = 0,75, small_side = 160). Ο server τη διαβάζει μέσω του
+  ai_pipeline/vision/face_gate_params.py (προεπιλογές FACE_THRESHOLD, FACE_REVISION, FACE_MODEL_SHA256 στο
+  app/config.py· MODEL_FILE και SMALL_SIDE στο face_gate.py). Ο browser την παίρνει στο build (import JSON στο
+  frontend/src/ml/faceGate.ts· sha256 στο service worker από το vite.config.ts· αρχείο και sha256 στο
+  scripts/sync_models.sh). Κανένας αριθμός αντιγραμμένος. Τα pins μένουν στο MODEL_PINS (override μόνο σε
+  development). Ο dev server του Vite επιτρέπει ΜΟΝΟ αυτό το αρχείο έξω από το frontend/ (server.fs.allow).
+  Περιορισμός: το frontend/Dockerfile (context frontend/) δεν το βλέπει· το compose δεν χτίζει το frontend σε
+  Docker (make build-frontend, nginx σερβίρει το frontend/dist).
+Απόφαση 22: Ροή στο S06: παγωμένο καρέ → τετράγωνο ≤ 448 → FACE GATE → food gate → JPEG του ίδιου τετραγώνου.
+  Πρόσωπο (face_max ≥ 0,75) → η εικόνα ΔΕΝ στέλνεται, το τετράγωνο μηδενίζεται (releaseCanvas, και οι είσοδοι του
+  μοντέλου fill(0)), M05 με FACE_REJECT_COPY «Φωτογράφισε μόνο το πιάτο, χωρίς πρόσωπα» [*προς έγκριση]. Δεν μετρά
+  στις αναστολές (ο server δεν μαθαίνει τίποτα). Το face gate φορτώνει ΜΕΤΑ το food gate (που αρχικοποιεί ort και
+  wasm, Απόφαση 14 του 2026-11-28)· χωρίς έτοιμα και τα δύο η κάμερα δεν ανοίγει. Fail-closed όπως το food gate:
+  retry σε σφάλμα δικτύου, failed σε sha256, session, μη πεπερασμένο score ή αποτυχία του food gate.
+Απόφαση 23: Το .onnx του face gate στην ΙΔΙΑ μόνιμη cache του service worker, μόνο αν ταιριάζει το sha256 της
+  Απόφασης 21. Το όνομα της cache γίνεται pyramid-food-gate-<sha256 food>-face<sha256 face>-ort<έκδοση>: αλλαγή
+  οποιουδήποτε μοντέλου σβήνει την cache. Συνέπεια: στις υπάρχουσες εγκαταστάσεις το food gate κατεβαίνει μία φορά
+  ξανά.
+Απόφαση 24: Δεύτερη κλίμακα στον browser ΧΩΡΙΣ canvas: pillowBilinear, μεταφορά του Pillow 13.0.0
+  Image.resize(BILINEAR) (src/libImaging/Resample.c: τριγωνικό φίλτρο, fixed point 22 bit, σειρά περασμάτων).
+  Λόγος: με canvas (Skia, imageSmoothingQuality 'high') το score της κλίμακας 160 διέφερε από τον server έως 0,021
+  (00639) στις golden. Με pillowBilinear: ίδια pixels με το Pillow (0 διαφορές) στις 10 golden (448 → 160) και σε 5
+  συνθετικές περιπτώσεις (μη τετράγωνες, και οι δύο σειρές περασμάτων· backend/tests/fixtures/
+  pillow_bilinear_cases.json, ελέγχεται και με το εγκατεστημένο Pillow). Διαστάσεις με round() της Python
+  (μισό προς το άρτιο).
+Απόφαση 25: Golden του browser (03/12/2026, onnxruntime-web 1.31.1, wasm, Node, @napi-rs/canvas):
+  - ισοδυναμία με cv2 στις ίδιες εισόδους: όπως η Απόφαση 8 (68 / 8 / 0, μέγιστο |Δscore| 7,45e-07)·
+  - ροή browser (τετράγωνο 448 σε canvas → faceGate.faceMax) έναντι YuNetFaceGate.score του server: 0/10 αλλαγές
+    απόφασης, μέγιστο |Δface_max| = 5,96e-07· μόνο η κλίμακα 160: |Δ| = 0, 0 διαφορετικά pixels. Όριο 0,02
+    (ΠΡΟΣΧΕΔΙΟ, όπως η Απόφαση 17 του 2026-11-28).
+  Συνθετικά: ίδια tests αποκωδικοποίησης με την Python (backend/tests/fixtures/yunet_decode_cases.json).
+
+Απόφαση 26 (04/12/2026): Το Στάδιο Γ εφαρμόστηκε στο repo (εγκρίθηκε 04/12/2026), από το patch v2,
+  sha256 7a7474650c1a159e0730c0a4bb0efbbecd733aa5ed08ba3ca498ca82bfed0649. Διαφορά από το αρχικό patch (47ac4077…):
+  μόνο η σημείωση προέλευσης/άδειας MIT-CMU στην αρχή του frontend/src/ml/faceGate.ts, το νέο
+  frontend/src/ml/LICENSE-Pillow.txt (γραμμές 1–30 του LICENSE του εγκατεστημένου Pillow 13.0.0, αυτούσιες) και η
+  γραμμή στο THIRD_PARTY_LICENSES.md. Tests: frontend 90, backend 918 (11 skipped), model 2, build OK. Η δοκιμή σε
+  πραγματικά κινητά γίνεται στο τέλος, μαζί με τις υπόλοιπες δοκιμές.
+
 ΕΚΚΡΕΜΟΤΗΤΕΣ
 
-- Σμίκρυνση στο 160: Pillow BILINEAR στον server, canvas στον browser· διαφορά όπως στην Απόφαση 17 του food gate.
-  Θα μετρηθεί στο Στάδιο Γ.
+- ΠΡΙΝ ΤΟΝ ΠΙΛΟΤΟ: face gate σε πραγματικά κινητά (Android/Chrome, iPhone/Safari), μαζί με τη δοκιμή του food gate·
+  χρόνος των δύο κλιμάκων και του pillowBilinear στη συσκευή.
 - (α) Κόστος: το face gate προσθέτει ~2% απορρίψεις φαγητών (v2: 2,25%) και ~6–7% στα φρούτα (grocery_fruit 6,6%)·
   συνολικό FRR (face Ή food gate) ~15,6% σε συνθήκες εφαρμογής. Να το γνωρίζει ο παιδίατρος για το όριο αναστολής
   (PHOTO_REJECT_LIMIT = 5 απορρίψεις σε 24 ώρες, ΠΡΟΣΧΕΔΙΟ).
@@ -204,8 +246,8 @@
 - eval_v2_app_conditions (εκκρεμότητα του 2026-11-28_food_gate_integration): καλύφθηκε ΜΕΡΙΚΩΣ στο Στάδιο Δ·
   food gate στα food του v2: FRR 13,49% σε συνθήκες εφαρμογής έναντι 14,24% στις αρχικές εικόνες. Μένουν τα
   non_food (FAR) και το NSFW (ψευδώς θετικά) σε συνθήκες εφαρμογής.
-- scripts/download_models.py και scripts/sync_models.sh δεν ξέρουν ακόμα το YuNet· το sync προς τον browser στο
-  Στάδιο Γ. Docker: ίδια εκκρεμότητα διαδρομών με το food gate (/models/… έναντι /app/models).
+- scripts/download_models.py δεν ξέρει ακόμα το YuNet (το sync_models.sh το αντιγράφει στον browser, Απόφαση 21).
+  Docker: ίδια εκκρεμότητα διαδρομών με το food gate (/models/… έναντι /app/models).
 - Στάδιο 3 (DPIA): περιορισμός (τα FAR/FRR του food gate δεν καλύπτουν πρόσωπα), τι μένει ακάλυπτο (προφίλ,
   μικρά/σκοτεινά πρόσωπα, πρόσωπα σε οθόνη, άλλα αναγνωριστικά), επιλογές Α (απόρριψη) / Β (θόλωμα).
   THIRD_PARTY_LICENSES: YuNet, MIT. Recall σε πραγματικά πρόσωπα: δεν μετριέται (απόφαση επιβλέποντα).
