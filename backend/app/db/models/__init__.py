@@ -3,9 +3,12 @@ from .alert import Alert, AlertEvent
 from .audit import AuditLog
 from .card import CardDrop
 from .feedback import FeedbackRecord
+from .food import (DatasetVersion, Food, FoodAlias, FoodNutrient, FoodPortion, FoodSource, Nutrient,
+                   OliveGemmaLabel)
 from .job import JobRun
 from .meal import DayStatus, Meal, MealItem
 from .participant import Participant
 
-__all__ = ["Alert", "AlertEvent", "AuditLog", "CardDrop", "DayStatus", "FeedbackRecord", "JobRun", "Meal", "MealItem",
-           "Participant"]
+__all__ = ["Alert", "AlertEvent", "AuditLog", "CardDrop", "DatasetVersion", "DayStatus", "FeedbackRecord", "Food",
+           "FoodAlias", "FoodNutrient", "FoodPortion", "FoodSource", "JobRun", "Meal", "MealItem", "Nutrient",
+           "OliveGemmaLabel", "Participant"]

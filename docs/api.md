@@ -1,7 +1,7 @@
 # API
 
 > Status: v1 (Φάση 6). Η πλήρης, εκτελέσιμη αναφορά είναι το Swagger UI στο `/docs` (εκτός production·
-> `scripts/demo_backend.sh` για demo). Προδιαγραφή: `docs/backend_spec_v1.md` (Τροποποιήσεις 23–40 για όσα
+> local run: `backend/README.md`; end-to-end check: `make smoke`). Προδιαγραφή: `docs/backend_spec_v1.md` (Τροποποιήσεις 23–40 για όσα
 > προστέθηκαν στις 12–14/11/2026· αιτιολόγηση στο `docs/decisions/2026-11-12_backend_gaps.txt`).
 
 Όλα τα endpoints έχουν prefix `/api/v1`. Το παιδί μπαίνει με **κλειδί πρόσβασης** (`POST /auth/login`) και παίρνει
@@ -79,46 +79,17 @@ offline).
 | GET | `/admin/participants` | `[{participant_id, arm, active, enrolled_on, study_ended, photo_suspended_until}]`. |
 | POST | `/admin/participants/{id}/deactivate` | Ανάκληση συγκατάθεσης: `active=false`, ακύρωση όλων των tokens. |
 | GET | `/admin/photo-suspensions` | Κωδικός, έως πότε, πλήθος απορρίψεων. |
-| GET | `/admin/system-status` | `demo_mode` (η ρύθμιση `DEMO_MODE`), `versions` (sha256 των CSV και του `rag_sources.csv`, εκδόσεις prompt/presenter, `foods_is_demo`, μοντέλα) και `services` (`db`, `llm`, `photo_pipeline`, `last_card_job`). Κανένα δεδομένο συμμετέχοντα. |
+| GET | `/admin/system-status` | `photo_components` (`real` / `missing` per component), `versions` (sha256 of the reference CSVs and food tables, `rag_sources.csv`, prompt/presenter versions, models), `services` (`db`, `llm`, `photo_pipeline` `available` / `unavailable`, `last_card_job`), `foods` (`rows`, `loggable`, `excluded`) and `dataset_versions` (one row per loaded food CSV). Κανένα δεδομένο συμμετέχοντα. |
 
 Κανένα admin endpoint δεν επιστρέφει γεύματα ή κείμενα παιδιών.
 
-## DEMO_MODE
-
-Προεπιλογή `false`. Το `ENVIRONMENT` είναι υποχρεωτικό (καμία προεπιλογή). `DEMO_MODE=true` επιτρέπεται **μόνο**
-με `ENVIRONMENT=development`· με `production`, `test`, άγνωστη ή κενή τιμή, ή χωρίς `ENVIRONMENT`, η εφαρμογή δεν
-ξεκινά· το μήνυμα δεν περιέχει τιμές ρυθμίσεων. Όταν είναι ενεργό: μία γραμμή
-`WARNING` (`demo_mode_enabled`, logger `pyramid.startup`) σε κάθε εκκίνηση και `demo_mode: true` στο
-`GET /admin/system-status`. Το παιδί δεν βλέπει τίποτα σχετικό.
-
-Όλα τα σημεία που διαβάζουν τη ρύθμιση (14/11/2026):
-
-| Σημείο | Τι κάνει |
-|---|---|
-| `backend/app/config.py:64` | Ορισμός, προεπιλογή `false`. |
-| `backend/app/config.py:146` | Σε `ENVIRONMENT=production`: άρνηση εκκίνησης («DEMO_MODE must be false»). |
-| `backend/app/config.py:161` | Εκτός production: άρνηση εκκίνησης αν το `ENVIRONMENT` δεν είναι `development`. |
-| `backend/app/main.py:60` | Γραμμή `WARNING` στην εκκίνηση. |
-| `backend/app/config.py` (`photo_recognizer`, `photo_content_filter`) | Η μόνη αλλαγή συμπεριφοράς: με `true` κάθε component που είναι `none` γίνεται `demo` (βλ. παρακάτω)· με `false` και χωρίς ρητά components η φωτογραφία είναι «μη διαθέσιμη» (`503`, `photo_status: unavailable`). |
-| `backend/app/services/system_status.py` | `services.photo_pipeline`: `demo` αν οποιοδήποτε component είναι demo· `photo_components` ανά component. |
-| `backend/app/services/system_status.py` | Πεδίο `demo_mode` του `/admin/system-status`. |
-| `backend/app/api/meals.py` | Audit `photo_processed`: `pipeline` = `demo` (όλα demo), `mixed` (κάποια demo) ή `real`. |
-| `scripts/seed_demo.py:61` | Αρνείται να γράψει δεδομένα επίδειξης χωρίς `DEMO_MODE=true` ή σε production. |
-| `scripts/demo_backend.sh:26` (`make demo`, `Makefile:72`) | Το ορίζει ρητά μαζί με `ENVIRONMENT=development`, σε προσωρινή βάση SQLite. |
-| `.env.example:37` | `DEMO_MODE=false`. |
-
-Δεν το διαβάζουν: `backend/Dockerfile`, `docker-compose.yml` (παίρνει ό,τι έχει το `.env`), `docker-compose.prod.yml`
-(ορίζει `ENVIRONMENT: production`, άρα `DEMO_MODE=true` σταματά την εκκίνηση). Το `backend/app/api/docs.py:41` είναι
-μόνο κείμενο προειδοποίησης στο Swagger. Το κείμενο (`/meals/text`), η αναζήτηση και τα demo τρόφιμα **δεν**
-εξαρτώνται από το `DEMO_MODE` (τα demo τρόφιμα τα σταματά ο έλεγχος `is_demo` σε production).
-
-## Components της φωτογραφίας (2026-11-16)
+## Components της φωτογραφίας
 
 | Ρύθμιση | Τιμές | Σημείωση |
 |---|---|---|
-| `PHOTO_CONTENT_FILTER` | `none` (προεπιλογή) \| `demo` \| `real` | NSFW → face gate → food gate #2 (σειρά στον server). `real`: φορτώνονται μαζί στην εκκίνηση· αν αποτύχει ένα (λείπει αρχείο, λάθος pin), `WARNING` και 503. Κατώφλια και pins: `docs/content-safety.md`. |
-| `PHOTO_RECOGNIZER` | `none` (προεπιλογή) \| `demo` \| `olivegemma` | `olivegemma`: `backend/ai_pipeline/vision/olivegemma.py`, τοπικά βάρη, εκτός σύνδεσης. |
-| `OLIVEGEMMA_DIR` | `models/olivegemma-3b` | φάκελος με `model.safetensors`, processor/tokenizer, `REVISION.txt` |
+| `PHOTO_CONTENT_FILTER` | `none` (προεπιλογή) \| `real` | NSFW → face gate → food gate #2 (σειρά στον server). `real`: φορτώνονται μαζί στην εκκίνηση· αν αποτύχει ένα (λείπει αρχείο, λάθος pin), `WARNING` και 503. Κατώφλια και pins: `docs/content-safety.md`. |
+| `PHOTO_RECOGNIZER` | `none` (προεπιλογή) \| `olivegemma` | `olivegemma`: `backend/ai_pipeline/vision/olivegemma.py`, τοπικά βάρη, εκτός σύνδεσης. |
+| `OLIVEGEMMA_DIR` | `<repo>/models/olivegemma-3b` (Docker: `/models/olivegemma-3b`) | φάκελος με `model.safetensors`, processor/tokenizer, `REVISION.txt` |
 | `OLIVEGEMMA_DTYPE` | `bfloat16` \| `float32` | float32 θέλει ~12 GB μόνο για βάρη |
 | `OLIVEGEMMA_THREADS` | κενό | `torch.set_num_threads` |
 | `OLIVEGEMMA_TIMEOUT_S` | 600 (ΠΡΟΣΧΕΔΙΟ) | μετά: απόρριψη `recognizer_timeout` (μόνο στο audit) |
@@ -127,16 +98,15 @@ offline).
 | `OLIVEGEMMA_SHA256` | κενό | του `model.safetensors`· διαφορά = δεν φορτώνεται (503) |
 | `OLIVEGEMMA_MAX_QUEUE` | 2 (ΠΡΟΣΧΕΔΙΟ) | αιτήματα σε αναμονή· παραπάνω → `503 photo_busy` |
 | `OLIVEGEMMA_PRELOAD` | `false` | `true`: φόρτωση στην εκκίνηση |
-| `OLIVEGEMMA_LABEL_MAP_CSV` | `olivegemma_label_map.csv` | ετικέτα → `food_id` (ΠΡΟΣΧΕΔΙΟ demo) |
 
-Κάθε `demo` επιτρέπεται **μόνο** με `ENVIRONMENT=development` (ίδιος φραγμός με το `DEMO_MODE`): αλλιώς η εφαρμογή δεν
-ξεκινά. `model_id` στο audit: `OliveGemma-3B@<REVISION.txt>`.
+There is no demo mode (removed 2026-12-04). The label map (label → `food_id`) is in the database
+(`olivegemma_label_map`, `make seed`). `model_id` στο audit: `OliveGemma-3B@<REVISION.txt>`.
 
 ## Audit: τι κρατά για την αναγνώριση
 
 | Γεγονός | Κωδικός παιδιού | Περιεχόμενο |
 |---|---|---|
-| `photo_processed` | **όχι** | `analysis_id`, `stored_bytes: 0`, `model_id`, `model_labels` (έως 10 ετικέτες του μοντέλου, χωρίς σκορ), `resolved_food_ids` (στην ίδια σειρά, `null` όπου δεν βρέθηκε τρόφιμο), `pipeline` (`demo` / `mixed` / `real`), `shown` (ό,τι είδε το παιδί: `food_id`, μερίδα, `food_id` των alternatives). |
+| `photo_processed` | **όχι** | `analysis_id`, `stored_bytes: 0`, `model_id`, `model_labels` (έως 10 ετικέτες του μοντέλου, χωρίς σκορ), `resolved_food_ids` (στην ίδια σειρά, `null` όπου δεν βρέθηκε τρόφιμο), `pipeline: "real"`, `shown` (ό,τι είδε το παιδί: `food_id`, μερίδα, `food_id` των alternatives). |
 | `text_processed` | **όχι** | `analysis_id`, `model_id` (έκδοση extractor), `n_segments`, `resolved_food_ids` (ανά τμήμα, `null` όπου δεν βρέθηκε), `pipeline: "real"`, `shown`. Χωρίς `model_labels` (θα ήταν λέξεις του παιδιού). |
 | `suggestion_outcome` | ναι | Μόνο όταν το `/meals/confirm` έχει `analysis_id` και δημιουργεί νέο γεύμα: `analysis_id`, `meal_id`, `analysis_found`, `items: [{outcome, food_id, instead_of?}]`, `outcome ∈ accepted \| portion_changed \| alternative_chosen \| removed \| added`. |
 | `photo_rejected` | ναι | `reason`, `stored_bytes: 0` (χρειάζεται για την αναστολή φωτογραφίας). Για απόρριψη φίλτρου μόνο `reason: "content"`. |
@@ -154,7 +124,7 @@ offline).
 
 ## Δεν υπάρχουν ακόμα
 
-Logout (το token λήγει μόνο του· ανάκληση με το admin deactivate), `/game/*` (decks, μάχες), webhooks του Unity.
-Τα placeholders `app/api/game.py` και `app/api/webhooks.py` μένουν για αυτά. Κατάλογος καρτών (`/cards/catalog`,
+Logout (το token λήγει μόνο του· ανάκληση με το admin deactivate), `/game/*` (decks, μάχες: the game will be a
+JavaScript framework later; no API is designed). Κατάλογος καρτών (`/cards/catalog`,
 περιεχόμενο κάρτας): μόνο πρόταση, `docs/card_catalog_proposal.md`. Επίσης εκτός: `/ask` (5.2), Αποστολές,
 επεξεργασία γεύματος, αποτελέσματα παιχνιδιού.

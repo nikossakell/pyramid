@@ -1,0 +1,26 @@
+# Development database only (PostgreSQL 16), for running the backend from the venv on this machine.
+# Bound to 127.0.0.1 only. The full stack (backend, llm, nginx, postgres) is docker-compose.yml.
+#   make db-up / make migrate / make db-reset (dev only)
+# Databases: pyramid (development) and pyramid_test (empty, for the -m postgres trigger tests).
+name: pyramid-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pyramid
+      POSTGRES_PASSWORD: ${PYRAMID_DEV_DB_PASSWORD:-pyramid_dev}   # local development only; never a real password
+      POSTGRES_DB: pyramid
+    ports:
+      - "127.0.0.1:${PYRAMID_DEV_DB_PORT:-5432}:5432"
+    volumes:
+      - pyramid_dev_pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-dev:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pyramid -d pyramid"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pyramid_dev_pgdata:

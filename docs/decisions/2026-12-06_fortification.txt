@@ -1,0 +1,51 @@
+DECISION: NO FORTIFICATION VALUES FROM US / UK FOODS
+Date: 06/12/2026
+Status: ΠΡΟΣΧΕΔΙΟ (R7), for dietitian approval
+Context: docs/cleanup_2026-12.md (follow-ups); rule in the docstring of scripts/build_food_tables.py.
+
+Why
+- US milk has added vitamins A and D; US "enriched" flour has added iron and folic acid; UK breakfast cereals are
+  fortified with iron, vitamin D and B vitamins. Greek milk, flour and most cereals are not fortified the same way, so
+  those values would credit the child with nutrients the Greek product does not contain. A missing value is treated by
+  the rule engine as unknown; a wrong value is not detectable. Rule: no fortification value.
+
+Decision 1: Replace a fortified source item with a non-fortified equivalent (USDA or CoFID) where one exists.
+Decision 2: Where none exists, drop the fortified nutrient rows (food_selection.csv column drop_nutrients). The build
+  stops if a source description says fortified / enriched / "with added …" and the food names no drop_nutrients.
+Decision 3: Every change is listed in docs/food_tables_report.md ("Nutrient rows dropped for fortification" and the
+  "Fortification check" table).
+
+Changes (before -> after, per 100 g):
+  milk_whole        USDA 171265 "with added vitamin D" -> 172217 "without added vitamin A and vitamin D".
+                    vitamin D 1.3 -> 0.1 µg; energy 0.254 -> 0.256 MJ; portion grams from the new cup weight.
+  milk_semi         USDA 171267 "2%, with added vitamin A and vitamin D" -> 172205 "2%, without added …".
+                    vitamin A 55.7 -> 28.2 µg RE; vitamin D 1.2 -> 0 µg.
+  chocolate_milk    every USDA chocolate milk has added vitamins A and D: kept 170880, rows vitamin_a (64.8 µg RE) and
+                    vitamin_d (1.2 µg) dropped.
+  cornflakes        CoFID 11-742 "fortified" -> 11-745 "unfortified". iron 11.8 -> 0.4 mg; vitamin D 4.7 -> 0 µg;
+                    B12 1.9 -> 0 µg.
+  bran_flakes       CoFID has only fortified bran flakes (11-763): rows vitamin_a, vitamin_d, iron, folate and
+                    vitamin_b12 dropped (iron 13.5 mg and vitamin D 4.6 µg were removed; folate had no row).
+  rice_cereal_choco CoFID has only fortified rice cereals (11-753): same rows dropped (iron 11 mg, vitamin D 4.6 µg).
+  choc_chip_cookies USDA 172716 "enriched" -> 172820 "unenriched" (iron 5.58 -> 1 mg; folate 92 -> 9 µg DFE).
+  butter_cookies    USDA 174950 "enriched" -> 172819 "unenriched" (iron 2.22 -> 0.29 mg; folate 125 -> 6 µg DFE).
+  Checked, not fortified by description: porridge (unenriched oats), muesli and shredded wheat (unfortified), yogurts,
+  all cheeses, tzatziki.
+
+Beyond the request (stated here so it can be reverted): (a) B12 is also dropped for the two fortified cereals, because
+the unfortified CoFID cornflakes show B12 comes from fortification (1.9 vs 0 µg); (b) the two cookies are outside
+"dairy and breakfast cereals" but their USDA items said "enriched", so the same rule applies.
+
+Limit: products made with enriched flour whose description does not say so (US white bread, crackers, pizza crust,
+croissant, doughnut, cakes) cannot be detected from the description. Dietitian question: check these against Greek
+products, or replace them with CoFID items (UK white flour is fortified by law with iron, calcium, thiamin and niacin,
+so CoFID is not a clean alternative either).
+
+ADDENDUM 06/12/2026: SUPERSEDED BY CIQUAL (docs/decisions/2026-12-06_ciqual_primary.txt)
+Ciqual became the primary nutrient source on the same day. The milks, cereals, cookies and chocolate milk above now
+come from non-fortified Ciqual items, so their dropped rows no longer apply. The rules stay in the build for the USDA
+fallbacks: (1) a fortified description needs drop_nutrients (now only margarine: vitamin A and D, because US margarine
+is fortified with vitamin A by its standard of identity, 21 CFR 166.110); (2) enriched flour: a USDA food in
+refined_grains, sweets_snacks or salty_snacks must state `flour` (wheat / corn / none), and a wheat or corn food that
+is not "unenriched" must drop iron and folate. No USDA food in those groups remains. A short-lived replacement of
+pretzels, corn puffs, pound cake and doughnut by unenriched USDA items was discarded before commit.

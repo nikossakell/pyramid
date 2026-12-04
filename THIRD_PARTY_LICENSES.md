@@ -50,10 +50,12 @@ the Python and npm packages were read from the installed package metadata.
 | Source | Use | Terms |
 |---|---|---|
 | EFSA Dietary Reference Values and scientific opinions | `data/efsa_drv.csv`, `data/efsa_ul.csv`, RAG corpus | EFSA reuse policy; attribution required |
-| NASEM 2023 EER equations | `data/nasem_eer_2023.csv` | Published equations, cited in the thesis |
-| CDC BMI-for-age LMS parameters | `data/cdc_bmi_lms.csv` | US public domain |
-| Hellenic Health Foundation food-composition tables | `data/greek_foods.csv` (primary; **not loaded yet, 0 rows**) | Used with attribution; see `docs/architecture.md` |
-| USDA FoodData Central | `data/usda_foods.csv` (fallback only; **0 rows**) | US public domain |
+| ANSES-CIQUAL French food composition table 2025 (doi:10.57745/RDMHWY) | Primary nutrient source: `data/foods.csv`, `food_nutrients.csv` (built by `scripts/build_food_tables.py`) | Licence Ouverte / Open Licence v2.0 (Etalab 2.0): attribution required ("Source: Anses. 2025. Table de composition nutritionnelle des aliments Ciqual") |
+| USDA FoodData Central (SR Legacy 2018-04; Foundation Foods 2026-04-30 recorded) | Household portion weights (`data/food_portions.csv`) and 7 foods Ciqual lacks | CC0 1.0 (public domain); cited |
+| McCance and Widdowson's CoFID 2021 | 5 dishes/items neither Ciqual nor USDA has | Open Government Licence v3.0: attribution required ("Contains public sector information licensed under the Open Government Licence v3.0") |
+| Εθνικός Διατροφικός Οδηγός για Βρέφη, Παιδιά και Εφήβους (Prolepsis / Υπουργείο Υγείας 2014) | Reference portions, Tables 22–25: `data/portion_group_defaults.csv` | Ministry of Health publication; cited with attribution |
+
+Sources, versions, URLs and sha256 of every food-composition file: `data/sources.csv`.
 
 ## Obligations we carry
 

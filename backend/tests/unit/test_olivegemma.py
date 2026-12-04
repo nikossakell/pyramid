@@ -224,13 +224,8 @@ def test_label_map_rejects_unknown_food_and_conflicts(tmp_path):
         load_label_map(p)
 
 
-def test_repo_label_map_matches_demo_foods():
-    """Το data/olivegemma_label_map.csv (ΠΡΟΣΧΕΔΙΟ demo) αναφέρεται μόνο σε food_id του demo πίνακα."""
-    from pathlib import Path
-    from app.services.food_catalog import load_catalog
-    root = Path(__file__).resolve().parents[3]
-    catalog = load_catalog(root / "data/demo_foods.csv", root / "data/demo_food_aliases.csv",
-                           root / "data/efsa_drv.csv", root / "data/food_groups.csv",
-                           root / "data/display_food_groups.csv")
-    m = load_label_map(root / "data/olivegemma_label_map.csv", catalog.foods)
-    assert m["lentil soup"] == "lentils" and len(m) >= 20
+def test_set_foods_replaces_label_map_and_foods():
+    """The app passes the label map and foods of the current catalog (food tables) to the recognizer."""
+    rec = OliveGemmaRecognizer("/nonexistent", {}, {})
+    rec.set_foods({"Lentil  Soup": "lentils"}, FOODS)
+    assert rec.label_map == {"lentil soup": "lentils"} and rec.foods is FOODS

@@ -7,7 +7,7 @@ app/dependencies.py — κοινές εξαρτήσεις των endpoints: ρυ
 """
 from collections.abc import Iterator
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -39,13 +39,19 @@ def get_now(request: Request) -> datetime:
 
 
 def get_catalog(request: Request) -> FoodCatalog:
-    return request.app.state.catalog
+    """The current food catalog; FoodsUnavailable (-> 503 foods_unavailable) if the food tables are empty."""
+    return request.app.state.catalog_store.current()
+
+
+def get_optional_catalog(request: Request) -> Optional[FoodCatalog]:
+    return request.app.state.catalog_store.peek()
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DbDep = Annotated[Session, Depends(get_db)]
 NowDep = Annotated[datetime, Depends(get_now)]
 CatalogDep = Annotated[FoodCatalog, Depends(get_catalog)]
+OptionalCatalogDep = Annotated[Optional[FoodCatalog], Depends(get_optional_catalog)]
 
 
 def get_current_participant(request: Request, db: DbDep, settings: SettingsDep, now: NowDep,

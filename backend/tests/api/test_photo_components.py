@@ -1,9 +1,7 @@
 """
-Επιλογή component ανά κομμάτι (2026-11-16): PHOTO_RECOGNIZER / PHOTO_CONTENT_FILTER, φραγμός development, DEMO_MODE ως
-συντόμευση, 503 photo_unavailable / photo_busy χωρίς απόρριψη, audit pipeline demo | mixed | real, system-status.
+Component choice: PHOTO_RECOGNIZER (none | olivegemma) / PHOTO_CONTENT_FILTER (none | real), 503 photo_unavailable /
+photo_busy without a rejection, audit, system-status. Fake filters and recognizer: tests/fakes.py.
 """
-import json
-
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -19,7 +17,7 @@ PHOTO = "/api/v1/meals/photo"
 ADMIN = {"X-Admin-Token": SECRETS["ADMIN_TOKEN"]}
 
 
-class RealRecognizer:                      # «πραγματικό» = χωρίς is_demo
+class RealRecognizer:
     version = "real-test"
 
     def __init__(self, result=None):
@@ -37,38 +35,23 @@ def post(client, headers, body=jpeg()):
 
 # ---------------------------------------------------------------- ρυθμίσεις
 
-def test_defaults_are_none_and_demo_mode_fills_them():
+def test_defaults_are_none():
     s = make_settings()
     assert (s.PHOTO_RECOGNIZER, s.PHOTO_CONTENT_FILTER) == ("none", "none")
-    assert (s.photo_recognizer, s.photo_content_filter) == ("none", "none") and s.photo_demo_components == []
-    s = make_settings(DEMO_MODE=True)
-    assert (s.photo_recognizer, s.photo_content_filter) == ("demo", "demo")
-    s = make_settings(DEMO_MODE=True, PHOTO_RECOGNIZER="olivegemma")          # ρητή τιμή υπερισχύει
-    assert (s.photo_recognizer, s.photo_content_filter) == ("olivegemma", "demo")
-    assert s.photo_demo_components == ["content_filter"]
 
 
-@pytest.mark.parametrize("environment", ["test", "production"])
-@pytest.mark.parametrize("overrides", [{"PHOTO_RECOGNIZER": "demo"}, {"PHOTO_CONTENT_FILTER": "demo"},
-                                       {"PHOTO_RECOGNIZER": "demo", "PHOTO_CONTENT_FILTER": "demo"}])
-def test_demo_component_refused_outside_development(environment, overrides):
-    extra = {"CORS_ORIGINS": "https://pyramid.example.org", "JWT_SECRET": "j" * 40, "ACCESS_KEY_PEPPER": "p" * 40,
-             "ADMIN_TOKEN": "a" * 40} if environment == "production" else {}
-    with pytest.raises(ValidationError) as e:
-        make_settings(ENVIRONMENT=environment, **extra, **overrides)
-    assert "demo" in str(e.value) and "none" not in json.dumps(overrides).replace("none", "")
-
-
-def test_demo_components_allowed_in_development():
-    s = make_settings(ENVIRONMENT="development", PHOTO_RECOGNIZER="demo", PHOTO_CONTENT_FILTER="demo")
-    assert s.DEMO_MODE is False and s.photo_demo_components == ["recognizer", "content_filter"]
+@pytest.mark.parametrize("environment", ["test", "development"])
+@pytest.mark.parametrize("overrides", [{"PHOTO_RECOGNIZER": "demo"}, {"PHOTO_CONTENT_FILTER": "demo"}])
+def test_demo_values_no_longer_exist(environment, overrides):
+    """Since 2026-12-04 the only values are none | real and none | olivegemma, in every environment."""
+    with pytest.raises(ValidationError):
+        make_settings(ENVIRONMENT=environment, **overrides)
 
 
 def test_real_components_allowed_everywhere_and_olivegemma_needs_no_weights_to_configure(tmp_path):
     """Ο recognizer olivegemma ρυθμίζεται χωρίς βάρη (lazy)· χωρίς φάκελο η φωτογραφία είναι 503, όχι σφάλμα εκκίνησης."""
     s = make_settings(PHOTO_RECOGNIZER="olivegemma", PHOTO_CONTENT_FILTER="real", OLIVEGEMMA_DIR=tmp_path / "none",
                       NSFW_DIR=tmp_path / "none")
-    assert s.photo_demo_components == []
     app = create_app(s)
     pipeline = app.state.photo_pipeline
     assert pipeline.components == {"nsfw": "missing", "face": "missing", "food_gate": "missing", "recognizer": "real"}
@@ -76,33 +59,29 @@ def test_real_components_allowed_everywhere_and_olivegemma_needs_no_weights_to_c
 
 
 def test_preload_failure_marks_recognizer_not_ready(tmp_path, caplog):
-    empty_map = tmp_path / "map.csv"
-    empty_map.write_text("olivegemma_label,food_id\n", encoding="utf-8")
-    s = make_settings(ENVIRONMENT="development", PHOTO_RECOGNIZER="olivegemma", PHOTO_CONTENT_FILTER="demo",
-                      OLIVEGEMMA_DIR=tmp_path / "none", OLIVEGEMMA_PRELOAD=True, OLIVEGEMMA_LABEL_MAP_CSV=empty_map)
-    pipeline = build_photo_pipeline(s, {})
+    s = make_settings(ENVIRONMENT="development", PHOTO_RECOGNIZER="olivegemma",
+                      OLIVEGEMMA_DIR=tmp_path / "none", OLIVEGEMMA_PRELOAD=True)
+    pipeline = build_photo_pipeline(s)
     assert pipeline.recognizer.ready is False and pipeline.available is False
     assert any(r.getMessage() == "olivegemma_load_failed" for r in caplog.records)
 
 
-def test_label_map_with_unknown_food_stops_startup(tmp_path):
-    bad = tmp_path / "map.csv"
-    bad.write_text("olivegemma_label,food_id\nsoup,not_a_food\n", encoding="utf-8")
-    s = make_settings(PHOTO_RECOGNIZER="olivegemma", OLIVEGEMMA_DIR=tmp_path, OLIVEGEMMA_LABEL_MAP_CSV=bad)
-    with pytest.raises(ValueError, match="unknown food_id"):
-        create_app(s)
+def test_recognizer_takes_label_map_and_foods_from_the_food_tables(tmp_path):
+    """The label map lives in the database (olivegemma_label_map); the recognizer follows the catalog."""
+    app = build_app(PHOTO_RECOGNIZER="olivegemma", OLIVEGEMMA_DIR=tmp_path)
+    rec = app.state.photo_pipeline.recognizer
+    assert rec.label_map == {} and rec.foods == {}                     # nothing until the catalog loads
+    catalog = app.state.catalog_store.current()
+    assert rec.label_map == catalog.label_map and rec.label_map["lentil soup"] == "lentils"
+    assert set(rec.foods) == set(catalog.foods)
+    app.state.engine.dispose()
 
 
-# ---------------------------------------------------------------- pipeline kinds
+# ---------------------------------------------------------------- pipeline components
 
-def test_pipeline_kind_and_components():
-    from app.services.photo_pipeline import DemoBrightnessFilter, DemoFaceGate, DemoNsfwFilter, DemoRecognizer
-    demo = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), DemoRecognizer(), 1, 448, face_gate=DemoFaceGate())
-    assert demo.kind == "demo" and demo.has_demo and demo.components["recognizer"] == "demo"
-    mixed = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), RealRecognizer(), 1, 448, face_gate=DemoFaceGate())
-    assert mixed.kind == "mixed" and mixed.has_demo and mixed.components["recognizer"] == "real"
+def test_pipeline_components():
     real = PhotoPipeline(RealRecognizer(), RealRecognizer(), RealRecognizer(), 1, 448, face_gate=RealRecognizer())
-    assert real.kind == "real" and not real.has_demo and real.available
+    assert set(real.components.values()) == {"real"} and real.available
     missing = PhotoPipeline(None, None, RealRecognizer(), 1, 448)
     assert missing.available is False and missing.components["nsfw"] == "missing"
     no_face = PhotoPipeline(RealRecognizer(), RealRecognizer(), RealRecognizer(), 1, 448)   # χωρίς face gate: 503
@@ -112,13 +91,14 @@ def test_pipeline_kind_and_components():
 # ---------------------------------------------------------------- API
 
 def _mixed_app(recognizer):
-    app = build_app(ENVIRONMENT="development", PHOTO_CONTENT_FILTER="demo")
+    """Fake filters (tests/fakes.py) with the given recognizer."""
+    app = build_app(fake_photo=True)
     from dataclasses import replace
     app.state.photo_pipeline = replace(app.state.photo_pipeline, recognizer=recognizer)
     return app
 
 
-def test_mixed_pipeline_audits_mixed_and_status_shows_components():
+def test_pipeline_audit_and_status_show_components():
     app = _mixed_app(RealRecognizer())
     with TestClient(app) as client:
         headers = login(client, add_participant(app)[1])
@@ -126,13 +106,13 @@ def test_mixed_pipeline_audits_mixed_and_status_shows_components():
         r = post(client, headers)
         assert r.status_code == 200 and r.json()["suggestions"][0]["food_id"] == "lentils"
         status = client.get("/api/v1/admin/system-status", headers=ADMIN).json()
-    assert status["demo_mode"] is False
-    assert status["photo_components"] == {"nsfw": "demo", "face": "demo", "food_gate": "demo", "recognizer": "real"}
-    assert status["services"]["photo_pipeline"] == "demo"                         # demo αν οποιοδήποτε component είναι demo
+    assert "demo_mode" not in status
+    assert status["photo_components"] == {"nsfw": "real", "face": "real", "food_gate": "real", "recognizer": "real"}
+    assert status["services"]["photo_pipeline"] == "available"
     assert status["versions"]["models"]["recognizer"] == "real-test"
     with app.state.sessionmaker() as s:
         a = s.query(AuditLog).filter_by(event="photo_processed").one()
-        assert a.payload["pipeline"] == "mixed" and a.payload["model_id"] == "real-test"
+        assert a.payload["pipeline"] == "real" and a.payload["model_id"] == "real-test"
 
 
 @pytest.mark.parametrize("error, body", [(RecognizerUnavailable("load_failed"), {"photo_unavailable": True}),

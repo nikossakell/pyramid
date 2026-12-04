@@ -86,7 +86,6 @@ class VersionsOut(BaseModel):
     rag_sources_sha256: Optional[str]
     prompt_version: str
     presenter_version: str
-    foods_is_demo: bool
     models: ModelVersionsOut
 
 
@@ -101,24 +100,41 @@ class LastJobOut(BaseModel):
 class ServicesOut(BaseModel):
     db: Literal["ok", "unavailable"]
     llm: Literal["ok", "unavailable", "not_configured"]
-    photo_pipeline: Literal["available", "demo", "unavailable"]
+    photo_pipeline: Literal["available", "unavailable"]
     last_card_job: Optional[LastJobOut]       # null: η εργασία δεν έχει τρέξει ποτέ
 
 
-ComponentKind = Literal["demo", "real", "missing"]
+ComponentKind = Literal["real", "missing"]
 
 
 class PhotoComponentsOut(BaseModel):
-    """Ποιο component της φωτογραφίας είναι demo, πραγματικό ή λείπει (PHOTO_CONTENT_FILTER / PHOTO_RECOGNIZER)."""
+    """Ποιο component της φωτογραφίας είναι πραγματικό ή λείπει (PHOTO_CONTENT_FILTER / PHOTO_RECOGNIZER)."""
     nsfw: ComponentKind
     face: ComponentKind
     food_gate: ComponentKind
     recognizer: ComponentKind
 
 
+class FoodsOut(BaseModel):
+    """Food tables: rows in foods, foods the app can log (all three portions), foods left out."""
+    rows: int
+    loggable: int
+    excluded: int
+
+
+class DatasetVersionOut(BaseModel):
+    """One loaded food CSV (make seed): table, file, sha256, rows, when."""
+    table_name: str
+    file_name: str
+    sha256: str
+    rows: int
+    loaded_at: datetime
+
+
 class SystemStatusOut(BaseModel):
     """Κατάσταση συστήματος (A03). Κανένα δεδομένο συμμετέχοντα, κανένα URL ή μυστικό."""
-    demo_mode: bool                 # DEMO_MODE=true: όλα demo (μόνο με ENVIRONMENT=development)
     photo_components: PhotoComponentsOut
     versions: VersionsOut
     services: ServicesOut
+    foods: "FoodsOut"
+    dataset_versions: list["DatasetVersionOut"]

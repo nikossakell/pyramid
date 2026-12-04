@@ -1,0 +1,11 @@
+code,name_en,name_el,unit,source_nutrient_id
+iron,Iron,,mg,
+calcium,Calcium,,mg,
+sodium,Sodium,,g,
+fibre,Fibre,,g,
+protein,Protein,,g,
+vitamin_a,Vitamin A (RE),,ug_RE,
+vitamin_c,Vitamin C,,mg,
+folate,Folate (DFE),,ug_DFE,
+vitamin_d,Vitamin D,,ug,
+vitamin_b12,Vitamin B12,,ug,

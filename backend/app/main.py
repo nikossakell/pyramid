@@ -5,8 +5,8 @@ app/main.py — FastAPI: create_app() και το `app` για το uvicorn.
 ενώ τα tests εισάγουν το create_app χωρίς να χρειάζονται μεταβλητές περιβάλλοντος.
 Swagger UI (/docs) και /openapi.json μόνο εκτός production (API_DOCS· βλ. app/api/docs.py).
 
-Ο πίνακας τροφίμων φορτώνεται εδώ, μία φορά. Σε ENVIRONMENT=production η εφαρμογή ΑΡΝΕΙΤΑΙ να ξεκινήσει αν έχει
-demo γραμμές (οι τιμές του data/demo_foods.csv δεν είναι πραγματικές).
+Foods come from the database (app/services/food_catalog.py, CatalogStore): the app starts with empty food tables,
+and then /health reports foods: empty and text, search and photo return 503 foods_unavailable (no built-in list).
 """
 import logging
 from datetime import timedelta
@@ -27,9 +27,8 @@ from app.core.exceptions import install_exception_handlers
 from app.core.logging import install_access_log, setup_logging
 from app.db.session import make_engine, make_sessionmaker
 from app.services.auth_service import LoginLimiter
-from app.services.food_catalog import load_catalog
+from app.services.food_catalog import CatalogStore, reference_files
 from app.services.photo_pipeline import build_photo_pipeline
-from app.services.suggestion_service import DeterministicTextExtractor
 from app.services.system_status import http_llm_probe
 
 API_PREFIX = "/api/v1"
@@ -52,20 +51,8 @@ def build_presenter(settings: Settings) -> KrikriPresenter:
 def create_app(settings: Optional[Settings] = None) -> FastAPI:
     settings = settings or get_settings()
     setup_logging(settings.LOG_LEVEL)
-    catalog = load_catalog(settings.data_path(settings.FOODS_CSV), settings.data_path(settings.FOOD_ALIASES_CSV),
-                           settings.DATA_DIR / "efsa_drv.csv", settings.DATA_DIR / "food_groups.csv",
-                           settings.data_path(settings.DISPLAY_FOOD_GROUPS_CSV),
-                           candidate_prefix_min=settings.CANDIDATE_PREFIX_MIN,
-                           candidate_min_ratio=settings.CANDIDATE_MIN_RATIO)
-    if settings.DEMO_MODE:      # ορατό σε κάθε εκκίνηση· μόνο σταθερές τιμές, κανένα μυστικό
-        logging.getLogger(STARTUP_LOGGER).warning(
-            "demo_mode_enabled", extra={"fields": {"demo_mode": True, "environment": settings.ENVIRONMENT}})
-    elif settings.photo_demo_components:   # demo component χωρίς DEMO_MODE (π.χ. demo φίλτρα + πραγματικό OliveGemma)
-        logging.getLogger(STARTUP_LOGGER).warning(
-            "photo_demo_components", extra={"fields": {"components": settings.photo_demo_components,
-                                                       "environment": settings.ENVIRONMENT}})
-    if settings.ENVIRONMENT == "production" and catalog.has_demo:
-        raise StartupError("refusing to start in production: the food table contains demo rows (is_demo=true)")
+    references = reference_files(settings)
+    references.display_codes()                  # the reference CSV files must be valid at start-up
     docs = settings.docs_enabled
     app = FastAPI(title="PYRAMID API", version=APP_VERSION, description=DESCRIPTION, openapi_tags=TAGS,
                   docs_url="/docs" if docs else None, redoc_url=None, openapi_url="/openapi.json" if docs else None,
@@ -76,14 +63,16 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
     app.state.clock = utcnow
-    app.state.catalog = catalog
+    app.state.catalog_store = CatalogStore(app.state.sessionmaker, references)
     app.state.references = load_reference_values(settings.DATA_DIR / "efsa_drv.csv")
     app.state.presenter = build_presenter(settings)
-    app.state.photo_pipeline = build_photo_pipeline(settings, catalog.foods)
-    logging.getLogger(STARTUP_LOGGER).info(          # ποιο component είναι demo / real / missing (A03 το δείχνει επίσης)
+    app.state.photo_pipeline = build_photo_pipeline(settings)
+    recognizer = app.state.photo_pipeline.recognizer
+    if hasattr(recognizer, "set_foods"):        # OliveGemma: label map and foods follow the current catalog
+        app.state.catalog_store.on_reload.append(lambda c: recognizer.set_foods(c.label_map, c.foods))
+    logging.getLogger(STARTUP_LOGGER).info(          # which component is real / missing (A03 shows it too)
         "photo_pipeline", extra={"fields": {**app.state.photo_pipeline.components,
                                             "available": app.state.photo_pipeline.available}})
-    app.state.text_extractor = DeterministicTextExtractor(catalog)
     app.state.llm_probe = http_llm_probe        # έλεγχος του LLM για το /admin/system-status (τα tests το αλλάζουν)
     app.state.login_limiter = LoginLimiter(settings.LOGIN_MAX_FAILURES, timedelta(minutes=settings.LOGIN_WINDOW_MINUTES))
 

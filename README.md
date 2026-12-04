@@ -39,16 +39,16 @@ Llama-Krikri-8B-Instruct via an OpenAI-compatible local server (Ollama / llama.c
 
 ## Status
 
-🚧 Pre-alpha, not yet piloted. Detailed, file-level status (what is complete, demo, or still a stub) lives in
-[`docs/project_structure_ai.md`](docs/project_structure_ai.md) (Greek). In short, as of 4 December 2026:
+🚧 Pre-alpha, not yet piloted. Detailed, file-level status (what is complete or not implemented) lives in
+[`docs/project_structure_ai.md`](docs/project_structure_ai.md) (Greek). In short, as of 6 December 2026:
 
 | Area | State |
 |---|---|
 | Backend API, audit, rule engine, text → food matching, frontend logging flows | Working; tested |
 | Photo filters (browser food gate; server NSFW, face gate, food gate) and OliveGemma | Working; open measurements and expert decisions |
-| Food-composition table | **Demo only (24 foods)** — the app refuses to start in production with it |
+| Food-composition tables | 194 foods, mainly from the French Ciqual 2025 table (plus CoFID 2021 and USDA FDC where Ciqual lacks a food), in PostgreSQL (`make seed`); portions from the Greek national dietary guide and USDA household measures (draft, dietitian review) |
 | Krikri rewording | Implemented (background, validated); not yet evaluated with the real model |
-| Educational chat / RAG answers, card game (Unity), automatic risk detection | Not implemented |
+| Educational chat / RAG answers, card game (JavaScript, later), automatic risk detection | Not implemented |
 | Deployment on university infrastructure, DPIA / GDPR documents | Outline; open items listed in `docs/dpia.md` |
 
 Decisions and their rationale: `docs/decisions/`.
@@ -57,25 +57,23 @@ Decisions and their rationale: `docs/decisions/`.
 
 ```
 ├── docs/            Architecture, API, deployment, GDPR/DPIA, ephemeral processing, content safety
-├── data/            Reference data, version-controlled (EFSA, IOM, CDC, food composition)
+├── data/            Reference data, version-controlled (EFSA, food tables built from Ciqual/CoFID/USDA, sources.csv)
 ├── backend/         FastAPI app, deterministic rule_engine, ai_pipeline, tests
 ├── frontend/        Vue 3 PWA, incl. the in-browser filters (src/ml/)
-├── game/            Unity card game (planned; empty folders only)
+├── game/            Card game (planned, JavaScript; README only)
 ├── nginx/           Reverse proxy; enforces the 1 MB photo limit
-├── scripts/         Data loading, model download, RAG ingestion, Rule 7 verification
-├── models/          Model weights (gitignored; see docs/project_structure_ai.md §8)
-├── ml_data/         Training datasets (gitignored, non-personal only)
-├── notebooks/       Research notebooks (Krikri on Kaggle; others are placeholders)
+├── scripts/         Food tables, seed, model download, RAG ingestion, smoke test, Rule 7 verification
+├── models/          Model weights (gitignored; `make models`)
+├── notebooks/       Research notebooks (Krikri on Kaggle)
 ├── pilot_study/     Protocol, ethics, consent, questionnaires, results
 ├── thesis/          LaTeX thesis
 └── paper/           Journal manuscript
 ```
 
 Several directories are deliberately absent from version control and are produced
-on the machine that runs the system: `models/` (weights), `backend/rag_db/`
-(vector store, `scripts/ingest_rag_sources.py`) and `ml_data/`. Note that
-`make models`, `make rag` and `make seed` still call stub scripts; the manual
-steps are in `docs/project_structure_ai.md` §8.4.
+on the machine that runs the system: `models/` (weights, `make models`), `backend/rag_db/`
+(vector store, `make rag`) and `data/raw/` (food-composition downloads, only needed to
+rebuild the food tables with `make food-tables`).
 
 ## Setup
 
@@ -85,14 +83,14 @@ precondition for the ephemeral-photo guarantee.
 
 ```bash
 cp .env.example .env          # fill in every secret
-# model weights: manual for now (make models is a stub) — docs/project_structure_ai.md §8.4
-scripts/sync_models.sh        # copies the in-browser models into frontend/public/
-make up && make migrate
-make dev
+make models FOOD_GATE_FROM=<dir with the private food gate files>   # public models at their pins + food gate
+make db-up && make migrate && make seed                              # PostgreSQL (dev container) + real food tables
+python scripts/create_participant.py --sex F --age-years 12 --arm intervention   # prints an access key once
 ```
 
-Frontend dev server: `make frontend` (proxies `/api` to the backend). Local demo
-with Swagger UI and demo data, no Docker: `make demo` (see `backend/README.md`).
+Backend on the host: see `backend/README.md`. Frontend dev server: `make frontend` (proxies `/api` to the
+backend). `make smoke` runs the end-to-end check in a temporary database that it creates and drops (needs `make db-up`). Docker stack: `make up`
+(the backend reads `./models` mounted at `/models`).
 
 ```bash
 make test                     # backend suite

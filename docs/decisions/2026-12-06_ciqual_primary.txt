@@ -1,0 +1,64 @@
+DECISION: CIQUAL (ANSES) AS THE PRIMARY NUTRIENT SOURCE
+Date: 06/12/2026
+Status: ΠΡΟΣΧΕΔΙΟ (R7), for dietitian approval
+Context: docs/cleanup_2026-12.md §6; rules in the docstring of scripts/build_food_tables.py; report
+docs/food_tables_report.md.
+
+Source: Table de composition nutritionnelle des aliments Ciqual 2025 (ANSES), data of 2025-11-03, published 2025-11-19,
+dataset doi:10.57745/RDMHWY v1.0 on entrepot.recherche.data.gouv.fr. Licence: Licence Ouverte / Open Licence v2.0
+(Etalab 2.0), verified in the dataset metadata; open, attribution required. Files (XML: alim, alim_grp, compo, const;
+documentation PDF) checked against the repository MD5 and recorded with sha256 in data/sources.csv; raw files in the
+gitignored data/raw/ciqual_2025/.
+
+Why
+- European foods, closer to what Greek adolescents eat than US items (bread, cheeses, yogurts, olive oil, prepacked
+  dishes sold in Europe).
+- No US fortification: France does not fortify flour or milk by law, and Ciqual marks fortified items explicitly
+  ("enrichi" / "fortified"), so non-fortified items can be chosen ("not fortified" where both exist).
+- The rule engine compares with EFSA reference values; an EU table fits them better than a US one.
+
+Decision 1: Order of preference for each food of data/food_selection.csv (name_el and food_group unchanged):
+  Ciqual > CoFID (composite dishes only) > USDA (only if neither has the food; fortification and enriched-flour rules
+  apply). Result: 182 Ciqual, 7 USDA, 5 CoFID (194 foods; 6 new dishes found in Ciqual, below).
+  USDA: dandelion_greens (Ciqual raw only, not boiled), black_eyed_peas (not in Ciqual), giant_beans (Ciqual lima beans
+  raw only), pita_wholewheat (Ciqual white pita only), greek_yogurt 2% (Ciqual has one full-fat Greek-style yogurt),
+  cottage_cheese (not in Ciqual), margarine (no table margarine in Ciqual; US margarine is fortified with vitamin A by
+  its standard of identity, 21 CFR 166.110: vitamin A and D rows dropped).
+  CoFID composite dishes not in Ciqual: okra_greek, pastitsio, pita_souvlaki. CoFID exceptions (not composite; neither
+  Ciqual nor USDA has them): halloumi, gyros_meat.
+Decision 2: Nutrients mapped by name from const_*.xml: energy "Energy, Regulation EU No 1169/2011 (kJ/100g)"; protein
+  "Protein (g/100g)"; fibre "Fibres (g/100g)"; sodium, calcium, iron, vitamin C, D, B12 by name; unit read from the name.
+  Vitamin A = retinol + beta-carotene/6 (EFSA RE; Ciqual gives no other provitamin A carotenoids); no row if either is
+  unknown.
+  Folate: Ciqual "total folates, DFE" where given, otherwise "total folates". Total folate is NOT DFE in general (folic
+  acid counts 1.7x in DFE); for non-fortified foods all folate is food folate and the two are equal, so total folate is
+  acceptable for the non-fortified items chosen here.
+  Values: "-" or empty -> no row (unknown); "traces" -> 0; "< x" (below the limit of quantification) -> x/2
+  (Decision 5); comma decimals handled. Unit conversions tested (backend/tests/unit/test_build_food_tables.py).
+Decision 3: Portions unchanged: every existing food keeps its portion rows and methods (food_portions.csv identical
+  for the 188 existing foods); USDA household-unit weights stay as portion sources through the new food_selection
+  column portion_usda_id (the USDA SR food whose portion table is used).
+Decision 4: Missing dishes re-checked against Ciqual. Six now have a closest Ciqual dish and are foods (recipes differ,
+  dietitian check): lentil_soup (Soup, lentil, prepacked), stuffed_tomatoes (Stuffed tomatoes, prepacked; with meat),
+  keftedes (Meat balls, beef and lamb, kefta type, cooked), toast_ham_cheese (croque-monsieur, prepacked), tiropita
+  (Cheese puff pastry, cooked; puff pastry, not filo), briam (Ratatouille, prepacked). 18 rows remain in
+  data/missing_dishes.csv. Of the 8 dishes that had no portions (CoFID), 7 now come from Ciqual (tzatziki, houmous,
+  falafel, taramasalata, baklava, dolmades, gyros pitta); souvlaki pitta stays CoFID. They still have no portion source.
+
+Decision 5 (researcher, 06/12/2026): left-censored values. A Ciqual value "< x" (below the limit of quantification)
+  is written as x/2 for EVERY nutrient: the "middle bound" of EFSA (2010), Management of left-censored data in dietary
+  exposure assessment of chemical substances, EFSA Journal 8(3):1557, doi:10.2903/j.efsa.2010.1557 (lower bound = 0,
+  middle bound = LOQ/2, upper bound = LOQ). "-" stays no row (not determined), "traces" stays 0. Every imputed value is
+  marked in data/food_nutrients.csv, column value_note (e.g. "imputed: Ciqual '< 5' mg -> x/2 ..."; vitamin A is marked
+  when retinol or beta-carotene was imputed); the column is not loaded into the database. Counts per nutrient are in
+  docs/food_tables_report.md ("Imputed values").
+  Why: with "< x" -> no row, sodium was unknown for 31 foods (most fruit), iron for 20 and calcium for 14, and the rule
+  engine (unchanged) skips a day for a nutrient if any food that day lacks it, so few days could be assessed. The
+  imputed amounts are below the quantification limit, i.e. small next to daily intakes.
+  Result (foods with no value, i.e. "-" in Ciqual or missing in CoFID): sodium 6 (was 31): crackers_wholewheat,
+  bran_flakes, shredded_wheat, lamb, gyros_meat, soutzoukakia; iron 8 (was 20): greek_salad, hummus, bran_flakes,
+  shredded_wheat, soutzoukakia, cabbage_rolls, corn_puffs, jam; calcium 9 (was 14): greek_salad, hummus,
+  crackers_wholewheat, bran_flakes, shredded_wheat, lamb, soutzoukakia, corn_puffs, jam. Imputed rows: sodium 25,
+  iron 12, calcium 5, fibre 4, vitamin A 39, C 46, D 40, B12 8, folate 2. The rule engine is unchanged: a day with one
+  of these foods is still skipped for that nutrient (dietitian: consider other Ciqual items for the cereals, lamb and
+  the prepacked dishes).

@@ -38,7 +38,7 @@ def test_1000_uploads_leave_no_file(tmp_path, monkeypatch):
     monkeypatch.setenv("TMPDIR", str(private_tmp))
     assert tempfile.gettempdir() == str(private_tmp)
 
-    app = build_app(DEMO_MODE=True)
+    app = build_app(fake_photo=True)
     before = snapshot(BACKEND)
     images = [jpeg(400, 300, (30 + i % 200, 90, 60)) for i in range(10)]
     with TestClient(app) as client:

@@ -32,7 +32,7 @@ def add_day(db, participant_id, day, foods=("lentils", "milk", "apple", "spinach
 # ---------- νυχτερινή εργασία ----------
 
 def test_card_job_is_idempotent_and_only_for_active_intervention(app, db):
-    catalog = app.state.catalog
+    catalog = app.state.catalog_store.current()
     a, _ = add_participant(app, enrollment_date=DAY - timedelta(days=10))
     control, _ = add_participant(app, arm="control", enrollment_date=DAY - timedelta(days=10))
     inactive, _ = add_participant(app, active=False, enrollment_date=DAY - timedelta(days=10))
@@ -53,7 +53,7 @@ def test_card_job_is_idempotent_and_only_for_active_intervention(app, db):
 
 def test_card_job_ignores_participants_whose_study_ended_before_the_day(app, db):
     """Η εργασία τρέχει την επομένη: κοιτά την ΗΜΕΡΑ-ΣΤΟΧΟ. Τελευταία ημέρα μελέτης: κάρτες· η επόμενη: τίποτα."""
-    settings, catalog = app.state.settings, app.state.catalog
+    settings, catalog = app.state.settings, app.state.catalog_store.current()
     n = settings.STUDY_DURATION_DAYS
     last_day, _ = add_participant(app, enrollment_date=DAY - timedelta(days=n - 1))     # DAY = τελευταία ημέρα
     ended, _ = add_participant(app, enrollment_date=DAY - timedelta(days=n))            # τελείωσε χθες
@@ -71,18 +71,19 @@ def test_card_job_ignores_participants_whose_study_ended_before_the_day(app, db)
 def test_card_job_continues_with_post_study_access(app, db):
     p, _ = add_participant(app, enrollment_date=DAY - timedelta(days=200))
     add_day(db, p.id, DAY)
-    assert run_card_drops(db, app.state.catalog, DAY, app.state.settings, utcnow())["participants"] == 1
+    assert run_card_drops(db, app.state.catalog_store.current(), DAY, app.state.settings, utcnow())["participants"] == 1
 
 
 def test_card_job_cli_prints_auto_completed_only_in_auto_mode(capsys, tmp_path):
     from alembic import command
     from .test_cli_alembic import alembic_config
-    from .conftest import make_settings
+    from .conftest import make_settings, seed_fixture_foods
     from app.main import create_app
     db_file = tmp_path / "auto.db"
     command.upgrade(alembic_config(f"sqlite:///{db_file}"), "head")
     settings = make_settings(DATABASE_URL=f"sqlite:///{db_file}", COMPLETE_DAY_MODE="auto")
     job_app = create_app(settings)
+    seed_fixture_foods(job_app)
     p, _ = add_participant(job_app, enrollment_date=DAY)
     with job_app.state.sessionmaker() as s:
         add_day(s, p.id, DAY, complete=False)
@@ -97,12 +98,13 @@ def test_card_job_cli_prints_auto_completed_only_in_auto_mode(capsys, tmp_path):
 def test_card_job_cli(app, db, capsys, tmp_path):
     from alembic import command
     from .test_cli_alembic import alembic_config
-    from .conftest import make_settings
+    from .conftest import make_settings, seed_fixture_foods
     db_file = tmp_path / "job.db"
     command.upgrade(alembic_config(f"sqlite:///{db_file}"), "head")
     settings = make_settings(DATABASE_URL=f"sqlite:///{db_file}")
     from app.main import create_app
     job_app = create_app(settings)
+    seed_fixture_foods(job_app)
     p, _ = add_participant(job_app, enrollment_date=DAY)
     with job_app.state.sessionmaker() as s:
         add_day(s, p.id, DAY)
@@ -120,7 +122,7 @@ def test_cards_list_and_open_only_own(app, client, db):
     b, b_key = add_participant(app, enrollment_date=DAY - timedelta(days=5))
     add_day(db, a.id, DAY)
     add_day(db, b.id, DAY)
-    run_card_drops(db, app.state.catalog, DAY)
+    run_card_drops(db, app.state.catalog_store.current(), DAY)
     a_headers, b_headers = login(client, a_key), login(client, b_key)
 
     cards = client.get("/api/v1/cards", headers=a_headers).json()
@@ -201,7 +203,7 @@ def test_deactivate_revokes_access(client, child, db):
     assert db.query(AuditLog).filter_by(event="participant_deactivated").count() == 1
 
 
-@pytest.mark.parametrize("settings_overrides", [{"DEMO_MODE": True}])
+@pytest.mark.parametrize("settings_overrides", [{"fake_photo": True}])
 def test_photo_suspensions_endpoint(client, child):
     from .photos import dark_jpeg
     p, _, headers = child
@@ -424,16 +426,21 @@ def test_system_status_without_models(app, client, child, db):
     r = client.get(STATUS, headers=ADMIN)
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"demo_mode", "photo_components", "versions", "services"} and body["demo_mode"] is False
+    assert set(body) == {"photo_components", "versions", "services", "foods", "dataset_versions"}
+    assert body["foods"] == {"rows": 24, "loggable": 24, "excluded": 0}
+    assert sorted(d["table_name"] for d in body["dataset_versions"]) == sorted(
+        ["food_sources", "nutrients", "foods", "food_nutrients", "food_portions", "food_aliases",
+         "olivegemma_label_map"])
+    assert all(set(d) == {"table_name", "file_name", "sha256", "rows", "loaded_at"} for d in body["dataset_versions"])
     assert body["photo_components"] == {"nsfw": "missing", "face": "missing", "food_gate": "missing",
                                       "recognizer": "missing"}
     v = body["versions"]
     assert set(v) == {"app", "data_versions", "rag_sources_sha256", "prompt_version", "presenter_version",
-                      "foods_is_demo", "models"}
-    assert v["data_versions"] == app.state.catalog.versions and "display_food_groups.csv" in v["data_versions"]
+                      "models"}
+    assert v["data_versions"] == app.state.catalog_store.current().versions and "display_food_groups.csv" in v["data_versions"]
     assert v["rag_sources_sha256"] == sha256_file(ROOT / "data" / "rag_sources.csv")
     from ai_pipeline.presentation.prompts import PROMPT_VERSION
-    assert v["prompt_version"] == PROMPT_VERSION and v["foods_is_demo"] is True and v["app"] == app.version
+    assert v["prompt_version"] == PROMPT_VERSION and v["app"] == app.version
     assert v["models"] == {"llm": None, "nsfw": None, "face": None, "food_gate": None, "recognizer": None}
     assert body["services"] == {"db": "ok", "llm": "not_configured", "photo_pipeline": "unavailable",
                                 "last_card_job": None}
@@ -442,7 +449,7 @@ def test_system_status_without_models(app, client, child, db):
         assert forbidden not in text
 
 
-@pytest.mark.parametrize("settings_overrides", [{"DEMO_MODE": True, "LLM_BASE_URL": "http://llm.internal:8080/v1",
+@pytest.mark.parametrize("settings_overrides", [{"fake_photo": True, "LLM_BASE_URL": "http://llm.internal:8080/v1",
                                                  "LLM_MODEL": "krikri-test"}])
 def test_system_status_services(app, client, db):
     calls = []
@@ -454,11 +461,10 @@ def test_system_status_services(app, client, db):
     app.state.llm_probe = probe
     body = client.get(STATUS, headers=ADMIN).json()
     assert calls == [("http://llm.internal:8080/v1", "krikri-test", 2.0)]         # GET /models με timeout 2 s
-    assert body["services"]["llm"] == "ok" and body["services"]["photo_pipeline"] == "demo"
-    assert body["demo_mode"] is True                                              # ορατό στην κονσόλα (A03)
-    assert body["photo_components"] == {"nsfw": "demo", "face": "demo", "food_gate": "demo", "recognizer": "demo"}
-    assert body["versions"]["models"] == {"llm": "krikri-test", "nsfw": "demo-0", "face": "demo-0", "food_gate": "demo-0",
-                                          "recognizer": "demo-1"}
+    assert body["services"]["llm"] == "ok" and body["services"]["photo_pipeline"] == "available"
+    assert body["photo_components"] == {"nsfw": "real", "face": "real", "food_gate": "real", "recognizer": "real"}
+    assert body["versions"]["models"] == {"llm": "krikri-test", "nsfw": "fake-0", "face": "fake-0", "food_gate": "fake-0",
+                                          "recognizer": "fake-1"}
     assert "llm.internal" not in json.dumps(body)                                 # το URL δεν βγαίνει
 
     app.state.llm_probe = lambda base_url, model, timeout_s: False
@@ -481,7 +487,7 @@ def test_http_llm_probe_fails_closed_and_fast():
 
 def test_job_runs_and_last_card_job(app, client, db):
     from app.services.card_service import run_card_job
-    settings, catalog = app.state.settings, app.state.catalog
+    settings, catalog = app.state.settings, app.state.catalog_store.current()
     p, _ = add_participant(app, enrollment_date=DAY)
     add_day(db, p.id, DAY)
     assert run_card_job(db, catalog, DAY, settings)["new_cards"] == 3
@@ -507,7 +513,7 @@ def test_failed_job_run_is_recorded(app, client, db, monkeypatch):
         raise RuntimeError("rule engine exploded")
     monkeypatch.setattr(card_service, "drop_cards_for", boom)
     with pytest.raises(RuntimeError):
-        card_service.run_card_job(db, app.state.catalog, DAY, app.state.settings)
+        card_service.run_card_job(db, app.state.catalog_store.current(), DAY, app.state.settings)
     db.expire_all()
     run = db.query(JobRun).one()
     assert (run.status, run.count) == ("failed", None) and run.finished_at is not None

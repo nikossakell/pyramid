@@ -153,7 +153,7 @@ def load_siglip(model_dir: Path, positive: Sequence[str], negative: Sequence[str
 # ------------------------------------------------------------------ φίλτρα
 
 class FalconsaiNsfwFilter:
-    name, is_demo = "falconsai_nsfw", False
+    name = "falconsai_nsfw"
 
     def __init__(self, model_dir: Path, *, revision: str, sha256: str, threshold: float,
                  loader: Callable[[Path], ScoreFn] = load_nsfw):
@@ -176,7 +176,7 @@ class FalconsaiNsfwFilter:
 
 
 class EnsembleFoodGate:
-    name, is_demo = "ensemble_food_gate", False
+    name = "ensemble_food_gate"
 
     def __init__(self, metadata_path: Path, onnx_dir: Path, siglip_dir: Path, *, metadata_sha256: str,
                  siglip_revision: str, siglip_sha256: str,

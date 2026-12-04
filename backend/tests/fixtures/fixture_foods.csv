@@ -1,0 +1,25 @@
+food_id,name_el,name_en,food_group,source_id,source_food_id,is_composite,notes
+lentils,Φακές,,legumes,fixture,lentils,false,test fixture
+bean_soup,Φασολάδα,,legumes,fixture,bean_soup,false,test fixture
+chickpeas,Ρεβίθια,,legumes,fixture,chickpeas,false,test fixture
+milk,Γάλα,,dairy,fixture,milk,false,test fixture
+yogurt,Γιαούρτι στραγγιστό,,dairy,fixture,yogurt,false,test fixture
+feta,Φέτα,,dairy,fixture,feta,false,test fixture
+wholegrain_bread,Ψωμί ολικής άλεσης,,whole_grains,fixture,wholegrain_bread,false,test fixture
+oats,Βρώμη,,whole_grains,fixture,oats,false,test fixture
+spaghetti_meat_sauce,Σπαγγέτι με κιμά,,meat,fixture,spaghetti_meat_sauce,false,test fixture
+chicken,Κοτόπουλο ψητό,,meat,fixture,chicken,false,test fixture
+beef_patty,Μπιφτέκι,,meat,fixture,beef_patty,false,test fixture
+salmon,Σολομός,,fish,fixture,salmon,false,test fixture
+sardines,Σαρδέλες,,fish,fixture,sardines,false,test fixture
+egg,Αυγό,,eggs,fixture,egg,false,test fixture
+spinach,Σπανάκι,,vegetables,fixture,spinach,false,test fixture
+broccoli,Μπρόκολο,,vegetables,fixture,broccoli,false,test fixture
+carrot,Καρότο,,vegetables,fixture,carrot,false,test fixture
+tomato,Ντομάτα,,vegetables,fixture,tomato,false,test fixture
+orange,Πορτοκάλι,,fruit,fixture,orange,false,test fixture
+apple,Μήλο,,fruit,fixture,apple,false,test fixture
+banana,Μπανάνα,,fruit,fixture,banana,false,test fixture
+almonds,Αμύγδαλα,,nuts,fixture,almonds,false,test fixture
+sausage,Λουκάνικο,,processed_meat,fixture,sausage,false,test fixture
+crisps,Πατατάκια,,salty_snacks,fixture,crisps,false,test fixture

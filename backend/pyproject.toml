@@ -58,7 +58,7 @@ dev = [
   "pytest-asyncio>=0.24",
   "pytest-cov>=6.0",
   "httpx==0.28.1",
-  "ruff>=0.7",
+  "ruff==0.17.6",
   "mypy>=1.13",
   "types-pyyaml",
   # Μόνο για το test ισοδυναμίας του face gate (tests/integration/test_yunet_cv2_golden.py)· όχι στο runtime.
@@ -66,10 +66,9 @@ dev = [
   # Μόνο για τα διαστήματα Clopper-Pearson του scripts/eval_face_gate.py· όχι στο runtime.
   "scipy==1.18.1",
 ]
-food-gate = [
-  # Only needed by scripts/train_food_gate.py; kept out of the runtime image.
-  "tensorflow>=2.17",
-  "tensorflowjs>=4.22",
+build = [
+  # Only needed by scripts/build_food_tables.py (reads the CoFID .xlsx); kept out of the runtime image.
+  "openpyxl==3.1.5",
 ]
 
 [build-system]

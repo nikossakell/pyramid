@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_pipeline.vision.olivegemma import MAYBE, SURE, OliveGemmaRecognizer, load_label_map
+from ai_pipeline.vision.olivegemma import MAYBE, SURE, OliveGemmaRecognizer
 from app.services.photo_pipeline import PhotoPipeline
 from tests.api.photos import jpeg
 
@@ -22,12 +22,11 @@ pytestmark = [pytest.mark.model, pytest.mark.slow,
 
 
 def test_real_model_recognizes_synthetic_image_without_numbers(tmp_path, monkeypatch):
-    from app.services.food_catalog import load_catalog
-    catalog = load_catalog(ROOT / "data/demo_foods.csv", ROOT / "data/demo_food_aliases.csv",
-                           ROOT / "data/efsa_drv.csv", ROOT / "data/food_groups.csv",
-                           ROOT / "data/display_food_groups.csv")
-    rec = OliveGemmaRecognizer(MODEL_DIR, load_label_map(ROOT / "data/olivegemma_label_map.csv", catalog.foods),
-                               catalog.foods, timeout_s=1800, topk=3)
+    from tests.api.conftest import build_app
+    app = build_app()                                           # test fixture foods and label map (database)
+    catalog = app.state.catalog_store.current()
+    app.state.engine.dispose()
+    rec = OliveGemmaRecognizer(MODEL_DIR, catalog.label_map, catalog.foods, timeout_s=1800, topk=3)
     monkeypatch.setenv("TMPDIR", str(tmp_path))                 # αν κάτι γράψει προσωρινό αρχείο, θα φανεί εδώ
     pipeline = PhotoPipeline(None, None, rec, 1_048_576, 448)
     found = pipeline.recognize(pipeline.prepare(jpeg()))

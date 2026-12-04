@@ -1,0 +1,30 @@
+DECISION: PORTION SIZE CONVENTIONS (SMALL / MEDIUM / LARGE)
+Date: 04/12/2026
+Status: ΠΡΟΣΧΕΔΙΟ (R7), for dietitian approval
+Context: docs/cleanup_2026-12.md §2 (real food tables); rules in the docstring of scripts/build_food_tables.py.
+
+The child logs every food as small, medium or large. The sources give at most one reference value or range per food
+(Prolepsis 2014 Tables 22-25) or one household unit (USDA food_portion). Turning that into three sizes needs a rule,
+and NEITHER rule below comes from a source. Both are PYRAMID conventions.
+
+Convention A (range): a reference range lower-upper gives small = lower bound, medium = midpoint, large = upper bound.
+  food_portions.method = group_default for all three rows (the bounds are from the guide; the mapping is ours).
+Convention B (single value): one reference value or one USDA household unit is medium; small = 0.5 x medium,
+  large = 1.5 x medium. The small and large rows have food_portions.method = multiplier_convention; the medium row
+  keeps the method of its source (group_default or usda_portion).
+Only foods whose USDA record names small, medium and large item sizes (an apple, a banana, a tomato) use no convention.
+
+Both conventions are to be replaced by IUNA P25 / P50 / P75 (Irish Food Portion Sizes Database; method
+iuna_percentile, reserved and not filled) once that source is obtained.
+
+Foods per convention (build of 2026-12-04, 179 loggable foods of 188):
+  Convention A, range (group_default x3)                            68
+  Convention B, guide single value (multiplier / group_default)     46
+  Convention B, USDA household unit (multiplier / usda_portion)     55
+  No convention, USDA small/medium/large (usda_portion x3)          10
+The counts are regenerated in docs/food_tables_report.md ("Portions by method").
+
+Related choice: whole-milk Greek yogurt (USDA fdc 171304) has no USDA weights. It uses the WHO yogurt portion (175 ml)
+converted with the cup weight of plain whole-milk yogurt (fdc 171284, 245 g per cup), as the other yogurts are.
+Strained yogurt is denser than plain yogurt, so its grams are probably underestimated (dietitian check).
+Olives remain unloggable: USDA gives only the weight of one olive (2.7 g) and no guide portion applies.

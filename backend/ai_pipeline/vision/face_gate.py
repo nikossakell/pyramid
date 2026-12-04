@@ -58,7 +58,7 @@ def load_yunet(onnx_path: Path) -> RunFn:
 
 
 class YuNetFaceGate:
-    name, is_demo = "yunet_face_gate", False
+    name = "yunet_face_gate"
 
     def __init__(self, model_dir: Path, *, revision: str, sha256: str, threshold: float,
                  loader: Callable[[Path], RunFn] = load_yunet):

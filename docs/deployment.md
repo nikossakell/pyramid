@@ -13,14 +13,16 @@
 
 1. `cp .env.example .env` and fill in every secret.
 2. Model weights into `models/` (accepting the terms in
-   `THIRD_PARTY_LICENSES.md`). `make models` is still a stub: follow
-   `docs/project_structure_ai.md` §8.4. Then `scripts/sync_models.sh` for the
-   in-browser models.
+   `THIRD_PARTY_LICENSES.md`): `make models FOOD_GATE_FROM=<dir>` downloads the
+   public models at their pins, checks every sha256 and copies the private food
+   gate. The containers mount `./models` read-only at `/models`, where the code's
+   defaults point (no `*_DIR` variable needed). The Krikri `.gguf` goes to
+   `models/krikri-8b-instruct-q4_k_m.gguf` by hand.
 3. RAG (not used by the app yet): place the PDFs in `data/efsa_pdfs/`, then
-   `scripts/ingest_rag_sources.py` (`make rag` calls a stub).
-4. `make deploy`. **Known issue:** the container mounts `./backend/models` at
-   `/app/models`, while the code defaults to `<repo>/models`; with
-   `PHOTO_CONTENT_FILTER=real` the photo path returns 503 until this is aligned.
+   `make rag`.
+4. `make deploy` (runs `make build-frontend`, which first runs
+   `scripts/sync_models.sh` for the in-browser models), then `make seed` with the
+   production `DATABASE_URL` to load the food tables.
 5. `make check-ephemeral` must pass before any participant is enrolled.
 
 ## Rollback

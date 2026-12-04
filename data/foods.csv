@@ -1,0 +1,195 @@
+food_id,name_el,name_en,food_group,source_id,source_food_id,is_composite,notes
+tomato,Ντομάτα,"Tomato, raw (average)",vegetables,ciqual_2025,20385,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170457); portions from USDA fdc 170457
+cucumber,Αγγούρι,"Cucumber, flesh and skin, raw",vegetables,ciqual_2025,20019,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168409); portions from USDA fdc 168409
+lettuce,Μαρούλι,"Lettuce, raw",vegetables,ciqual_2025,20031,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169247); portions from USDA fdc 169247
+cabbage_raw,Λάχανο ωμό,"White cabbage, raw",vegetables,ciqual_2025,20116,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169975); portions from USDA fdc 169975
+carrot_raw,Καρότο ωμό,"Carrot, raw",vegetables,ciqual_2025,20009,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170393); portions from USDA fdc 170393
+carrot_boiled,Καρότο βραστό,"Carrot, boiled/cooked in water (average)",vegetables,ciqual_2025,20352,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170394); portions from USDA fdc 170394
+broccoli,Μπρόκολο βραστό,"Broccoli, boiled/cooked in water (average)",vegetables,ciqual_2025,20350,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169967); portions from USDA fdc 169967
+cauliflower,Κουνουπίδι βραστό,"Cauliflower, boiled",vegetables,ciqual_2025,20017,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170397); portions from USDA fdc 170397
+spinach_raw,Σπανάκι ωμό,"Spinach, raw",vegetables,ciqual_2025,20059,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168462); portions from USDA fdc 168462
+spinach,Σπανάκι βραστό,"Spinach, boiled/cooked in water",vegetables,ciqual_2025,20336,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168463); portions from USDA fdc 168463
+zucchini,Κολοκυθάκια βραστά,"Courgette or zucchini, flesh and skin, cooked",vegetables,ciqual_2025,20021,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169292); portions from USDA fdc 169292
+eggplant,Μελιτζάνα μαγειρεμένη,"Eggplant, cooked",vegetables,ciqual_2025,20002,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169229); portions from USDA fdc 169229. Greek dishes with fried or oil-cooked aubergine are not covered
+green_beans,Φασολάκια πράσινα βραστά,"French bean, boiled/cooked in water",vegetables,ciqual_2025,20320,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169141); portions from USDA fdc 169141. fasolakia ladera (oil-cooked dish) is in missing_dishes.csv
+peas,Αρακάς βραστός,"Garden peas, boiled/cooked in water",vegetables,ciqual_2025,20326,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170420); portions from USDA fdc 170420
+sweet_corn,Καλαμπόκι κονσέρβα,"Corn, sweet, canned, drained",vegetables,ciqual_2025,20066,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169214); portions from USDA fdc 169214
+onion_raw,Κρεμμύδι ωμό,"Onion, raw",vegetables,ciqual_2025,20034,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170000); portions from USDA fdc 170000
+pepper_green,Πιπεριά πράσινη,"Sweet pepper, green, raw",vegetables,ciqual_2025,20085,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170427); portions from USDA fdc 170427
+pepper_red,Πιπεριά κόκκινη,"Sweet pepper, red, raw",vegetables,ciqual_2025,20087,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170108); portions from USDA fdc 170108
+mushrooms,Μανιτάρια,"Button mushroom or cultivated mushroom, raw",vegetables,ciqual_2025,20056,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169251); portions from USDA fdc 169251
+beetroot,Παντζάρια βραστά,"Beetroot, cooked",vegetables,ciqual_2025,20003,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169146); portions from USDA fdc 169146
+artichoke,Αγκινάρα βραστή,"Artichoke, globe, cooked",vegetables,ciqual_2025,20000,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168386); portions from USDA fdc 168386
+leeks,Πράσο βραστό,"Leek, boiled/cooked in water",vegetables,ciqual_2025,20327,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168426); portions from USDA fdc 168426
+rocket,Ρόκα,"Roman rocket, raw",vegetables,ciqual_2025,20217,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169387); portions from USDA fdc 169387
+dandelion_greens,Ραδίκια βραστά,"Dandelion greens, cooked, boiled, drained, without salt",vegetables,usda_sr_legacy_2018_04,169227,false,"USDA: Ciqual has dandelion raw only, not boiled. «χόρτα» is ambiguous (many wild greens) and is listed in the report"
+okra,Μπάμιες βραστές,"Okra, cooked",vegetables,ciqual_2025,58103,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169261); portions from USDA fdc 169261
+celery,Σέλινο,"Celery stalk, raw",vegetables,ciqual_2025,20023,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169988); portions from USDA fdc 169988
+greek_salad,Χωριάτικη σαλάτα,"Greek salad, with sauce, prepacked",vegetables,ciqual_2025,26262,true,Ciqual 2025 (was cofid_2021 15-871). Prepacked French recipe with sauce; portion class for salads: dietitian check
+okra_greek,Μπάμιες λαδερές,"Okra with tomatoes and onion, Greek, homemade",vegetables,cofid_2021,15-824,true,CoFID composite dish: not in Ciqual
+apple,Μήλο,"Apple, flesh and skin, raw",fruit,ciqual_2025,13039,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171688); portions from USDA fdc 171688
+orange,Πορτοκάλι,"Orange, flesh without skin, without seeds, raw",fruit,ciqual_2025,13034,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169097); portions from USDA fdc 169097
+banana,Μπανάνα,"Banana, flesh without skin, raw",fruit,ciqual_2025,13005,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173944); portions from USDA fdc 173944
+pear,Αχλάδι,"Pear, flesh and skin, raw",fruit,ciqual_2025,13037,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169118); portions from USDA fdc 169118
+mandarin,Μανταρίνι,"Clementine or Mandarin orange, flesh without skin, without seeds, raw",fruit,ciqual_2025,13024,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169105); portions from USDA fdc 169105
+peach,Ροδάκινο,"Peach, flesh and skin, pitted, raw",fruit,ciqual_2025,13043,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169928); portions from USDA fdc 169928
+nectarine,Νεκταρίνι,"Nectarine, flesh and skin, pitted, raw (average)",fruit,ciqual_2025,13399,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169914); portions from USDA fdc 169914
+apricot,Βερίκοκο,"Apricot, pitted, raw",fruit,ciqual_2025,13000,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171697); portions from USDA fdc 171697
+grapes,Σταφύλι,"Grape, white, raw",fruit,ciqual_2025,13044,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174683); portions from USDA fdc 174683
+watermelon,Καρπούζι,"Watermelon, flesh without skin, without seeds, raw",fruit,ciqual_2025,13036,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167765); portions from USDA fdc 167765
+melon,Πεπόνι,"Melon, cantaloupe (ex Charentais melon), flesh without skin, without seeds, raw",fruit,ciqual_2025,13026,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169092); portions from USDA fdc 169092
+strawberries,Φράουλες,"Strawberry, raw",fruit,ciqual_2025,13014,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167762); portions from USDA fdc 167762
+cherries,Κεράσια,"Cherry, flesh and skin, pitted, raw",fruit,ciqual_2025,13008,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171719); portions from USDA fdc 171719
+kiwi,Ακτινίδιο,"Kiwi fruit, flesh without skin, with seeds, raw",fruit,ciqual_2025,13021,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168153); portions from USDA fdc 168153
+figs,Σύκα,"Fig, raw",fruit,ciqual_2025,13012,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173021); portions from USDA fdc 173021
+plums,Δαμάσκηνα,"Plum, flesh and skin, pitted, raw",fruit,ciqual_2025,13100,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169949); portions from USDA fdc 169949
+pomegranate,Ρόδι,"Pomegranate, flesh without skin, with seeds, raw",fruit,ciqual_2025,13018,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169134); portions from USDA fdc 169134
+raisins,Σταφίδες,Raisin,fruit,ciqual_2025,13046,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168165); portions from USDA fdc 168165
+dried_figs,Ξερά σύκα,"Fig, dried",fruit,ciqual_2025,13013,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174665); portions from USDA fdc 174665
+dates,Χουρμάδες,"Date, flesh and skin, pitted, dried",fruit,ciqual_2025,13011,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168191); portions from USDA fdc 168191
+orange_juice,Χυμός πορτοκάλι φρέσκος,"Orange juice, fresh",fruit,ciqual_2025,2013,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169098); portions from USDA fdc 169098
+apple_juice,Χυμός μήλου χωρίς ζάχαρη,"Apple juice, pure juice",fruit,ciqual_2025,2074,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173933); portions from USDA fdc 173933
+fruit_salad_canned,Φρουτοσαλάτα κονσέρβα,"Fruit cocktail or salad, canned in light syrup, solids and liquids",fruit,ciqual_2025,13709,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174670); portions from USDA fdc 174670
+lentils,Φακές,"Lentil, boiled/cooked in water (average)",legumes,ciqual_2025,20360,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172421); portions from USDA fdc 172421. the Greek soup recipe (φακές σούπα) is in missing_dishes.csv
+chickpeas,Ρεβίθια,"Chick pea, boiled/cooked in water",legumes,ciqual_2025,20507,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173757); portions from USDA fdc 173757. revithada is in missing_dishes.csv
+white_beans,Φασόλια ξερά βραστά,"Haricot bean, boiled/cooked in water",legumes,ciqual_2025,20502,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175191); portions from USDA fdc 175191. fasolada is in missing_dishes.csv
+giant_beans,Γίγαντες βραστοί,"Lima beans, large, mature seeds, cooked, boiled, without salt",legumes,usda_sr_legacy_2018_04,174253,false,"USDA: Ciqual has lima beans raw only, not boiled. gigantes plaki is in missing_dishes.csv"
+black_eyed_peas,Μαυρομάτικα φασόλια,"Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt",legumes,usda_sr_legacy_2018_04,173759,false,USDA: no black-eyed peas in Ciqual
+kidney_beans,Κόκκινα φασόλια,"Red kidney bean, boiled/cooked in water",legumes,ciqual_2025,20503,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175194); portions from USDA fdc 175194
+fava,Φάβα,"Split pea, boiled/cooked in water",legumes,ciqual_2025,20506,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172429); portions from USDA fdc 172429
+broad_beans,Κουκιά ξερά βραστά,"Broad bean, boiled/cooked in water",legumes,ciqual_2025,20500,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173753); portions from USDA fdc 173753
+hummus,Χούμους,"Hummus, prepacked",legumes,ciqual_2025,25621,true,Ciqual 2025 (was cofid_2021 13-556)
+falafel,Φαλάφελ,"Falafel, prepacked",legumes,ciqual_2025,25590,true,Ciqual 2025 (was cofid_2021 15-795)
+bread_wholewheat,Ψωμί ολικής άλεσης,"Bread, French bread, wholemeal or integral bread (made with flour type 150)",whole_grains,ciqual_2025,7110,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172688); portions from USDA fdc 172688
+bread_multigrain,Ψωμί πολύσπορο,"Bread, multigrain and/or with seeds",whole_grains,ciqual_2025,7255,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168013); portions from USDA fdc 168013
+pita_wholewheat,Πίτα ολικής άλεσης,"Bread, pita, whole-wheat",whole_grains,usda_sr_legacy_2018_04,174916,false,USDA: Ciqual has white pita only (whole-wheat flour is not enriched in the US)
+porridge,Χυλός βρώμης,"Oat flakes, boiled/cooked in water",whole_grains,ciqual_2025,9313,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173905); portions from USDA fdc 173905
+brown_rice,Καστανό ρύζι,"Rice, wholegrain, cooked, no added salt",whole_grains,ciqual_2025,9103,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169704); portions from USDA fdc 169704
+pasta_wholewheat,Ζυμαρικά ολικής άλεσης,"Pasta, dry, wholewheat, cooked, no added salt",whole_grains,ciqual_2025,9871,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168910); portions from USDA fdc 168910
+bulgur,Πλιγούρι,"Wheat bulgur, cooked, no added salt",whole_grains,ciqual_2025,9691,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170287); portions from USDA fdc 170287
+crackers_wholewheat,Κράκερ ολικής άλεσης,"Wheat cracker, wholemeal",whole_grains,ciqual_2025,7349,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172749); portions from USDA fdc 172749
+rusks_wholewheat,Φρυγανιές ολικής,"Rusk, wholemeal",whole_grains,ciqual_2025,7340,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174979); portions from USDA fdc 174979
+muesli,Μούσλι,"Muesli, not fortified (average food)",whole_grains,ciqual_2025,32141,false,Ciqual 2025 (was cofid_2021 11-780)
+bran_flakes,Δημητριακά πρωινού πίτουρο,"Breakfast cereals, rich in fibre, plain, not fortified",whole_grains,ciqual_2025,32036,false,Ciqual 2025 (was cofid_2021 11-763)
+shredded_wheat,Δημητριακά πρωινού ολικής σιταριού,"Breakfast cereals, rich in fibre, plain, not fortified",whole_grains,ciqual_2025,32036,false,Ciqual 2025 (was cofid_2021 11-775)
+bread_white,Ψωμί λευκό,"Bread, French bread, baguette",refined_grains,ciqual_2025,7001,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174924); portions from USDA fdc 174924
+bread_village,Ψωμί χωριάτικο,"French bread, country-style",refined_grains,ciqual_2025,7100,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172675); portions from USDA fdc 172675
+pita_white,Πίτα αραβική,"Bread, pita",refined_grains,ciqual_2025,7180,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172816); portions from USDA fdc 172816. «πίτα» alone is ambiguous (pie or pitta) and is listed in the report
+bread_roll,Ψωμάκι,"Rolls for burger/hotdog (buns), prepacked",refined_grains,ciqual_2025,7259,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172796); portions from USDA fdc 172796
+rice_white,Ρύζι λευκό,"Rice, white, cooked, no added salt",refined_grains,ciqual_2025,9104,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169757); portions from USDA fdc 169757
+pasta_white,Μακαρόνια,"Pasta, dry, regular, cooked, no added salt",refined_grains,ciqual_2025,9811,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168928); portions from USDA fdc 168928
+crackers,Κράκερ,Wheat crackers,refined_grains,ciqual_2025,7351,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172746); portions from USDA fdc 172746
+rusks,Φρυγανιές,Rusk,refined_grains,ciqual_2025,7300,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174977); portions from USDA fdc 174977. Greek barley rusks (παξιμάδια) are not covered
+cornflakes,Κορν φλέικς,"Corn flakes, plain, not fortified",refined_grains,ciqual_2025,32014,false,Ciqual 2025 (was cofid_2021 11-745)
+rice_cereal_choco,Δημητριακά ρυζιού με σοκολάτα,"Puffed rice, with chocolate, not fortified",refined_grains,ciqual_2025,32012,false,Ciqual 2025 (was cofid_2021 11-753)
+pizza,Πίτσα μαργαρίτα,"Pizza, cheese and tomato (Margherita), prepacked",refined_grains,ciqual_2025,25404,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170317); portions from USDA fdc 170317
+potato_boiled,Πατάτες βραστές,"Potato, boiled/cooked in water",potatoes,ciqual_2025,4003,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170440); portions from USDA fdc 170440
+potato_baked,Πατάτες ψητές με τη φλούδα,"Potato, roasted/baked",potatoes,ciqual_2025,4026,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170093); portions from USDA fdc 170093. Greek oven potatoes with oil are not covered
+potato_mashed,Πουρές πατάτας,"Mashed potatoes, prepared with milk and butter, no added salt",potatoes,ciqual_2025,4018,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168555); portions from USDA fdc 168555
+french_fries,Πατάτες τηγανητές,"French fries or chips, frozen, deep-fried",potatoes,ciqual_2025,4032,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170698); portions from USDA fdc 170698
+milk_whole,Γάλα πλήρες,"Milk, whole, pasteurised",dairy,ciqual_2025,19024,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172217); portions from USDA fdc 172217
+milk_semi,Γάλα ελαφρύ,"Milk, semi-skimmed, pasteurised",dairy,ciqual_2025,19042,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172205); portions from USDA fdc 172205
+chocolate_milk,Γάλα κακάο,"Chocolate flavoured milk beverage, with sugar(s), partially skimmed, not fortified",dairy,ciqual_2025,19118,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170880); portions from USDA fdc 170880. Counted as dairy (an encouraged group) although it has added sugar: dietitian question
+yogurt,Γιαούρτι,"Yogurt or fermented milk, plain",dairy,ciqual_2025,19593,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171284); portions from USDA fdc 171284
+greek_yogurt,Γιαούρτι στραγγιστό,"Yogurt, Greek, plain, lowfat",dairy,usda_sr_legacy_2018_04,170903,false,"USDA: Ciqual has one Greek-style yogurt (full fat), not 2%"
+greek_yogurt_whole,Γιαούρτι στραγγιστό πλήρες,"Yogurt, Greek-style, plain",dairy,ciqual_2025,19860,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171304); portions from USDA fdc 171304. strained yogurt is denser so grams are probably underestimated (dietitian check)
+feta,Φέτα,"Feta cheese, 70% min. from ewe's milk, 30% min. from goat's milk",dairy,ciqual_2025,12066,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173420); portions from USDA fdc 173420
+graviera,Γραβιέρα,"Gruyere cheese, from cow's milk",dairy,ciqual_2025,12114,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171242); portions from USDA fdc 171242
+gouda,Τυρί γκούντα,"Gouda cheese, from cow's milk",dairy,ciqual_2025,12736,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171241); portions from USDA fdc 171241
+edam,Τυρί ένταμ,"Edam cheese, from cow's milk",dairy,ciqual_2025,12729,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173419); portions from USDA fdc 173419
+mozzarella,Μοτσαρέλα,"Mozzarella cheese, from cow's milk",dairy,ciqual_2025,19590,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170845); portions from USDA fdc 170845
+cottage_cheese,Τυρί κότατζ,"Cheese, cottage, creamed, large or small curd",dairy,usda_sr_legacy_2018_04,172179,false,USDA: no cottage cheese in Ciqual
+cream_cheese,Τυρί κρέμα,"Uncured soft cheese, spreadable, plain, in tray, from cow's milk",dairy,ciqual_2025,12068,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173418); portions from USDA fdc 173418
+parmesan,Παρμεζάνα τριμμένη,"Parmesan cheese, from cow's milk",dairy,ciqual_2025,12120,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171247); portions from USDA fdc 171247
+halloumi,Χαλούμι,"Cheese, Halloumi",dairy,cofid_2021,12-496,false,"CoFID (exception, not a composite dish): neither Ciqual nor USDA has halloumi"
+tzatziki,Τζατζίκι,"Tzatziki, with yogurt, prepacked",dairy,ciqual_2025,19863,true,Ciqual 2025 (was cofid_2021 12-547)
+salmon,Σολομός,"Salmon, farmed, roasted/baked",fish,ciqual_2025,26230,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175168); portions from USDA fdc 175168
+sardines,Σαρδέλες κονσέρβα,"European pilchard or sardine, in oil, canned, drained",fish,ciqual_2025,26034,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175139); portions from USDA fdc 175139
+tuna_water,Τόνος κονσέρβα σε νερό,"Tuna,  canned in brine, drained",fish,ciqual_2025,26039,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173709); portions from USDA fdc 173709
+tuna_oil,Τόνος κονσέρβα σε λάδι,"Tuna, whole slice, in sunflower oil, canned, drained",fish,ciqual_2025,26180,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173708); portions from USDA fdc 173708
+cod,Μπακαλιάρος ψητός,"Cod, roasted/baked",fish,ciqual_2025,26023,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171956); portions from USDA fdc 171956. Salted or fried bakaliaros is not covered
+sea_bass,Λαβράκι,"European bass, roasted/baked",fish,ciqual_2025,27030,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173694); portions from USDA fdc 173694
+mackerel,Σκουμπρί,"Mackerel, roasted/baked",fish,ciqual_2025,26019,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175120); portions from USDA fdc 175120
+trout,Πέστροφα,"Rainbow trout, farmed, roasted/baked",fish,ciqual_2025,27014,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173718); portions from USDA fdc 173718
+shrimp,Γαρίδες,"Shrimp or prawn, boiled",fish,ciqual_2025,10007,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175180); portions from USDA fdc 175180
+squid_fried,Καλαμαράκια τηγανητά,"Squid, fried or pan-fried, with fat",fish,ciqual_2025,10084,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171982); portions from USDA fdc 171982
+octopus,Χταπόδι,"Octopus, common, cooked",fish,ciqual_2025,10079,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174249); portions from USDA fdc 174249
+fish_fingers,Ψαροκροκέτες,"Fish, breaded, fried, prepacked",fish,ciqual_2025,26030,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174195); portions from USDA fdc 174195
+almonds,Αμύγδαλα,"Almond, with peel, no added salt",nuts,ciqual_2025,15000,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170567); portions from USDA fdc 170567
+walnuts,Καρύδια,"Walnut, kernel, dried",nuts,ciqual_2025,15005,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170187); portions from USDA fdc 170187
+pistachios,Φιστίκια Αιγίνης,"Pistachio nut, grilled, no added salt",nuts,ciqual_2025,15044,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170185); portions from USDA fdc 170185
+peanuts,Φιστίκια αράπικα,"Peanut, grilled, no added salt",nuts,ciqual_2025,15053,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173806); portions from USDA fdc 173806
+cashews,Κάσιους,"Cashew nut, dry-grilled, no added salt",nuts,ciqual_2025,15055,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170571); portions from USDA fdc 170571
+hazelnuts,Φουντούκια,"Hazelnut, no added salt",nuts,ciqual_2025,15004,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170581); portions from USDA fdc 170581
+sunflower_seeds,Ηλιόσποροι,"Sunflower, seed",nuts,ciqual_2025,15011,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170563); portions from USDA fdc 170563
+tahini,Ταχίνι,Tahini (sesame paste),nuts,ciqual_2025,15203,false,Ciqual 2025 (was usda_sr_legacy_2018_04 170189); portions from USDA fdc 170189
+peanut_butter,Φυστικοβούτυρο,Peanut butter or peanut paste,nuts,ciqual_2025,15202,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172470); portions from USDA fdc 172470
+chicken_breast,Κοτόπουλο στήθος ψητό,"Chicken, breast, without skin, grilled/pan-fried",meat,ciqual_2025,36018,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171477); portions from USDA fdc 171477
+chicken_thigh,Κοτόπουλο μπούτι ψητό,"Chicken leg, meat, roasted/baked",meat,ciqual_2025,36006,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172388); portions from USDA fdc 172388
+chicken_drumstick,Κοτόπουλο μπουτάκι με πέτσα,"Chicken, leg, meat and skin, roasted/baked",meat,ciqual_2025,36004,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173612); portions from USDA fdc 173612
+turkey,Γαλοπούλα ψητή,"Turkey, meat, roasted/baked",meat,ciqual_2025,36302,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171481); portions from USDA fdc 171481
+beef_patty,Μπιφτέκι μοσχαρίσιο,"Beef, minced steak, 15% fat, cooked",meat,ciqual_2025,6255,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174032); portions from USDA fdc 174032. no onion or bread (Greek biftekia recipe not covered)
+beef_steak,Μοσχάρι μπριζόλα ψητή,"Beef, steak or beef steak, grilled/pan-fried",meat,ciqual_2025,6200,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168649); portions from USDA fdc 168649
+veal_roast,Μοσχαράκι ψητό,"Veal, roast, cooked",meat,ciqual_2025,6551,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173822); portions from USDA fdc 173822
+pork_chop,Χοιρινή μπριζόλα ψητή,"Pork, chop, grilled/pan-fried",meat,ciqual_2025,28101,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168253); portions from USDA fdc 168253
+lamb,Αρνί ψητό,"Lamb, chop, grilled/pan-fried (average)",meat,ciqual_2025,21524,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172492); portions from USDA fdc 172492
+beef_liver,Συκώτι μοσχαρίσιο,"Liver, heifer, cooked",meat,ciqual_2025,40105,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168627); portions from USDA fdc 168627
+pork_skewer,Καλαμάκι χοιρινό,"Pork, loin, roasted/baked",meat,ciqual_2025,28451,false,Ciqual 2025 (was cofid_2021 18-540). «σουβλάκι» alone is ambiguous and is listed in the report
+gyros_meat,Γύρος κρέας,"Doner kebabs, meat only",meat,cofid_2021,19-539,false,"CoFID (exception, not a composite dish): neither Ciqual nor USDA has doner/gyros meat; CoFID «Doner kebabs, meat only» is the closest item (Greek pork gyros recipe differs)"
+hamburger,Χάμπουργκερ,"Hamburger, from fast food",meat,ciqual_2025,25413,true,Ciqual 2025 (was usda_sr_legacy_2018_04 170693); portions from USDA fdc 170693
+pita_souvlaki,Πίτα με καλαμάκι,Shish kebab in pitta bread with salad,meat,cofid_2021,19-525,true,CoFID composite dish: Ciqual has only the kebab (gyros) pitta. CoFID «Shish kebab in pitta bread with salad»: closest dish (UK recipe)
+pita_gyros,Πίτα γύρος,"Sandwich, pita bread, kebab and raw vegetables",meat,ciqual_2025,25428,true,Ciqual 2025 (was cofid_2021 19-526). CoFID «Doner kebab in pitta bread with salad»: closest dish (UK recipe)
+moussaka,Μουσακάς,"Moussaka, prepacked",meat,ciqual_2025,25123,true,Ciqual 2025 (was cofid_2021 19-609)
+pastitsio,Παστίτσιο,Pastichio,meat,cofid_2021,15-835,true,CoFID composite dish: not in Ciqual
+spaghetti_bolognese,Μακαρόνια με κιμά,"Bolognese-style pasta (spaghetti, tagliatelle…), prepacked",meat,ciqual_2025,25085,true,Ciqual 2025 (was cofid_2021 19-628). Group meat for now: dietitian question (mostly pasta)
+lasagne,Λαζάνια,"Lasagna or cannelloni with meat (bolognese sauce), prepacked",meat,ciqual_2025,25081,true,Ciqual 2025 (was cofid_2021 19-481)
+soutzoukakia,Σουτζουκάκια,"Meat balls, beef, with tomato sauce, prepacked",meat,ciqual_2025,25211,true,Ciqual 2025 (was cofid_2021 19-613). in tomato sauce»: closest dish
+cabbage_rolls,Λαχανοντολμάδες,"Stuffed cabbage, prepacked",meat,ciqual_2025,25106,true,Ciqual 2025 (was cofid_2021 19-631)
+dolmades,Ντολμαδάκια γιαλαντζί,"Vine leaf stuffed wih rice or dolmas, drained, prepacked",refined_grains,ciqual_2025,25217,true,Ciqual 2025 (was cofid_2021 15-823). Group refined_grains (rice): dietitian question
+egg_boiled,Αυγό βραστό,"Egg, hard-boiled",eggs,ciqual_2025,22010,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173424); portions from USDA fdc 173424
+egg_fried,Αυγό τηγανητό,"Egg, fried, without added fat",eggs,ciqual_2025,22505,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173423); portions from USDA fdc 173423
+egg_scrambled,Αυγά χτυπητά,"Egg, scrambled, with added fat",eggs,ciqual_2025,22502,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172187); portions from USDA fdc 172187
+omelette,Ομελέτα,"Omelette, plain, homemade",eggs,ciqual_2025,22500,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172185); portions from USDA fdc 172185
+ham,Ζαμπόν,"Cooked ham, superior quality",processed_meat,ciqual_2025,28900,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173864); portions from USDA fdc 173864
+turkey_deli,Γαλοπούλα αλλαντικό,"Cooked ham, from turkey, in slices",processed_meat,ciqual_2025,28964,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174613); portions from USDA fdc 174613
+salami,Σαλάμι,Salami,processed_meat,ciqual_2025,30350,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172936); portions from USDA fdc 172936
+frankfurter,Λουκάνικο,Frankfurter sausage,processed_meat,ciqual_2025,30134,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172968); portions from USDA fdc 172968. Spetsofai (sausage and peppers) is in missing_dishes.csv
+bacon,Μπέικον,"Lardoons, smoked, cooked",processed_meat,ciqual_2025,28725,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168321); portions from USDA fdc 168321
+mortadella,Μορταδέλα,Mortadella,processed_meat,ciqual_2025,30789,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173856); portions from USDA fdc 173856
+crisps,Πατατάκια,"Potato, crisps, plain or flavoured, standard",salty_snacks,ciqual_2025,4004,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169677); portions from USDA fdc 169677
+corn_puffs,Γαριδάκια,"Puffed salty snacks, cheese flavour",salty_snacks,ciqual_2025,38421,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167949); portions from USDA fdc 167949
+pretzels,Πρέτσελ,"Bretzel, fresh bread",salty_snacks,ciqual_2025,7263,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167555); portions from USDA fdc 167555
+popcorn,Ποπ κορν,"Pop-corn or popped maize, with oil, salted",salty_snacks,ciqual_2025,9230,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167549); portions from USDA fdc 167549
+milk_chocolate,Σοκολάτα γάλακτος,"Milk chocolate, bar",sweets_snacks,ciqual_2025,31004,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167587); portions from USDA fdc 167587
+choc_chip_cookies,Μπισκότα με σοκολάτα,"Biscuit (cookie), with chocolate, prepacked",sweets_snacks,ciqual_2025,24684,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172820); portions from USDA fdc 172820
+butter_cookies,Μπισκότα βουτύρου,Butter biscuit (cookie),sweets_snacks,ciqual_2025,24015,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172819); portions from USDA fdc 172819
+pound_cake,Κέικ,"Butter pound cake, prepacked",sweets_snacks,ciqual_2025,23081,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172704); portions from USDA fdc 172704
+chocolate_cake,Κέικ σοκολάτας με γλάσο,"Chocolate cake, prepacked",sweets_snacks,ciqual_2025,23585,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174934); portions from USDA fdc 174934
+croissant,Κρουασάν,Croissant (average),sweets_snacks,ciqual_2025,7603,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174987); portions from USDA fdc 174987
+doughnut,Ντόνατ,"Doughnut, plain, sprinkled with sugar",sweets_snacks,ciqual_2025,23880,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174992); portions from USDA fdc 174992
+ice_cream,Παγωτό,"Ice cream, in box",sweets_snacks,ciqual_2025,39515,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167575); portions from USDA fdc 167575
+rice_pudding,Ρυζόγαλο,"Rice pudding, vanilla, cinnamon or plain, refrigerated",sweets_snacks,ciqual_2025,39212,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168782); portions from USDA fdc 168782. Greek homemade rizogalo not covered
+honey,Μέλι,Honey,sweets_snacks,ciqual_2025,31008,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169640); portions from USDA fdc 169640
+jam,Μαρμελάδα,"Jam or marmalade, miscellaneaous fruits (not reduced sugar) (average)",sweets_snacks,ciqual_2025,31006,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169641); portions from USDA fdc 169641
+sugar,Ζάχαρη,"Sugar, white",sweets_snacks,ciqual_2025,31016,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169655); portions from USDA fdc 169655
+gummies,Ζελεδάκια,Jelly candy,sweets_snacks,ciqual_2025,31060,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167989); portions from USDA fdc 167989
+hazelnut_spread,Πραλίνα φουντουκιού,Chocolate spread with hazelnuts,sweets_snacks,ciqual_2025,31032,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168000); portions from USDA fdc 168000
+baklava,Μπακλαβάς,Baklava (oriental pastry with almonds and syrup),sweets_snacks,ciqual_2025,23300,true,Ciqual 2025 (was cofid_2021 11-842)
+cola,Αναψυκτικό κόλα,"Cola, with sugar(s)",sugary_drinks,ciqual_2025,18018,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174852); portions from USDA fdc 174852
+orange_soda,Πορτοκαλάδα αναψυκτικό,"Carbonated beverage or fruit soft drink , fruit content >= 10% and < 50%, with sugar(s)",sugary_drinks,ciqual_2025,18019,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174854); portions from USDA fdc 174854
+lemon_soda,Λεμονάδα αναψυκτικό,"Lemonade, with sugar(s)",sugary_drinks,ciqual_2025,18010,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173205); portions from USDA fdc 173205
+orange_drink,Φρουτοποτό πορτοκάλι,"Still soft drink, fruit content >= 10% and < 50%, with sugar(s)",sugary_drinks,ciqual_2025,18339,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169044); portions from USDA fdc 169044
+fruit_punch,Φρουτοποτό πολυβιταμίνη,"Still soft drink, fruit content unknown, with sugar(s)",sugary_drinks,ciqual_2025,18309,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171914); portions from USDA fdc 171914
+olive_oil,Ελαιόλαδο,"Olive oil, extra virgin",fats_oils,ciqual_2025,17270,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171413); portions from USDA fdc 171413. Group fats_oils for now: dietitian question (KIDMED 2.0 scores olive oil as positive)
+butter,Βούτυρο,"Butter, 80% fat minimum, unsalted",fats_oils,ciqual_2025,16400,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173410); portions from USDA fdc 173410
+margarine,Μαργαρίνη,"Margarine, regular, 80% fat, composite, stick, with salt",fats_oils,usda_sr_legacy_2018_04,172346,false,"USDA: no table margarine in Ciqual; US margarine is fortified with vitamin A by its standard of identity (21 CFR 166.110), so vitamin A and D rows are dropped"
+sunflower_oil,Ηλιέλαιο,Sunflower oil,fats_oils,ciqual_2025,17440,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171025); portions from USDA fdc 171025
+mayonnaise,Μαγιονέζα,"Mayonnaise (70% fat min.), prepacked",fats_oils,ciqual_2025,11054,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171009); portions from USDA fdc 171009
+olives,Ελιές,"Olive, black, in oil (Greek olive)",fats_oils,ciqual_2025,13131,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169096); portions from USDA fdc 169096. Kalamata (black Greek) olives are not covered
+taramasalata,Ταραμοσαλάτα,"Taramasalata, with cod eggs, prepacked",fats_oils,ciqual_2025,8293,true,Ciqual 2025 (was cofid_2021 16-449). Group fats_oils (mostly oil and bread; not counted as fish): dietitian question
+lentil_soup,Φακές σούπα,"Soup, lentil, prepacked, to be reheated",legumes,ciqual_2025,25900,true,"Closest Ciqual dish «Soup, lentil, prepacked» (French recipe; Greek φακές differ). Portion class casserole (195 g): dietitian check"
+stuffed_tomatoes,Ντομάτες γεμιστές με κιμά,"Stuffed tomatoes, prepacked",vegetables,ciqual_2025,25103,true,"Closest Ciqual dish «Stuffed tomatoes, prepacked» (French recipe with meat). «γεμιστά» alone stays ambiguous (rice or rice and mince; peppers)"
+keftedes,Κεφτεδάκια,"Meat balls, beef and lamb (kefta type), prepacked cooked",meat,ciqual_2025,25221,true,"Closest Ciqual dish «Meat balls, beef and lamb (kefta type), cooked» (not fried in oil as Greek κεφτέδες)"
+toast_ham_cheese,Τοστ ζαμπόν τυρί,"Toasted ham and cheese sandwich, prepacked",refined_grains,ciqual_2025,25547,true,"Closest Ciqual dish «Toasted ham and cheese sandwich (croque-monsieur), prepacked» (the homemade item has no energy value). No portion source. «τοστ» alone stays ambiguous"
+tiropita,Τυρόπιτα,"Cheese puff pastry, prepacked, cooked",dairy,ciqual_2025,25401,true,"Closest Ciqual dish «Cheese puff pastry, prepacked, cooked» (puff pastry, not filo). Group dairy: dietitian question. No portion source"
+briam,Μπριάμ,"Ratatouille, seasoneded, prepacked",vegetables,ciqual_2025,25018,true,"Closest Ciqual dish «Ratatouille, seasoned, prepacked» (stewed, not oven-baked)"

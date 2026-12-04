@@ -1,0 +1,35 @@
+DECISION: CLASSIFICATION-ONLY FOOD GROUPS
+Date: 04/12/2026
+Status: ΠΡΟΣΧΕΔΙΟ (R7), for dietitian approval
+Context: docs/cleanup_2026-12.md, Phase 2 (real food tables). Decided by the researcher on 2026-12-04.
+
+Why
+- The 11 display groups have no slot for refined grains (white bread, white rice, plain pasta, rusks), potatoes,
+  sweets, sugary drinks or fats and oils, yet these are common foods that children must be able to log.
+- Putting refined grains into `whole_grains` is wrong: `whole_grains` is in ENCOURAGED_GROUPS (variety card) and in
+  the fibre hints, so refined grains would be rewarded as whole grains.
+
+Decision 1: Five new groups in data/food_groups.csv and data/display_food_groups.csv:
+  refined_grains (white bread, white rice, plain pasta, rusks), potatoes, sweets_snacks, sugary_drinks,
+  fats_oils (olive oil, butter, other fats). shown=false, sort 12-16, status ΠΡΟΣΧΕΔΙΟ.
+Decision 2: They are NOT in ENCOURAGED_GROUPS and have NO keywords in food_groups.csv. The presentation lexicon skips
+  groups without keywords, so: the validator's word lists are exactly as before, and no template or prompt can
+  name them (a template asked for such a group raises TemplateError instead of producing text). No rule's
+  food_group_hint uses them. No "eat less sweets" message exists or can exist through these groups.
+Decision 3: No behaviour change for the existing 11 groups. Cards, variety, fibre hints and every feedback message
+  give exactly the same result as before for the same meals. Proved by
+  backend/tests/api/test_extra_food_groups.py::test_same_meals_same_output_with_and_without_the_new_groups
+  (same meals with the group files before and after the change: same messages, food_groups_today, rule decisions
+  and cards).
+Decision 4: Nutrients of foods in these groups count normally (sodium, iron, calcium, …); the group itself never shows
+  up for the child (/food-groups lists it with shown=false; food_groups_today and the confirm response show only
+  shown=true groups). Tested in the same file.
+Decision 5: Olive oil goes to fats_oils for now. OPEN QUESTION for the dietitian: KIDMED 2.0 scores olive oil use as
+  positive, so it may deserve its own encouraged group.
+Open question (not a new group): chocolate milk is classified as dairy, an encouraged group, although it has added
+  sugar; it therefore counts towards the variety card.
+
+Changed files: data/food_groups.csv, data/display_food_groups.csv, backend/ai_pipeline/presentation/lexicon.py
+(keywords may be empty in food_groups.csv; such groups are not loaded into the lexicon), tests.
+The sha256 of the two CSV files changes, so data_versions change and earlier feedback records / Krikri texts are not
+reused once (expected; the texts themselves are the same).
