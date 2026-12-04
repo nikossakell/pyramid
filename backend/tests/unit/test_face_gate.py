@@ -85,6 +85,10 @@ def test_wrong_sha_at_startup_gives_503(face_dir, monkeypatch, caplog):
         assert s.query(AuditLog).filter_by(event="photo_rejected").count() == 0
 
 
+def test_default_threshold_is_the_stage_d_value():
+    assert make_settings().FACE_THRESHOLD == 0.75              # Απόφαση 19 του 2026-12-01_face_gate
+
+
 def test_matching_pins_load_through_the_loader(face_dir):
     seen = []
     gate = face_gate.YuNetFaceGate(face_dir, revision=FACE_REV, sha256=hashlib.sha256(FACE_MODEL_BYTES).hexdigest(),

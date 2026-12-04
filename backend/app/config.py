@@ -132,8 +132,9 @@ class Settings(BaseSettings):
 
     # --- Face gate: YuNet 2026may (ai_pipeline/vision/face_gate.py, docs/decisions/2026-12-01_face_gate.txt) ---
     FACE_GATE_DIR: Path = ROOT / "models" / "face_gate"
-    # ΠΡΟΣΧΕΔΙΟ (R7), ΠΡΟΣΩΡΙΝΟ: θα οριστεί από τη μέτρηση του Σταδίου Δ. Μέγιστο score προσώπου >= -> απόρριψη.
-    FACE_THRESHOLD: float = Field(0.7, gt=0, le=1)
+    # ΠΡΟΣΧΕΔΙΟ (R7): από τον προκαθορισμένο κανόνα του Σταδίου Δ (Αποφάσεις 17-19 του 2026-12-01_face_gate), μόνο
+    # με κριτήριο ψευδώς θετικών στα food του v1· recall σε πρόσωπα άγνωστο. Μέγιστο score προσώπου >= -> απόρριψη.
+    FACE_THRESHOLD: float = Field(0.75, gt=0, le=1)
     # Pins όπως η Απόφαση 8 του 2026-11-28: GitHub opencv/opencv_zoo commit και sha256 του .onnx.
     FACE_REVISION: str = Field("26cc381e4d2594bb9f47a26eb8fd96c94a13660d", pattern=r"^[0-9a-f]{40}$")
     FACE_MODEL_SHA256: str = Field("ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",

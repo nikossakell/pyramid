@@ -67,8 +67,9 @@ def yunet_outputs(x, score: float) -> dict:
     return out
 
 
-def fake_face_gate(path, score=0.0, *, threshold=0.7, seen=None, **kw):
-    """YuNetFaceGate με ψεύτικο loader. score: αριθμός ή συνάρτηση της εισόδου x. seen: λίστα με τα σχήματα εισόδου."""
+def fake_face_gate(path, score=0.0, *, threshold=0.75, seen=None, **kw):
+    """YuNetFaceGate με ψεύτικο loader. score: αριθμός ή συνάρτηση της εισόδου x. seen: λίστα με τα σχήματα εισόδου.
+    Προεπιλογή threshold = FACE_THRESHOLD (0,75, Στάδιο Δ, Αποφάσεις 17–19)."""
     from ai_pipeline.vision.face_gate import YuNetFaceGate
     import hashlib
 

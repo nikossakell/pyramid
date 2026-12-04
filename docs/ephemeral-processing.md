@@ -16,7 +16,7 @@ condition is checked.
 | 4 | Containers' `/tmp` is tmpfs | `docker-compose.prod.yml` |
 | 5 | Swap is disabled on the host and in the containers | host `swapoff -a`; `memswap_limit: 0`, `mem_swappiness: 0` |
 | 6 | No logger ever records a request body | `app/core/logging.py` (method, path without query, status, duration, pseudonym); uvicorn runs with `--no-access-log`; the Nginx log format uses `$uri` (no body, no query string) |
-| 7 | No model client caches the image | `app/services/photo_pipeline.py`: the `ContentFilter` / `FoodRecognizer` protocols take `bytes` and write nothing; the image is re-encoded in RAM (no EXIF). Real models (future `ai_pipeline/vision/*`) must keep the same contract |
+| 7 | No model client caches the image | `app/services/photo_pipeline.py`: the `ContentFilter` / `FoodRecognizer` protocols take `bytes` and write nothing; the image is re-encoded in RAM (no EXIF). The real models (`ai_pipeline/vision/`: NSFW, face gate, food gate #2, OliveGemma) keep the same contract; `tests/unit/test_content_filter.py::test_no_file_is_opened_for_writing` runs the filter classes (with stand-in model loaders) with every file-write path blocked |
 | 8 | Nothing in the schema can hold an image | migration `001` has no image table or column |
 | 9 | Audit entries record the event, not the image | `photo_processed` / `photo_rejected` (reason only), always `stored_bytes: 0`; `app/core/audit.py` refuses any `bytes` value or image/key/token field |
 | 10 | No core dumps | `ulimit -c 0` / container setting |
@@ -35,6 +35,13 @@ condition is checked.
 - `scripts/check_ephemeral.sh` -- inspects Nginx temp directories, container
   `/tmp` mounts, swap status and log contents. Run by `make check-ephemeral`
   and as the last step of `make deploy`.
+
+## Known deviation
+
+In the end-to-end run with the real filters (29/11/2026) the empty-`TMPDIR`
+check failed: PyTorch creates an empty `torchinductor_*` directory at start-up.
+No image file was found. Proposal for the VM: `TMPDIR` on tmpfs
+(`docs/decisions/2026-11-28_food_gate_integration.txt`).
 
 ## If a precondition is broken
 

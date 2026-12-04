@@ -21,7 +21,10 @@ from tests.api.conftest import make_settings
 cv2 = pytest.importorskip("cv2", reason="opencv-python (dev) is not installed")
 
 GOLDEN = Path.home() / "datasets" / "food_gate_golden"
-THRESHOLDS = (0.1, 0.3, 0.7)                      # 0,7: ΠΡΟΣΧΕΔΙΟ FACE_THRESHOLD· τα χαμηλά δίνουν ανιχνεύσεις
+# Κατώφλια ελέγχου της ισοδυναμίας (όχι το κατώφλι της εφαρμογής). Τα χαμηλά δίνουν ανιχνεύσεις. Το 0,7 ήταν το παλιό
+# προσωρινό κατώφλι· το ισχύον FACE_THRESHOLD είναι 0,75 (Στάδιο Δ, Αποφάσεις 17–19). Καμία ανίχνευση στο 0,7 ⇒ καμία
+# και στο 0,75.
+THRESHOLDS = (0.1, 0.3, 0.7)
 SCORE_TOL = 1e-3
 BOX_TOL = 1e-2                                    # pixels
 
