@@ -8,7 +8,8 @@ import pytest
 
 from app.core.clock import utcnow
 from app.db.models import AuditLog, Meal, MealItem, Participant
-from app.services.photo_pipeline import (DemoBrightnessFilter, DemoNsfwFilter, DemoRecognizer, PhotoPipeline)
+from app.services.photo_pipeline import (DemoBrightnessFilter, DemoFaceGate, DemoNsfwFilter, DemoRecognizer,
+                                         PhotoPipeline)
 
 from .conftest import add_participant, assert_no_numbers, login
 from .photos import bomb_jpeg, dark_jpeg, jpeg, png
@@ -160,14 +161,16 @@ class Deny:
         return False
 
 
-@pytest.mark.parametrize("pipeline_args, reason", [
-    ((Boom(), DemoBrightnessFilter(), DemoRecognizer()), "nsfw_error"),
-    ((DemoNsfwFilter(), Boom(), DemoRecognizer()), "food_gate_error"),
-    ((Deny(), DemoBrightnessFilter(), DemoRecognizer()), "nsfw"),
+@pytest.mark.parametrize("pipeline_args, face, reason", [
+    ((Boom(), DemoBrightnessFilter(), DemoRecognizer()), DemoFaceGate(), "nsfw_error"),
+    ((DemoNsfwFilter(), DemoBrightnessFilter(), DemoRecognizer()), Boom(), "face_error"),
+    ((DemoNsfwFilter(), Boom(), DemoRecognizer()), DemoFaceGate(), "food_gate_error"),
+    ((Deny(), DemoBrightnessFilter(), DemoRecognizer()), DemoFaceGate(), "nsfw"),
+    ((DemoNsfwFilter(), DemoBrightnessFilter(), DemoRecognizer()), Deny(), "face"),
 ])
-def test_filter_exception_or_denial_rejects(app, client, child, pipeline_args, reason):
+def test_filter_exception_or_denial_rejects(app, client, child, pipeline_args, face, reason):
     _, _, headers = child
-    app.state.photo_pipeline = PhotoPipeline(*pipeline_args, max_bytes=1_048_576, max_edge_px=448)
+    app.state.photo_pipeline = PhotoPipeline(*pipeline_args, max_bytes=1_048_576, max_edge_px=448, face_gate=face)
     r = post_photo(client, headers, jpeg())
     assert r.status_code == 422 and r.json() == {"rejected": True}
     with app.state.sessionmaker() as s:
@@ -308,7 +311,8 @@ def test_recognizer_alternatives_are_resolved_deduplicated_and_capped(app, clien
                                                        "μήλο", "μπανάνα"))]
 
     _, _, headers = child
-    app.state.photo_pipeline = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), Rec(), 1_048_576, 448)
+    app.state.photo_pipeline = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), Rec(), 1_048_576, 448,
+                                             face_gate=DemoFaceGate())
     s = post_photo(client, headers, jpeg()).json()["suggestions"][0]
     assert s["food_id"] == "lentils"
     assert [a["food_id"] for a in s["alternatives"]] == ["chickpeas", "bean_soup", "apple"]   # όχι το ίδιο, όχι άγνωστα, έως 3
@@ -324,7 +328,8 @@ def test_recognizer_with_malformed_alternatives_is_rejected(app, client, child):
             return [RecognizedFood("x", "φακές", 0.9, [("lentils", 0.9)])]       # σκορ μέσα στα alternatives: όχι
 
     _, _, headers = child
-    app.state.photo_pipeline = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), Rec(), 1_048_576, 448)
+    app.state.photo_pipeline = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), Rec(), 1_048_576, 448,
+                                             face_gate=DemoFaceGate())
     r = post_photo(client, headers, jpeg())
     assert r.status_code == 422 and r.json() == {"rejected": True}              # fail-closed (R4)
 

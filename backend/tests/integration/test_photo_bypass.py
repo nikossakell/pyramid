@@ -1,7 +1,7 @@
 """
 Κανόνας 8 (docs/content-safety.md): ό,τι στέλνεται απευθείας στο API, παρακάμπτοντας το food gate του browser, περνά
-ξανά από NSFW και food gate #2 στον server. Η σειρά είναι NSFW -> food gate -> αναγνώριση, και μια απόρριψη σταματά
-την επεξεργασία (το επόμενο βήμα δεν καλείται).
+ξανά από NSFW, face gate και food gate #2 στον server. Η σειρά είναι NSFW -> face -> food gate -> αναγνώριση, και μια
+απόρριψη σταματά την επεξεργασία (το επόμενο βήμα δεν καλείται).
 """
 import pytest
 from fastapi.testclient import TestClient
@@ -32,19 +32,22 @@ class CountingRecognizer:
         return [RecognizedFood("lentil soup", "φακές", 0.9)]
 
 
-@pytest.mark.parametrize("nsfw_ok, food_ok, reason, calls", [
-    (False, True, "nsfw", (1, 0, 0)),          # NSFW: δεν φτάνει ούτε στο food gate
-    (True, False, "food_gate", (1, 1, 0)),     # μη φαγητό: δεν φτάνει στην αναγνώριση
-    (True, True, None, (1, 1, 1)),
+@pytest.mark.parametrize("nsfw_ok, face_ok, food_ok, reason, calls", [
+    (False, True, True, "nsfw", (1, 0, 0, 0)),        # NSFW: δεν φτάνει ούτε στο face gate
+    (True, False, True, "face", (1, 1, 0, 0)),        # πρόσωπο: δεν φτάνει στο food gate
+    (True, True, False, "food_gate", (1, 1, 1, 0)),   # μη φαγητό: δεν φτάνει στην αναγνώριση
+    (True, True, True, None, (1, 1, 1, 1)),
 ])
-def test_server_side_gates_and_order(nsfw_ok, food_ok, reason, calls):
+def test_server_side_gates_and_order(nsfw_ok, face_ok, food_ok, reason, calls):
     app = build_app(DEMO_MODE=True)
-    nsfw, food, recognizer = Recorder("nsfw", nsfw_ok), Recorder("food", food_ok), CountingRecognizer()
-    app.state.photo_pipeline = PhotoPipeline(nsfw, food, recognizer, max_bytes=1_048_576, max_edge_px=448)
+    nsfw, face, food = Recorder("nsfw", nsfw_ok), Recorder("face", face_ok), Recorder("food", food_ok)
+    recognizer = CountingRecognizer()
+    app.state.photo_pipeline = PhotoPipeline(nsfw, food, recognizer, max_bytes=1_048_576, max_edge_px=448,
+                                             face_gate=face)
     with TestClient(app) as client:
         headers = {**login(client, add_participant(app)[1]), "Content-Type": "image/jpeg"}
         r = client.post("/api/v1/meals/photo", content=jpeg(), headers=headers)
-    assert (nsfw.calls, food.calls, recognizer.calls) == calls
+    assert (nsfw.calls, face.calls, food.calls, recognizer.calls) == calls
     if reason is None:
         assert r.status_code == 200
     else:

@@ -425,7 +425,8 @@ def test_system_status_without_models(app, client, child, db):
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"demo_mode", "photo_components", "versions", "services"} and body["demo_mode"] is False
-    assert body["photo_components"] == {"nsfw": "missing", "food_gate": "missing", "recognizer": "missing"}
+    assert body["photo_components"] == {"nsfw": "missing", "face": "missing", "food_gate": "missing",
+                                      "recognizer": "missing"}
     v = body["versions"]
     assert set(v) == {"app", "data_versions", "rag_sources_sha256", "prompt_version", "presenter_version",
                       "foods_is_demo", "models"}
@@ -433,7 +434,7 @@ def test_system_status_without_models(app, client, child, db):
     assert v["rag_sources_sha256"] == sha256_file(ROOT / "data" / "rag_sources.csv")
     from ai_pipeline.presentation.prompts import PROMPT_VERSION
     assert v["prompt_version"] == PROMPT_VERSION and v["foods_is_demo"] is True and v["app"] == app.version
-    assert v["models"] == {"llm": None, "nsfw": None, "food_gate": None, "recognizer": None}
+    assert v["models"] == {"llm": None, "nsfw": None, "face": None, "food_gate": None, "recognizer": None}
     assert body["services"] == {"db": "ok", "llm": "not_configured", "photo_pipeline": "unavailable",
                                 "last_card_job": None}
     text = r.text                                                                 # κανένα δεδομένο συμμετέχοντα ή μυστικό
@@ -455,8 +456,8 @@ def test_system_status_services(app, client, db):
     assert calls == [("http://llm.internal:8080/v1", "krikri-test", 2.0)]         # GET /models με timeout 2 s
     assert body["services"]["llm"] == "ok" and body["services"]["photo_pipeline"] == "demo"
     assert body["demo_mode"] is True                                              # ορατό στην κονσόλα (A03)
-    assert body["photo_components"] == {"nsfw": "demo", "food_gate": "demo", "recognizer": "demo"}
-    assert body["versions"]["models"] == {"llm": "krikri-test", "nsfw": "demo-0", "food_gate": "demo-0",
+    assert body["photo_components"] == {"nsfw": "demo", "face": "demo", "food_gate": "demo", "recognizer": "demo"}
+    assert body["versions"]["models"] == {"llm": "krikri-test", "nsfw": "demo-0", "face": "demo-0", "food_gate": "demo-0",
                                           "recognizer": "demo-1"}
     assert "llm.internal" not in json.dumps(body)                                 # το URL δεν βγαίνει
 

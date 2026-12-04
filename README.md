@@ -8,12 +8,22 @@ An AI-assisted, gamified dietary logging web application for children and adoles
 
 ## What it does
 
-- **Meal logging** by photo, manual entry or free Greek text.
-- **On-device food recognition and portion estimation.** Photos never leave the device and are deleted immediately; the child confirms or corrects the result.
-- **Nutrition engine.** Deterministic matching against a food-composition database and nutrient arithmetic, with no AI involved.
-- **Educational AI chat.** A Greek-capable language model answers only from expert-approved sources (Greek national dietary guidelines, EFSA, WHO), and its output is validated before display.
-- **Card game against the computer** that rewards regular logging, with no leaderboards.
-- **Safety layer.** Risk detection on input and output, pre-approved crisis messages and alerts to an on-call researcher.
+- **Meal logging** by photo, search or free Greek text. The child always confirms or corrects the suggestions; only
+  confirmed meals are stored.
+- **Photo screening and dish recognition.** The browser rejects photos with a face or without food before anything
+  is sent. Photos that pass are sent to the university server, screened again (NSFW, faces, food/non-food), recognised by
+  OliveGemma-3B **in memory only**, and discarded. No photo is ever written to disk. There is no portion estimation:
+  the child picks the portion.
+- **Nutrition engine.** Deterministic matching against a food-composition table and EFSA reference values, with no AI
+  involved.
+- **Friendly feedback.** Fixed, pre-approved messages; optionally reworded by Llama-Krikri-8B in the background and
+  checked by a safety validator before display.
+- **Educational AI chat** (planned). Retrieval over expert-approved sources exists; answering (`POST /ask`) does not
+  yet.
+- **Cards** that reward regular logging (granted nightly by the backend); the card game against the computer is
+  planned. No leaderboards.
+- **Safety layer.** Validated output, no calories/BMI/weight talk, an open safety alert silences all intake feedback,
+  alerts handled by an on-call researcher.
 
 ## Design principles
 
@@ -24,11 +34,24 @@ An AI-assisted, gamified dietary logging web application for children and adoles
 
 ## Stack (subject to change)
 
-PWA + ONNX Runtime Web · FastAPI · PostgreSQL + pgvector · Llama-Krikri-8B-Instruct · Nginx
+Vue 3 PWA + ONNX Runtime Web · FastAPI · PostgreSQL · ONNX Runtime / PyTorch (vision models) ·
+Llama-Krikri-8B-Instruct via an OpenAI-compatible local server (Ollama / llama.cpp) · ChromaDB (RAG) · Nginx
 
 ## Status
 
-🚧 Pre-alpha. Architecture v0.4.
+🚧 Pre-alpha, not yet piloted. Detailed, file-level status (what is complete, demo, or still a stub) lives in
+[`docs/project_structure_ai.md`](docs/project_structure_ai.md) (Greek). In short, as of 4 December 2026:
+
+| Area | State |
+|---|---|
+| Backend API, audit, rule engine, text → food matching, frontend logging flows | Working; tested |
+| Photo filters (browser food gate; server NSFW, face gate, food gate) and OliveGemma | Working; open measurements and expert decisions |
+| Food-composition table | **Demo only (24 foods)** — the app refuses to start in production with it |
+| Krikri rewording | Implemented (background, validated); not yet evaluated with the real model |
+| Educational chat / RAG answers, card game (Unity), automatic risk detection | Not implemented |
+| Deployment on university infrastructure, DPIA / GDPR documents | Outline; open items listed in `docs/dpia.md` |
+
+Decisions and their rationale: `docs/decisions/`.
 
 ## Repository layout
 
@@ -36,20 +59,23 @@ PWA + ONNX Runtime Web · FastAPI · PostgreSQL + pgvector · Llama-Krikri-8B-In
 ├── docs/            Architecture, API, deployment, GDPR/DPIA, ephemeral processing, content safety
 ├── data/            Reference data, version-controlled (EFSA, IOM, CDC, food composition)
 ├── backend/         FastAPI app, deterministic rule_engine, ai_pipeline, tests
-├── frontend/        Vue 3 PWA, incl. the in-browser food gate (src/ml/)
-├── game/            Unity card game (project + WebGL build)
+├── frontend/        Vue 3 PWA, incl. the in-browser filters (src/ml/)
+├── game/            Unity card game (planned; empty folders only)
 ├── nginx/           Reverse proxy; enforces the 1 MB photo limit
 ├── scripts/         Data loading, model download, RAG ingestion, Rule 7 verification
+├── models/          Model weights (gitignored; see docs/project_structure_ai.md §8)
 ├── ml_data/         Training datasets (gitignored, non-personal only)
-├── notebooks/       Research notebooks
+├── notebooks/       Research notebooks (Krikri on Kaggle; others are placeholders)
 ├── pilot_study/     Protocol, ethics, consent, questionnaires, results
 ├── thesis/          LaTeX thesis
 └── paper/           Journal manuscript
 ```
 
-Three directories are deliberately absent from version control and are produced
-on the machine that runs the system: `backend/models/` (weights, `make models`),
-`backend/rag_db/` (vector store, `make rag`) and `ml_data/`.
+Several directories are deliberately absent from version control and are produced
+on the machine that runs the system: `models/` (weights), `backend/rag_db/`
+(vector store, `scripts/ingest_rag_sources.py`) and `ml_data/`. Note that
+`make models`, `make rag` and `make seed` still call stub scripts; the manual
+steps are in `docs/project_structure_ai.md` §8.4.
 
 ## Setup
 
@@ -59,13 +85,14 @@ precondition for the ephemeral-photo guarantee.
 
 ```bash
 cp .env.example .env          # fill in every secret
-make models                   # download model weights (see THIRD_PARTY_LICENSES.md)
-make up && make migrate && make seed
-make rag                      # after placing the EFSA PDFs in data/efsa_pdfs/
+# model weights: manual for now (make models is a stub) — docs/project_structure_ai.md §8.4
+scripts/sync_models.sh        # copies the in-browser models into frontend/public/
+make up && make migrate
 make dev
 ```
 
-Frontend dev server: `make frontend` (proxies `/api` to the backend).
+Frontend dev server: `make frontend` (proxies `/api` to the backend). Local demo
+with Swagger UI and demo data, no Docker: `make demo` (see `backend/README.md`).
 
 ```bash
 make test                     # backend suite

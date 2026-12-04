@@ -8,15 +8,19 @@
 
 ## 3. Categories of data
 
+> Corrected on 4 December 2026 to match the database schema (`backend/app/db/models/`). Height, weight and activity
+> level are **not** collected; there is no game state yet (cards only).
+
 | Category | Stored? | Retention |
 |---|---|---|
-| Access key (hashed) | yes | duration of the study |
-| Pseudonymised profile (sex, age, height, weight, activity) | yes | duration of the study |
-| Meal entries (confirmed food items and portions) | yes | duration of the study |
-| Recommendations and rule executions | yes | duration of the study |
-| Game state | yes | duration of the study |
-| Audit log | yes | duration of the study |
+| Access key (HMAC, not reversible) | yes | duration of the study |
+| Pseudonymised profile: sex, age in years at enrolment, enrolment date, study arm, chosen avatar | yes | duration of the study |
+| Meal entries (confirmed food items and portions, meal slot, day) | yes | duration of the study |
+| Daily feedback records (rule-engine output, messages shown; Krikri text that passed the validator, even if not shown) | yes | duration of the study |
+| Cards (day, rule, tier, opened) | yes | duration of the study |
+| Audit log (see `docs/api.md` and `docs/dpia.md`) | yes | duration of the study |
 | **Meal photographs** | **no -- never written to disk** | n/a |
+| Free text typed by the child | **no** | n/a |
 
 ## 4. Data minimisation
 

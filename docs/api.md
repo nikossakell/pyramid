@@ -32,7 +32,7 @@ JWT (bearer). Δεν υπάρχει εγγραφή μέσω API: οι συμμε
 | DELETE | `/meals/{meal_id}` | Soft delete, μόνο με `ALLOW_MEAL_DELETE=true`· ξένο γεύμα `404`. |
 | GET | `/days?from=&to=` | `[{day, completed}]` για κάθε ημέρα του εύρους (έως 31, προεπιλογή σήμερα). |
 | POST | `/days/{day}/complete` | Δήλωση «πλήρης ημέρα» (με τουλάχιστον ένα γεύμα). Διαθέσιμη και με `COMPLETE_DAY_MODE=auto`· υπερισχύει. |
-| GET | `/feedback/today` | `{messages:[{id, text}], food_groups_today}`· rule engine 7 ημερών + presenter + ασφάλεια. `food_groups_today`: μόνο ομάδες με `shown=true`, στη σειρά εμφάνισης. |
+| GET | `/feedback/today` | `{messages:[{id, text}], food_groups_today}`· rule engine 7 ημερών + presenter + ασφάλεια. Δεν περιμένει ποτέ το LLM: αν δεν υπάρχει έτοιμο κείμενο Krikri, δίνει το σταθερό κείμενο και η παραγωγή γίνεται στο παρασκήνιο (φαίνεται σε επόμενο GET). Με ανοιχτό safety alert: κανένα μήνυμα. `food_groups_today`: μόνο ομάδες με `shown=true`, στη σειρά εμφάνισης. |
 | GET | `/cards` | `[{id, tier, day, opened}]`. |
 | POST | `/cards/{id}/open` | Ξένη κάρτα `404`. |
 | POST | `/ask` | `501 {"not_implemented": "5.2"}` (RAG Q&A μετά το backend). |
@@ -116,7 +116,7 @@ offline).
 
 | Ρύθμιση | Τιμές | Σημείωση |
 |---|---|---|
-| `PHOTO_CONTENT_FILTER` | `none` (προεπιλογή) \| `demo` \| `real` | NSFW + food gate #2. Το `real` δεν υπάρχει ακόμα (Βήματα 3.1b/3.1c): `WARNING` και 503. |
+| `PHOTO_CONTENT_FILTER` | `none` (προεπιλογή) \| `demo` \| `real` | NSFW → face gate → food gate #2 (σειρά στον server). `real`: φορτώνονται μαζί στην εκκίνηση· αν αποτύχει ένα (λείπει αρχείο, λάθος pin), `WARNING` και 503. Κατώφλια και pins: `docs/content-safety.md`. |
 | `PHOTO_RECOGNIZER` | `none` (προεπιλογή) \| `demo` \| `olivegemma` | `olivegemma`: `backend/ai_pipeline/vision/olivegemma.py`, τοπικά βάρη, εκτός σύνδεσης. |
 | `OLIVEGEMMA_DIR` | `models/olivegemma-3b` | φάκελος με `model.safetensors`, processor/tokenizer, `REVISION.txt` |
 | `OLIVEGEMMA_DTYPE` | `bfloat16` \| `float32` | float32 θέλει ~12 GB μόνο για βάρη |
@@ -139,7 +139,13 @@ offline).
 | `photo_processed` | **όχι** | `analysis_id`, `stored_bytes: 0`, `model_id`, `model_labels` (έως 10 ετικέτες του μοντέλου, χωρίς σκορ), `resolved_food_ids` (στην ίδια σειρά, `null` όπου δεν βρέθηκε τρόφιμο), `pipeline` (`demo` / `mixed` / `real`), `shown` (ό,τι είδε το παιδί: `food_id`, μερίδα, `food_id` των alternatives). |
 | `text_processed` | **όχι** | `analysis_id`, `model_id` (έκδοση extractor), `n_segments`, `resolved_food_ids` (ανά τμήμα, `null` όπου δεν βρέθηκε), `pipeline: "real"`, `shown`. Χωρίς `model_labels` (θα ήταν λέξεις του παιδιού). |
 | `suggestion_outcome` | ναι | Μόνο όταν το `/meals/confirm` έχει `analysis_id` και δημιουργεί νέο γεύμα: `analysis_id`, `meal_id`, `analysis_found`, `items: [{outcome, food_id, instead_of?}]`, `outcome ∈ accepted \| portion_changed \| alternative_chosen \| removed \| added`. |
-| `photo_rejected` | ναι | `reason`, `stored_bytes: 0` (χρειάζεται για την αναστολή φωτογραφίας). |
+| `photo_rejected` | ναι | `reason`, `stored_bytes: 0` (χρειάζεται για την αναστολή φωτογραφίας). Για απόρριψη φίλτρου μόνο `reason: "content"`. |
+| `screening_rejected` | **όχι** | Απόρριψη από NSFW, face gate ή food gate #2: νέο `analysis_id`, `stage` (`nsfw` / `face` / `food_gate`), `reason`, `scores` (3 δεκαδικά: `p_nsfw`, `face_max`, `s_eff`, `s_sig`, `s_ens`, όσα υπολογίστηκαν), εκδόσεις μοντέλων, `stored_bytes: 0`. Μόνο ημερομηνία (00:00 UTC) και τυχαίο αρνητικό `id`. Του face gate μόνο το μέγιστο score· ποτέ συντεταγμένες ή πλήθος προσώπων. |
+
+Ανατροφοδότηση (Krikri, `docs/decisions/2026-12-01_krikri_presenter_async.txt`): `feedback_generation` (μία γραμμή ανά
+προσπάθεια παραγωγής: `message_key`, `outcome` ∈ `llm` / `busy` / `timeout` / `error` / `validator`, μοντέλο, hashes,
+κωδικοί validator, χρόνος· κανένα κείμενο) και `feedback_presented` (σε κάθε `GET /feedback/today`: `source`
+`template` / `llm`, `reason`, hash του κειμένου που εμφανίστηκε).
 
 Ποτέ bytes εικόνας, διαστάσεις, EXIF ή hash εικόνας, ποτέ το κείμενο του παιδιού ή όνομα που δεν βρέθηκε στον πίνακα.
 Μια ανάλυση συνδέεται με παιδί **μόνο** μέσω `suggestion_outcome`, δηλαδή μόνο αν κατέληξε σε επιβεβαιωμένο γεύμα.

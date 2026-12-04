@@ -5,7 +5,7 @@
 /meals/photo (R4, Κανόνες 7-8): raw σώμα image/jpeg (ΟΧΙ multipart/UploadFile, που γράφει σε δίσκο πάνω από ~1 MB).
 Το σώμα διαβάζεται σε κομμάτια στη RAM και η ανάγνωση σταματά μόλις ξεπεράσει το MAX_PHOTO_BYTES. Πριν διαβαστεί
 οτιδήποτε: JWT (και ομάδα ελέγχου), διαθεσιμότητα (503) και αναστολή (403). Για ΚΑΘΕ λόγο απόρριψης η απάντηση είναι
-η ίδια: 422 {"rejected": true}· ο λόγος γράφεται μόνο στο audit (photo_rejected, stored_bytes: 0). Για NSFW / food gate
+η ίδια: 422 {"rejected": true}· ο λόγος γράφεται μόνο στο audit (photo_rejected, stored_bytes: 0). Για NSFW / face / food gate
 το photo_rejected γράφει μόνο "content"· stage και σκορ πάνε στο screening_rejected, χωρίς κωδικό παιδιού.
 """
 import uuid

@@ -1,4 +1,4 @@
-// Service worker: ξεχωριστό cache για το food gate, με έλεγχο περιεχομένου· τίποτα από το /api/.
+// Service worker: ξεχωριστό cache για food gate και face gate, με έλεγχο περιεχομένου· τίποτα από το /api/.
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -10,11 +10,14 @@ const ORIGIN = 'https://app.test'
 const model = new TextEncoder().encode('model')
 const SHA = createHash('sha256').update(model).digest('hex')
 const ONNX = '/models/food_gate/m.onnx'
+const face = new TextEncoder().encode('face')
+const FACE_SHA = createHash('sha256').update(face).digest('hex')
+const FACE_ONNX = '/models/face_gate/f.onnx'
 const META = '/models/food_gate/food_gate_metadata.json'
 const WASM = '/assets/ort-wasm-simd-threaded-abc.wasm'
 type Stores = Map<string, Map<string, Response>>
 
-function worker(version: string, sha: string, stores: Stores, reply: () => Response, ort = '1.0.0') {
+function worker(version: string, sha: string, stores: Stores, reply: () => Response, ort = '1.0.0', faceSha = FACE_SHA) {
   const handlers: Record<string, (e: unknown) => void> = {}
   const url = (r: Request | string) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).pathname
   const open = async (name: string) => {
@@ -29,7 +32,8 @@ function worker(version: string, sha: string, stores: Stores, reply: () => Respo
     match: async (r: Request | string) => [...stores.values()].map((s) => s.get(url(r))).find(Boolean)?.clone(),
   }
   let fetched = 0
-  runInNewContext(SRC.replaceAll('__SW_VERSION__', version).replaceAll('__FOOD_GATE_SHA256__', sha).replaceAll('__ORT_VERSION__', ort), {
+  runInNewContext(SRC.replaceAll('__SW_VERSION__', version).replaceAll('__FOOD_GATE_SHA256__', sha)
+    .replaceAll('__FACE_GATE_SHA256__', faceSha).replaceAll('__ORT_VERSION__', ort), {
     self: { addEventListener: (n: string, h: (e: unknown) => void) => { handlers[n] = h }, location: { origin: ORIGIN },
       skipWaiting: async () => undefined, clients: { claim: async () => undefined } },
     caches, crypto, URL, Response, Uint8Array, Array, fetch: async () => { fetched++; return reply() },
@@ -45,7 +49,7 @@ function worker(version: string, sha: string, stores: Stores, reply: () => Respo
   return { activate: () => fire('activate'), get: (path: string) => fire('fetch', { request: new Request(ORIGIN + path) }), fetched: () => fetched }
 }
 const res = (body: BodyInit, type: string) => () => new Response(body, { headers: { 'content-type': type } })
-const gateCache = `pyramid-food-gate-${SHA}-ort1.0.0`
+const gateCache = `pyramid-food-gate-${SHA}-face${FACE_SHA}-ort1.0.0`
 
 describe('service worker', () => {
   it('το cache του μοντέλου μένει σε νέα έκδοση και σβήνεται μόνο αν αλλάξει το sha256', async () => {
@@ -66,7 +70,7 @@ describe('service worker', () => {
     await v2.activate()
     expect([...stores.keys()]).toEqual([])
     expect(await (await v2.get(WASM))!.text()).toBe('νέο')
-    expect([v2.fetched(), [...stores.keys()]]).toEqual([1, [`pyramid-food-gate-${SHA}-ort2.0.0`]])
+    expect([v2.fetched(), [...stores.keys()]]).toEqual([1, [`pyramid-food-gate-${SHA}-face${FACE_SHA}-ort2.0.0`]])
   })
 
   it('σωστό .onnx και wasm: μόνιμο cache, χωρίς νέα λήψη μετά από ενημέρωση', async () => {
@@ -81,6 +85,24 @@ describe('service worker', () => {
     expect(new Uint8Array(await (await v2.get(ONNX))!.arrayBuffer())).toEqual(model)
     await v2.get(WASM)
     expect(v2.fetched()).toBe(0)
+  })
+
+  it('face gate: σωστό .onnx στο ίδιο μόνιμο cache· νέο sha256 του face gate σβήνει το cache', async () => {
+    const stores: Stores = new Map()
+    await worker('1', SHA, stores, res(face, 'application/octet-stream')).get(FACE_ONNX)
+    expect([...stores.get(gateCache)!.keys()]).toEqual([FACE_ONNX])
+    await worker('2', SHA, stores, res('', 'text/plain'), '1.0.0', 'e'.repeat(64)).activate()
+    expect([...stores.keys()]).toEqual([])
+  })
+
+  it.each([
+    ['λάθος .onnx του face gate', FACE_ONNX, 'χαλασμένο', 'FACE'],
+    ['.onnx του food gate στη θέση του face gate', FACE_ONNX, 'model', 'FACE'],
+    ['build χωρίς μοντέλο προσώπου', FACE_ONNX, 'face', ''],
+  ])('%s: δεν αποθηκεύεται', async (_, path, body, faceSha) => {
+    const stores: Stores = new Map()
+    await worker('1', SHA, stores, res(body, 'application/octet-stream'), '1.0.0', faceSha === 'FACE' ? FACE_SHA : faceSha).get(path)
+    expect([...stores.values()].every((s) => s.size === 0)).toBe(true)
   })
 
   it.each([

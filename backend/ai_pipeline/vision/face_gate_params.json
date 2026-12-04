@@ -1,0 +1,8 @@
+{
+  "_doc": "Face gate: ΜΟΝΑΔΙΚΗ πηγή για server (app/config.py, ai_pipeline/vision/face_gate.py) και browser (frontend/src/ml/faceGate.ts, vite.config.ts, scripts/sync_models.sh). Αλλάζει ΜΟΝΟ εδώ, με diff. ΠΡΟΣΧΕΔΙΟ (R7). docs/decisions/2026-12-01_face_gate.txt: Αποφάσεις 7 (μοντέλο, pins), 10 (small_side), 17-19 (threshold).",
+  "model_file": "face_detection_yunet_2026may.onnx",
+  "revision": "26cc381e4d2594bb9f47a26eb8fd96c94a13660d",
+  "sha256": "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
+  "threshold": 0.75,
+  "small_side": 160
+}

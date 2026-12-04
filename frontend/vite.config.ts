@@ -1,7 +1,7 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 /** sha256 του .onnx από το metadata που αντέγραψε το scripts/sync_models.sh· '' αν λείπει. */
 function foodGateSha256(): string {
@@ -12,6 +12,15 @@ function foodGateSha256(): string {
   } catch {
     return ''
   }
+}
+
+/** Face gate: sha256 από το backend/ai_pipeline/vision/face_gate_params.json (κοινή πηγή με τον server), μόνο αν το
+ *  scripts/sync_models.sh έχει αντιγράψει το .onnx· αλλιώς ''. */
+const FACE_PARAMS = fileURLToPath(new URL('../backend/ai_pipeline/vision/face_gate_params.json', import.meta.url))
+function faceGateSha256(): string {
+  const params = JSON.parse(readFileSync(FACE_PARAMS, 'utf-8'))
+  const present = existsSync(new URL(`./public/models/face_gate/${params.model_file}`, import.meta.url))
+  return present && /^[0-9a-f]{64}$/.test(params.sha256) ? params.sha256 : ''
 }
 
 /** Εγκατεστημένη έκδοση του onnxruntime-web: μπαίνει στο όνομα του cache, ώστε νέο JS να μη βρει παλιό wasm. */
@@ -30,8 +39,11 @@ function serviceWorker(): Plugin {
     generateBundle() {
       const sha = foodGateSha256()
       if (!sha) this.warn('food gate model missing: run scripts/sync_models.sh (photo will be unavailable)')
+      const faceSha = faceGateSha256()
+      if (!faceSha) this.warn('face gate model missing: run scripts/sync_models.sh (photo will be unavailable)')
       const source = readFileSync(src, 'utf-8').replaceAll('__SW_VERSION__', version)
-        .replaceAll('__FOOD_GATE_SHA256__', sha).replaceAll('__ORT_VERSION__', ortVersion())
+        .replaceAll('__FOOD_GATE_SHA256__', sha).replaceAll('__FACE_GATE_SHA256__', faceSha)
+        .replaceAll('__ORT_VERSION__', ortVersion())
       this.emitFile({ type: 'asset', fileName: 'sw.js', source })
     },
   }
@@ -46,6 +58,8 @@ export default defineConfig({
   optimizeDeps: { exclude: ['onnxruntime-web'] },            // αλλιώς το dev server δεν βρίσκει το wasm
   server: {
     port: 5173,
+    // Το face_gate_params.json είναι έξω από το frontend/ (κοινή πηγή με τον server): μόνο αυτό το αρχείο επιπλέον.
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), FACE_PARAMS] },
     proxy: {
       '/api': { target: 'http://localhost:8000', changeOrigin: true },
     },

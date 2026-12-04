@@ -6,16 +6,24 @@
 
 ## 2. The photograph: what happens to it
 
-1. Captured in the browser.
-2. Downscaled to 448 px and re-encoded as a fresh JPEG; EXIF is dropped
-   (`frontend/src/ml/imagePrep.ts`).
-3. Screened in the browser by the food gate; non-food never leaves the device
-   (`frontend/src/ml/foodGate.ts`).
+> Updated 4 December 2026 to match the code. Not yet approved text.
+
+1. Captured in the browser from the live camera (no gallery, no file picker).
+2. Cropped to the centre square and downscaled to at most 448 px on a canvas, so
+   no EXIF or location leaves the device (`frontend/src/ml/imagePrep.ts`). The
+   preview shows the whole square that would be sent.
+3. Screened in the browser, first by the face gate (`frontend/src/ml/faceGate.ts`,
+   applied 4 December 2026) and then by the food gate (`frontend/src/ml/foodGate.ts`).
+   A photo with a detected face, or without food, never leaves the device; the
+   square is cleared and nothing counts towards the suspension limit.
 4. Transmitted over TLS as a raw body, capped at 1 MB.
-5. Held in process memory only, screened again server-side (NSFW + food
-   re-check), passed to OliveGemma, then discarded.
-6. Only the dish name, the resolved `food_id` and the child's confirmation are
-   persisted.
+5. Held in process memory only, re-encoded without metadata, screened again
+   server-side (NSFW → face gate → food gate #2), passed to OliveGemma, then
+   discarded.
+6. Persisted only after the child confirms: the confirmed `food_id`s and
+   portions. Model output (labels, `food_id`, no scores, no child code) and
+   filter rejections (stage, scores, no child code) go to the audit log; see the
+   12–13/11 and 16/11 additions below and §7.
 
 Residual risk is addressed by the controls in `docs/ephemeral-processing.md`
 (no disk, no swap, no request-body logging) and verified by
@@ -29,7 +37,8 @@ Residual risk is addressed by the controls in `docs/ephemeral-processing.md`
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
 | A photograph persists on disk | low | high | Rule 7 controls, tmpfs, no swap, automated check |
-| An inappropriate image is uploaded | low | high | Rule 8: browser food gate + server NSFW + food re-check |
+| An inappropriate image is uploaded | low | high | Rule 8: browser food gate + server NSFW + face gate + food re-check (`docs/content-safety.md`) |
+| A photo with a child's face reaches the server | medium | high | Face gate in the browser first (the photo is not sent), and again on the server as a re-check. Recall on real faces **not measured**; see §7 |
 | Re-identification from meal data | low | medium | Pseudonymisation, key kept off-server |
 | The LLM invents a nutritional claim | medium | medium | Safety validator; engine output is authoritative |
 | Harm from stigmatising feedback | low | high | No calories, no BMI, no leaderboards; ED safety rules |
@@ -90,3 +99,46 @@ Residual risk is addressed by the controls in `docs/ephemeral-processing.md`
    χωρίς ενέργεια του παιδιού και επηρεάζει την ανατροφοδότηση· ανοιχτή απόφαση διαιτολόγου.
 3. **Ποιος έχει πρόσβαση στη βάση και στο audit** δεν ορίζεται ακόμα σε αυτό το έγγραφο· οι γραμμές «Ερευνητική
    ομάδα» παραπάνω θέλουν συγκεκριμένους ρόλους.
+
+## 7. Εκκρεμή για το Στάδιο 3 (συγκέντρωση, 04/12/2026)
+
+> **Δεν είναι εγκεκριμένο κείμενο.** Λίστα των σημείων που τα αρχεία αποφάσεων ζητούν να γραφτούν στη DPIA (και όπου
+> χρειάζεται στο `docs/gdpr-compliance.md`). Πηγή σε παρένθεση, στο `docs/decisions/`.
+
+**Φωτογραφία και φίλτρα**
+1. **Πρόσωπα** (`2026-12-01_face_gate.txt`, Αποφάσεις 17–20): τα test sets του food gate δεν έχουν πρόσωπα, άρα τα
+   FAR/FRR του δεν καλύπτουν σέλφι με πιάτο. Το face gate (πολιτική Α: απόρριψη) και η εναλλακτική Β (θόλωμα). Τι μένει
+   ακάλυπτο: προφίλ, μικρά ή σκοτεινά πρόσωπα, πρόσωπα σε οθόνη ή αφίσα, άλλα αναγνωριστικά (στολή, όνομα, τατουάζ).
+   Recall σε πραγματικά πρόσωπα **άγνωστο**. Κόστος: ~2% απορρίψεις φαγητών, ~6–7% στα φρούτα, συνολικό FRR ~15,6%.
+   Από 04/12/2026 το face gate τρέχει πρώτα στον browser: απόρριψη εκεί δεν στέλνει τίποτα και δεν μετρά στο όριο
+   αναστολής· μετρά μόνο ό,τι απορρίπτεται στον server (π.χ. αν παρακαμφθεί ο browser).
+2. **Σύνδεση `screening_rejected` / `photo_rejected`** (`2026-11-28_food_gate_integration.txt`, Απόφαση 9): λίγες
+   απορρίψεις την ίδια ημέρα UTC, φυσική σειρά και ίδια συναλλαγή στη βάση (xmin, ctid, WAL, backups), εξαγωγή χωρίς
+   ταξινόμηση. Προτεινόμενος κανόνας: κάθε εξαγωγή ταξινομεί ρητά και βγάζει το `screening_rejected` σε χωριστό αρχείο·
+   άμεση πρόσβαση σε PostgreSQL/WAL/backups μόνο για τον διαχειριστή του server του ΑΠΘ.
+3. **Περικοπή** (ίδιο αρχείο): η κεντρική περικοπή περιορίζει το φόντο που φεύγει από τη συσκευή· η προεπισκόπηση
+   δείχνει όλο το τετράγωνο.
+4. **Επαναλαμβανόμενο θετικό NSFW**: αν και πώς ειδοποιείται ερευνητής (προστασία ανηλίκου)· σήμερα το audit σκόπιμα
+   δεν δείχνει ποιο παιδί είχε θετικό NSFW. Απόφαση παιδιάτρου / επιβλέποντα.
+
+**Υποδομή**
+5. **Τηλεμετρία και δίκτυο** (`2026-11-28_food_gate_integration.txt`, Απόφαση 18): η τηλεμετρία του onnxruntime ήταν
+   ενεργή στις τοπικές δοκιμές 28–29/11 (μόνο golden εικόνες, κανένα δεδομένο παιδιού) και κλείνει πλέον στον κώδικα.
+   Κλείσιμο της εξερχόμενης κίνησης στο VM του ΑΠΘ.
+6. **`TMPDIR`**: το PyTorch δημιουργεί κενό φάκελο `torchinductor_*`· πρόταση tmpfs (`docs/ephemeral-processing.md`).
+
+**Κείμενα και Krikri**
+7. **Κείμενο Krikri που μπορεί να μην εμφανίστηκε** (`2026-12-01_krikri_presenter_async.txt`, Απόφαση 6): αποθηκεύεται
+   στο `feedback_records`· νέα γεγονότα audit `feedback_generation` και `feedback_presented` (χωρίς κείμενα, μόνο
+   hashes και κωδικοί).
+8. **Μηνύματα στη συσκευή**: το frontend κρατά τα τελευταία μηνύματα σε localStorage και τα δείχνει χωρίς σύνδεση,
+   όπου δεν εφαρμόζεται ο έλεγχος ανοιχτού safety alert.
+
+**Τρίτοι πάροχοι (μόνο για ανάπτυξη)**
+9. **Kaggle / Colab** (`2026-12-03_olivegemma_kaggle.md`, `2026-12-01_eval_v3a.txt`): χρησιμοποιήθηκαν μόνο για benchmark με μη
+   προσωπικά δεδομένα (δημόσιες εικόνες φαγητού χωρίς πρόσωπα, συνθετικά κείμενα), σε private notebooks. Ο κανόνας
+   «δεδομένα συμμετεχόντων και LLM ποτέ σε τρίτους» δεν αλλάζει. Το snapshot του Kaggle περιέχει όλο το git, άρα πριν
+   από κάθε ανέβασμα ελέγχεται ότι δεν μπήκαν δεδομένα συμμετεχόντων.
+
+**Ήδη γραμμένα παραπάνω, προς έγκριση:** έξοδος μοντέλου πριν την επιβεβαίωση, αυτόματη πλήρης ημέρα, ρόλοι
+πρόσβασης, σύνδεση access log και audit μέσω χρόνου.

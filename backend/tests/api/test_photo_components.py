@@ -71,7 +71,7 @@ def test_real_components_allowed_everywhere_and_olivegemma_needs_no_weights_to_c
     assert s.photo_demo_components == []
     app = create_app(s)
     pipeline = app.state.photo_pipeline
-    assert pipeline.components == {"nsfw": "missing", "food_gate": "missing", "recognizer": "real"}
+    assert pipeline.components == {"nsfw": "missing", "face": "missing", "food_gate": "missing", "recognizer": "real"}
     assert pipeline.available is False and pipeline.versions["recognizer"] == "OliveGemma-3B@unknown"
 
 
@@ -96,15 +96,17 @@ def test_label_map_with_unknown_food_stops_startup(tmp_path):
 # ---------------------------------------------------------------- pipeline kinds
 
 def test_pipeline_kind_and_components():
-    from app.services.photo_pipeline import DemoBrightnessFilter, DemoNsfwFilter, DemoRecognizer
-    demo = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), DemoRecognizer(), 1, 448)
+    from app.services.photo_pipeline import DemoBrightnessFilter, DemoFaceGate, DemoNsfwFilter, DemoRecognizer
+    demo = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), DemoRecognizer(), 1, 448, face_gate=DemoFaceGate())
     assert demo.kind == "demo" and demo.has_demo and demo.components["recognizer"] == "demo"
-    mixed = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), RealRecognizer(), 1, 448)
+    mixed = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), RealRecognizer(), 1, 448, face_gate=DemoFaceGate())
     assert mixed.kind == "mixed" and mixed.has_demo and mixed.components["recognizer"] == "real"
-    real = PhotoPipeline(RealRecognizer(), RealRecognizer(), RealRecognizer(), 1, 448)
-    assert real.kind == "real" and not real.has_demo
+    real = PhotoPipeline(RealRecognizer(), RealRecognizer(), RealRecognizer(), 1, 448, face_gate=RealRecognizer())
+    assert real.kind == "real" and not real.has_demo and real.available
     missing = PhotoPipeline(None, None, RealRecognizer(), 1, 448)
     assert missing.available is False and missing.components["nsfw"] == "missing"
+    no_face = PhotoPipeline(RealRecognizer(), RealRecognizer(), RealRecognizer(), 1, 448)   # χωρίς face gate: 503
+    assert no_face.available is False and no_face.components["face"] == "missing"
 
 
 # ---------------------------------------------------------------- API
@@ -125,7 +127,7 @@ def test_mixed_pipeline_audits_mixed_and_status_shows_components():
         assert r.status_code == 200 and r.json()["suggestions"][0]["food_id"] == "lentils"
         status = client.get("/api/v1/admin/system-status", headers=ADMIN).json()
     assert status["demo_mode"] is False
-    assert status["photo_components"] == {"nsfw": "demo", "food_gate": "demo", "recognizer": "real"}
+    assert status["photo_components"] == {"nsfw": "demo", "face": "demo", "food_gate": "demo", "recognizer": "real"}
     assert status["services"]["photo_pipeline"] == "demo"                         # demo αν οποιοδήποτε component είναι demo
     assert status["versions"]["models"]["recognizer"] == "real-test"
     with app.state.sessionmaker() as s:

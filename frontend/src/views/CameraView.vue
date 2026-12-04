@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // S06 Κάμερα (ΚΡΑΤΑ): ζωντανή προεπισκόπηση με getUserMedia, χωρίς γκαλερί, χωρίς αποθήκευση εικόνας. Λήψη → παγωμένο
-// καρέ → τετράγωνο ≤ 448 px → food gate στη συσκευή → (αν περάσει) JPEG του ίδιου τετραγώνου, Blob στη μνήμη → S07.
-// Αν δεν περάσει: M05, τίποτα δεν στέλνεται. Χωρίς έτοιμο food gate η κάμερα δεν ανοίγει (delta §2). β: άδεια αρνήθηκε ή καμία συσκευή → «Γράψε» / «Ψάξε». γ: ήπια
+// καρέ → τετράγωνο ≤ 448 px → face gate → food gate στη συσκευή → (αν περάσουν) JPEG του ίδιου τετραγώνου, Blob στη
+// μνήμη → S07. Πρόσωπο: M05 με FACE_REJECT_COPY· όχι φαγητό: M05. Και στα δύο τίποτα δεν στέλνεται (άρα δεν μετρά στις
+// αναστολές) και το τετράγωνο μηδενίζεται. Χωρίς έτοιμα face gate ΚΑΙ food gate η κάμερα δεν ανοίγει (delta §2). β: άδεια αρνήθηκε ή καμία συσκευή → «Γράψε» / «Ψάξε». γ: ήπια
 // υπόδειξη για σκοτάδι. Η ροή της κάμερας σταματά σε κάθε έξοδο από την οθόνη.
 // expanded: viewfinder τετράγωνο έως 640 px στο κέντρο, οδηγίες σε πάνελ δεξιά, κουμπί λήψης κάτω από το viewfinder,
 // πλήκτρο Space = λήψη. Ούτε στο desktop υπάρχει επιλογή αρχείου (design brief S06).
@@ -12,6 +13,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import NotFoodDetected from '@/components/modals/NotFoodDetected.vue'
 import { CAMERA_LOADING_COPY, PHOTO_UNAVAILABLE_COPY } from '@/lib/copy'
+import { faceStatus, hasFace, loadFaceGate } from '@/ml/faceGate'
 import { gateStatus, loadFoodGate, mayBeFood } from '@/ml/foodGate'
 import { captureSquare, encodeSquare, frameBrightness, releaseCanvas } from '@/ml/imagePrep'
 import { useLogStore } from '@/stores/log'
@@ -25,8 +27,10 @@ const dark = ref(false)
 const flash = ref(false)
 const busy = ref(false)
 const rejected = ref(false)
-const preparing = computed(() => gateStatus.value === 'idle' || gateStatus.value === 'loading')
-const unavailable = computed(() => gateStatus.value === 'retry' || gateStatus.value === 'failed')
+const faceRejected = ref(false)
+const statuses = computed(() => [gateStatus.value, faceStatus.value])
+const preparing = computed(() => statuses.value.some((s) => s === 'idle' || s === 'loading'))
+const unavailable = computed(() => statuses.value.some((s) => s === 'retry' || s === 'failed'))
 let active = true                              // false μόλις το παιδί φύγει: τίποτα δεν στέλνεται μετά
 let stream: MediaStream | null = null
 let brightnessTimer: ReturnType<typeof setInterval> | null = null
@@ -68,6 +72,7 @@ async function shoot(): Promise<void> {
   let square: HTMLCanvasElement | null = null
   try {
     square = await captureSquare(video.value)
+    if (await hasFace(square)) { faceRejected.value = true; return }       // ΠΡΙΝ το food gate· busy μένει true
     if (!(await mayBeFood(square))) { rejected.value = true; return }       // busy μένει true μέχρι το «Δοκίμασε ξανά»
     const blob = await encodeSquare(square)
     if (!active) return
@@ -84,11 +89,12 @@ async function shoot(): Promise<void> {
 
 function retry(): void {
   rejected.value = false
+  faceRejected.value = false
   busy.value = false
 }
 
 async function start(): Promise<void> {
-  try { await loadFoodGate() } catch { return }  // retry / failed → «Η φωτογραφία δεν είναι διαθέσιμη τώρα»
+  try { await loadFoodGate(); await loadFaceGate() } catch { return }  // retry / failed → «Η φωτογραφία δεν είναι διαθέσιμη τώρα»
   if (active) await startCamera()
 }
 
@@ -152,7 +158,7 @@ onBeforeUnmount(() => { active = false; stopCamera(); document.removeEventListen
       </footer>
     </template>
 
-    <NotFoodDetected :open="rejected" @retry="retry" @text="router.replace({ name: 'text' })" />
+    <NotFoodDetected :open="rejected || faceRejected" :face="faceRejected" @retry="retry" @text="router.replace({ name: 'text' })" />
   </div>
 </template>
 

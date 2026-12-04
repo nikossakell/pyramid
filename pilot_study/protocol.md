@@ -35,6 +35,11 @@ discarded immediately. Only the confirmed dish name is kept. This wording must
 match `docs/ephemeral-processing.md`; if that document's claim ever fails, the
 consent given here is no longer accurate.
 
+> ⚠️ **To align before the ethics submission (noted 4 December 2026; wording not changed).** The code now also keeps,
+> without the child's code, the model's output for each analysis and the stage and scores of each filter rejection
+> (`docs/dpia.md`, 12–13/11 addition and §7). Photos with a face are rejected (face gate in the browser, applied 4 December
+> 2026, and again on the server). Both points may need to appear in what participants are told. Decision for the research team.
+
 ## 6. Measures and schedule
 
 | Timepoint | Instruments |

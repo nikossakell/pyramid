@@ -1,5 +1,7 @@
 # PYRAMID backend (Φάση 6)
 
+> Κατάσταση ολόκληρου του project (τι είναι έτοιμο, demo ή stub): [`docs/project_structure_ai.md`](../docs/project_structure_ai.md).
+
 FastAPI + SQLAlchemy 2 (sync) + Alembic. Προδιαγραφή: [`docs/backend_spec_v1.md`](../docs/backend_spec_v1.md)·
 αποφάσεις και ανοιχτά θέματα: [`docs/decisions/2026-11-10_backend.txt`](../docs/decisions/2026-11-10_backend.txt) και
 [`docs/decisions/2026-11-12_backend_gaps.txt`](../docs/decisions/2026-11-12_backend_gaps.txt) (κενά backend ↔ mockups).
@@ -11,7 +13,8 @@ app/
   core/       security (κλειδιά, JWT), audit (append-only), logging (χωρίς σώμα/query/headers), clock, exceptions
   db/         μοντέλα SQLAlchemy (append_only: audit_log, alert_events), session
   schemas/    Pydantic (ό,τι βλέπει το παιδί: ποτέ αριθμοί θρεπτικών ή γραμμάρια)
-  services/   λογική: auth, food_catalog, meal, feedback (rule engine + presenter), photo_pipeline, suggestion, card,
+  services/   λογική: auth, food_catalog, meal, feedback (rule engine + presenter, παραγωγή Krikri στο παρασκήνιο),
+              photo_pipeline (prepare → NSFW → face gate → food gate #2 → αναγνώριση), suggestion, card,
               alert (χρονολόγιο), system_status
   jobs/       daily_card_drops (νυχτερινή κατανομή καρτών, αυτόματη «πλήρης ημέρα», job_runs)
 alembic/      001 αρχικό σχήμα · 002 meals.client_meal_id · 003 day_status.completed_by · 004 alert_events, job_runs
@@ -107,7 +110,11 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 | `POST_STUDY_ACCESS` | `false` | ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: πρόσβαση μετά το τέλος της μελέτης |
 | `APP_TIMEZONE` | `Europe/Athens` | «σήμερα», ημέρες, νυχτερινή εργασία |
 | `DEMO_MODE` | `false` | συντόμευση «όλα demo» για τη φωτογραφία· `true` μόνο με `ENVIRONMENT=development`, αλλιώς η εφαρμογή δεν ξεκινά |
-| `PHOTO_RECOGNIZER` / `PHOTO_CONTENT_FILTER` | `none` / `none` | ανά component: `demo` \| `olivegemma` και `demo` \| `real` (το `real` δεν υπάρχει ακόμα → 503). Κάθε `demo` μόνο με `ENVIRONMENT=development`· το `DEMO_MODE` γεμίζει όσα είναι `none` |
+| `PHOTO_RECOGNIZER` / `PHOTO_CONTENT_FILTER` | `none` / `none` | ανά component: `demo` \| `olivegemma` και `demo` \| `real`. Το `real` φορτώνει μαζί NSFW, face gate και food gate #2 από το `models/`· αν αποτύχει ένα, λείπουν και τα τρία (503). Κάθε `demo` μόνο με `ENVIRONMENT=development`· το `DEMO_MODE` γεμίζει όσα είναι `none` |
+| `NSFW_DIR`, `NSFW_THRESHOLD` | `models/nsfw_image_detection`, 0.5 | ΠΡΟΣΧΕΔΙΟ, **μη μετρημένο** |
+| `FACE_GATE_DIR`, `FACE_THRESHOLD` | `models/face_gate`, 0.75 | YuNet 2026may· κατώφλι από τον κανόνα του Σταδίου Δ (`docs/decisions/2026-12-01_face_gate.txt`) |
+| `FOOD_GATE_METADATA`, `FOOD_GATE_ONNX_DIR`, `SIGLIP_DIR` | `models/…` | το κατώφλι του food gate #2 διαβάζεται **μόνο** από το metadata |
+| Pins: `FOOD_GATE_METADATA_SHA256`, `SIGLIP_*`, `NSFW_*`, `FACE_REVISION`, `FACE_MODEL_SHA256` | στον κώδικα | αλλάζουν από env **μόνο** με `ENVIRONMENT=development`· διαφορά με τα αρχεία → 503 |
 | `OLIVEGEMMA_DIR`, `_DTYPE`, `_THREADS`, `_TIMEOUT_S`, `_TOPK`, `_INGREDIENTS`, `_SHA256`, `_MAX_QUEUE`, `_PRELOAD`, `_LABEL_MAP_CSV` | βλ. `.env.example` | OliveGemma-3B από τοπικό φάκελο, εκτός σύνδεσης· βλ. «OliveGemma τοπικά» |
 | `CANDIDATE_PREFIX_MIN` / `CANDIDATE_MIN_RATIO` | 4 / 0.75 | ΠΡΟΣΧΕΔΙΟ: κατώφλια των `alternatives` (ποτέ αυτόματη επιλογή) |
 | `API_DOCS` | κενό | Swagger/OpenAPI εκτός production· απαγορεύεται σε production |
@@ -117,7 +124,8 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 | `ALLOW_MEAL_DELETE` | `false` | ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ M07 |
 | `COMPLETE_DAY_MODE` / `AUTO_COMPLETE_MIN_MEALS` | `declared` / 2 | ΠΡΟΣΧΕΔΙΟ, ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: `auto` = και η νυχτερινή εργασία |
 | `EVALUATION_WINDOW_DAYS` | 7 | ΠΡΟΣΧΕΔΙΟ (ο rule engine θέλει ≥ 3 πλήρεις ημέρες) |
-| `LLM_BASE_URL` + `LLM_MODEL` | κενά | Krikri· χωρίς αυτά μόνο σταθερά κείμενα |
+| `LLM_BASE_URL` + `LLM_MODEL` | κενά | Krikri· χωρίς αυτά μόνο σταθερά κείμενα. Το `GET /feedback/today` δεν περιμένει ποτέ το LLM: η παραγωγή γίνεται στο παρασκήνιο και φαίνεται στο επόμενο GET |
+| `PRESENTER_TIMEOUT_SECONDS` / `_MAX_ATTEMPTS` / `_RETRY_INTERVAL_SECONDS` / `_MAX_PENDING` | 20 / 3 / 300 / 20 | ΠΡΟΣΧΕΔΙΟ· `docs/decisions/2026-12-01_krikri_presenter_async.txt` |
 | `MAX_PHOTO_BYTES` / `PHOTO_MAX_EDGE_PX` | 1048576 / 448 | αυστηρά στον server |
 | `PHOTO_REJECT_LIMIT` / `..._WINDOW_HOURS` / `PHOTO_SUSPENSION_HOURS` | 5 / 24 / 24 | ΠΡΟΣΧΕΔΙΟ |
 | `FORWARDED_ALLOW_IPS` | `172.28.0.0/24` | από πού εμπιστευόμαστε X-Forwarded-For (ο Nginx)· ποτέ `*` |
@@ -134,16 +142,18 @@ ENVIRONMENT=development PHOTO_RECOGNIZER=olivegemma PHOTO_CONTENT_FILTER=demo uv
 PHOTO_RECOGNIZER=olivegemma scripts/demo_backend.sh      # ίδιο, μέσα στο demo
 ```
 
-- Τα demo φίλτρα (NSFW που επιτρέπει τα πάντα, φίλτρο φωτεινότητας) μένουν γιατί τα πραγματικά δεν υπάρχουν ακόμα·
-  γι' αυτό επιτρέπεται μόνο σε `development`. Το audit γράφει `pipeline: "mixed"` και το `/admin/system-status`
-  δείχνει `photo_components: {nsfw: demo, food_gate: demo, recognizer: real}`.
+- Με `PHOTO_CONTENT_FILTER=demo` (demo NSFW και face gate που επιτρέπουν τα πάντα, φίλτρο φωτεινότητας) επιτρέπεται
+  μόνο σε `development`· το audit γράφει `pipeline: "mixed"` και το `/admin/system-status` δείχνει
+  `photo_components: {nsfw: demo, face: demo, food_gate: demo, recognizer: real}`. Για όλα πραγματικά:
+  `PHOTO_CONTENT_FILTER=real` (χρειάζονται τα βάρη στο `models/`, βλ. `docs/project_structure_ai.md` §8.4).
 - Φόρτωση στο πρώτο αίτημα (ή στην εκκίνηση με `OLIVEGEMMA_PRELOAD=true`). Αν τα βάρη λείπουν ή το
   `OLIVEGEMMA_SHA256` δεν ταιριάζει: `WARNING` στο log και η φωτογραφία δίνει `503 photo_unavailable`, όχι απόρριψη.
 - Ένα inference τη φορά. Με πάνω από `OLIVEGEMMA_MAX_QUEUE` σε αναμονή: `503 {"photo_busy": true}` (δεν μετρά στην
   αναστολή). Timeout (`OLIVEGEMMA_TIMEOUT_S`): απόρριψη με λόγο `recognizer_timeout` μόνο στο audit.
 - **Χρόνος:** σε CPU χωρίς AVX-512 (Ryzen 7 3700U, BF16) μετρήθηκαν **~26 λεπτά ανά φωτογραφία** και 7,5 GB RSS
   (16/11/2026, ίδιο top-1 με την T4 του Colab σε 6/6), πολύ πάνω από τον στόχο των λίγων δευτερολέπτων· ο πιλότος
-  τρέχει σε GPU του ΑΠΘ. Τοπικά βάλε `OLIVEGEMMA_TIMEOUT_S=2400`. Μέτρηση:
+  τρέχει σε GPU του ΑΠΘ. Σε Kaggle T4 (03/12/2026, float16): 2,61 s ανά φωτογραφία, 5,85 GiB VRAM
+  (`docs/decisions/2026-12-03_olivegemma_kaggle.md`). Τοπικά βάλε `OLIVEGEMMA_TIMEOUT_S=2400`. Μέτρηση:
   `scripts/bench_olivegemma.py --images <φάκελος> --out <csv> [--results olivegemma_results.csv]` (ελέγχει πρώτα τη
   διαθέσιμη μνήμη· χρειάζονται ≥ 7 GiB).
 - Το `data/olivegemma_label_map.csv` είναι ΠΡΟΣΧΕΔΙΟ για τον demo πίνακα (ετικέτα → `food_id`)· διαβάζονται μόνο οι
@@ -153,7 +163,9 @@ PHOTO_RECOGNIZER=olivegemma scripts/demo_backend.sh      # ίδιο, μέσα σ
 
 ```bash
 cd backend && python -m pytest -q tests -m "not model"  # όλα (unit, api, integration) χωρίς το πραγματικό μοντέλο
-python -m pytest -q tests -m model                      # φορτώνει το OliveGemma (λεπτά, ~7 GB)· skip χωρίς βάρη
+python -m pytest -q tests -m model                      # πραγματικά μοντέλα: food gate, face gate, OliveGemma (λεπτά, ~7 GB)
+python -m pytest -s -m model tests/integration/test_face_gate_golden.py tests/integration/test_yunet_cv2_golden.py
+                                                        # face gate: golden + ισοδυναμία με cv2 (θέλει pip install -e ".[dev]")
 python -m pytest -q tests/integration/test_photo_ephemeral.py   # 1000 uploads, κανένα αρχείο (Κανόνας 7)
 ```
 
