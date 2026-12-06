@@ -1,46 +1,51 @@
 """
-app/services/food_catalog.py — ο πίνακας τροφίμων (στατικά δεδομένα από CSV, όχι πίνακας της βάσης).
+app/services/food_catalog.py — the food catalog, read from the database (migration 005, docs/database.md).
 
-ΠΡΟΣΟΧΗ: σήμερα υπάρχει ΜΟΝΟ το data/demo_foods.csv. Οι τιμές του είναι ΕΝΔΕΙΚΤΙΚΕΣ (source = «DEMO — ΟΧΙ
-πραγματικές τιμές», is_demo = true) και ΔΕΝ χρησιμοποιούνται ποτέ για την έρευνα: σε ENVIRONMENT=production η
-εφαρμογή αρνείται να ξεκινήσει αν ο πίνακας έχει έστω μία demo γραμμή (create_app).
+Foods, nutrients per 100 g, portions, aliases and the OliveGemma label map come from the food tables, loaded by
+`scripts/seed_database.py` (`app/services/food_data.py`). There is no built-in or fallback list: with an empty `foods`
+table the catalog is unavailable, `/health` reports `foods: empty` and text, search and photo return
+503 `{"foods_unavailable": true}`.
 
-Μορφή (FOODS_CSV):
-  food_id, name_el, food_group (κωδικός του food_groups.csv), portion_small_g, portion_medium_g, portion_large_g,
-  <nutrient_id>__<μονάδα> ανά 100 g (π.χ. iron__mg, sodium__g, vitamin_a__ug_RE, folate__ug_DFE), source, is_demo.
-Η μονάδα κάθε θρεπτικού ΠΡΕΠΕΙ να είναι ο αριθμητής της στήλης unit του efsa_drv.csv ("mg/d" -> "mg",
-"g/kg_bw/d" -> "g", "ug_DFE/d" -> "ug_DFE"), γιατί έτσι αθροίζει το rule_engine/evaluation.py· αλλιώς η φόρτωση
-σταματά. Κενή τιμή = άγνωστη, όχι μηδέν. Οι μερίδες σε γραμμάρια είναι ΠΡΟΣΧΕΔΙΟ (ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ).
-Συνώνυμα (FOOD_ALIASES_CSV): food_id, alias.
+Still read from CSV (reference data that is not food composition): `efsa_drv.csv` (the unit numerators the rule
+engine sums), `food_groups.csv` and `display_food_groups.csv` (the 11 display groups, ΠΡΟΣΧΕΔΙΟ — έγκριση
+διαιτολόγου). Every food's group must be a display group.
 
-Ομάδες εμφάνισης (DISPLAY_FOOD_GROUPS_CSV, ΠΡΟΣΧΕΔΙΟ — έγκριση διαιτολόγου): code, label_el, shown, sort, status.
-Οι 11 κύριες ομάδες (Απόφαση 16) όπως τις βλέπει το παιδί. shown=false: η ομάδα υπάρχει για αναζήτηση/κατηγορίες,
-αλλά το UI δεν τη δείχνει ως «ομάδα που είχες» (δεν μπαίνει στο food_groups_today ούτε στην απάντηση του confirm).
-Κάθε κύρια ομάδα τροφίμου του πίνακα πρέπει να υπάρχει εδώ· αλλιώς η φόρτωση σταματά.
+A nutrient with no row in `food_nutrients` is unknown, never zero. A food without all three portion sizes cannot be
+logged and is left out of the catalog (listed in `excluded`, logged at load).
 
-Κάθε αρχείο παίρνει sha256 (versions): μπαίνει στα data_versions του engine και στο audit (Κανόνας 5).
+`CatalogStore` caches the catalog and rebuilds it when `dataset_versions` changes, so `make seed` takes effect without
+restarting the application. Versions (file sha256 and `db:<table>` sha256 of each loaded CSV) go into the rule-engine
+audit (Κανόνας 5).
 """
 import csv
 import hashlib
+import logging
 import re
-from dataclasses import dataclass
+import threading
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session, sessionmaker
 
 from ai_pipeline.food_resolver import CANDIDATE_MIN_PREFIX, CANDIDATE_MIN_RATIO, FoodResolver, key as resolver_key
 from rule_engine.models import FoodItem
 
+from app.db.models import (DatasetVersion, Food, FoodAlias, FoodNutrient, FoodPortion, FoodSource, Nutrient,
+                           OliveGemmaLabel)
 from app.db.models.enums import Portion
 
-FOOD_ID = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
-BASE_COLUMNS = ("food_id", "name_el", "food_group", "portion_small_g", "portion_medium_g", "portion_large_g",
-                "source", "is_demo")
-PORTION_COLUMNS = {Portion.SMALL.value: "portion_small_g", Portion.MEDIUM.value: "portion_medium_g",
-                   Portion.LARGE.value: "portion_large_g"}
+log = logging.getLogger("pyramid.foods")
 
 
 class FoodCatalogError(ValueError):
     pass
+
+
+class FoodsUnavailable(Exception):
+    """The food tables are empty or inconsistent: text, search and photo return 503 foods_unavailable."""
 
 
 def sha256_file(path: Path) -> str:
@@ -49,9 +54,8 @@ def sha256_file(path: Path) -> str:
 
 @dataclass(frozen=True)
 class CatalogFood:
-    item: FoodItem                     # ό,τι χρειάζεται ο rule engine (θρεπτικά ανά 100 g)
-    portions_g: dict[str, float]       # small | medium | large -> γραμμάρια
-    is_demo: bool
+    item: FoodItem                     # what the rule engine needs (nutrients per 100 g)
+    portions_g: dict[str, float]       # small | medium | large -> grams
 
     @property
     def food_id(self) -> str:
@@ -70,20 +74,18 @@ class CatalogFood:
 class DisplayGroup:
     code: str
     label_el: str
-    shown: bool                        # False: δεν εμφανίζεται ως «ομάδα που είχες»
-    sort: int                          # σειρά εμφάνισης (βγαίνει στο /food-groups· δεν είναι τιμή θρεπτικού)
+    shown: bool                        # False: not shown as «a group you had»
+    sort: int                          # display order (returned by /food-groups; not a nutrient value)
 
 
 @dataclass(frozen=True)
 class FoodCatalog:
     foods: dict[str, CatalogFood]
     resolver: FoodResolver
-    versions: dict[str, str]           # όνομα αρχείου -> sha256
-    display_groups: tuple[DisplayGroup, ...] = ()   # ταξινομημένες κατά sort· κενό = χωρίς αρχείο εμφάνισης
-
-    @property
-    def has_demo(self) -> bool:
-        return any(f.is_demo for f in self.foods.values())
+    versions: dict[str, str]           # file name or db:<table> -> sha256
+    display_groups: tuple[DisplayGroup, ...] = ()   # sorted by sort
+    label_map: dict[str, str] = field(default_factory=dict)   # normalised OliveGemma label -> food_id (loaded foods)
+    excluded: tuple[str, ...] = ()     # food_ids left out (incomplete portions)
 
     def get(self, food_id: str) -> Optional[CatalogFood]:
         return self.foods.get(food_id)
@@ -96,11 +98,11 @@ class FoodCatalog:
 
     @property
     def group_codes(self) -> frozenset[str]:
-        """Οι κύριες ομάδες που δέχεται το API (αρχείο εμφάνισης ή, αν λείπει, οι ομάδες των τροφίμων)."""
+        """The main groups the API accepts (the display groups)."""
         return frozenset(g.code for g in self.display_groups) or frozenset(f.food_group for f in self.foods.values())
 
     def shown_groups(self, codes: Iterable[str]) -> list[str]:
-        """Από τους κωδικούς, μόνο όσοι έχουν shown=true, με τη σειρά εμφάνισης. Χωρίς αρχείο εμφάνισης: όλοι, αλφαβητικά."""
+        """Only the codes with shown=true, in display order."""
         codes = set(codes)
         if not self.display_groups:
             return sorted(codes)
@@ -111,7 +113,7 @@ class FoodCatalog:
 
 
 def drv_unit_numerators(efsa_drv_csv: Path) -> dict[str, str]:
-    """nutrient_id -> αριθμητής της μονάδας του efsa_drv.csv (π.χ. "g/kg_bw/d" -> "g")."""
+    """nutrient_id -> numerator of the efsa_drv.csv unit (e.g. "g/kg_bw/d" -> "g")."""
     out: dict[str, str] = {}
     with Path(efsa_drv_csv).open(encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
@@ -124,24 +126,9 @@ def drv_unit_numerators(efsa_drv_csv: Path) -> dict[str, str]:
     return out
 
 
-def _group_ids(food_groups_csv: Path) -> set[str]:
+def group_ids(food_groups_csv: Path) -> set[str]:
     with Path(food_groups_csv).open(encoding="utf-8", newline="") as f:
         return {r["group_id"].strip() for r in csv.DictReader(f)}
-
-
-def _float(value: str, where: str, allow_empty: bool) -> Optional[float]:
-    value = (value or "").strip()
-    if not value:
-        if allow_empty:
-            return None
-        raise FoodCatalogError(f"{where}: empty value")
-    try:
-        v = float(value)
-    except ValueError as e:
-        raise FoodCatalogError(f"{where}: not a number: {value!r}") from e
-    if v < 0:
-        raise FoodCatalogError(f"{where}: negative value")
-    return v
 
 
 DISPLAY_COLUMNS = ("code", "label_el", "shown", "sort")
@@ -173,75 +160,140 @@ def load_display_groups(display_csv: Path, known_groups: set[str]) -> tuple[Disp
     return tuple(sorted(out.values(), key=lambda g: (g.sort, g.code)))
 
 
-def load_catalog(foods_csv: Path, aliases_csv: Path, efsa_drv_csv: Path, food_groups_csv: Path,
-                 display_groups_csv: Optional[Path] = None, *, candidate_prefix_min: int = CANDIDATE_MIN_PREFIX,
-                 candidate_min_ratio: float = CANDIDATE_MIN_RATIO) -> FoodCatalog:
-    foods_csv, aliases_csv = Path(foods_csv), Path(aliases_csv)
-    units = drv_unit_numerators(efsa_drv_csv)
-    groups = _group_ids(food_groups_csv)
+@dataclass(frozen=True)
+class ReferenceFiles:
+    efsa_drv_csv: Path
+    food_groups_csv: Path
+    display_groups_csv: Path
+    candidate_prefix_min: int = CANDIDATE_MIN_PREFIX
+    candidate_min_ratio: float = CANDIDATE_MIN_RATIO
 
-    with foods_csv.open(encoding="utf-8", newline="") as f:
-        reader = csv.DictReader(f)
-        header = reader.fieldnames or []
-        missing = [c for c in BASE_COLUMNS if c not in header]
-        if missing:
-            raise FoodCatalogError(f"{foods_csv.name}: missing columns {missing}")
-        nutrient_cols: dict[str, str] = {}
-        for col in header:
-            if col in BASE_COLUMNS:
-                continue
-            nutrient_id, sep, unit = col.partition("__")
-            if not sep:
-                raise FoodCatalogError(f"{foods_csv.name}: column {col!r} is not <nutrient_id>__<unit>")
-            if nutrient_id not in units:
-                raise FoodCatalogError(f"{foods_csv.name}: {nutrient_id!r} is not in efsa_drv.csv")
-            if unit != units[nutrient_id]:
-                raise FoodCatalogError(f"{foods_csv.name}: {nutrient_id} in {unit!r}, efsa_drv.csv uses {units[nutrient_id]!r}")
-            nutrient_cols[col] = nutrient_id
+    def display_codes(self) -> set[str]:
+        return {g.code for g in load_display_groups(self.display_groups_csv, group_ids(self.food_groups_csv))}
 
-        foods: dict[str, CatalogFood] = {}
-        for line, r in enumerate(reader, start=2):
-            where = f"{foods_csv.name} line {line}"
-            fid = (r["food_id"] or "").strip()
-            if not FOOD_ID.match(fid):
-                raise FoodCatalogError(f"{where}: bad food_id {fid!r}")
-            if fid in foods:
-                raise FoodCatalogError(f"{where}: duplicate food_id {fid!r}")
-            name = (r["name_el"] or "").strip()
-            group = (r["food_group"] or "").strip()
-            if not name or group not in groups:
-                raise FoodCatalogError(f"{where}: empty name or food_group {group!r} not in food_groups.csv")
-            portions = {p: _float(r[c], f"{where} {c}", allow_empty=False) for p, c in PORTION_COLUMNS.items()}
-            if not 0 < portions["small"] < portions["medium"] < portions["large"]:
-                raise FoodCatalogError(f"{where}: portions must be 0 < small < medium < large")
-            is_demo = (r["is_demo"] or "").strip().lower()
-            if is_demo not in ("true", "false"):
-                raise FoodCatalogError(f"{where}: is_demo must be true or false")
-            source = (r["source"] or "").strip()
-            if not source or ("DEMO" in source.upper()) != (is_demo == "true"):
-                raise FoodCatalogError(f"{where}: source and is_demo disagree (demo rows: source «DEMO …», is_demo=true)")
-            nutrients = {n: v for col, n in nutrient_cols.items()
-                         if (v := _float(r[col], f"{where} {col}", allow_empty=True)) is not None}
-            foods[fid] = CatalogFood(FoodItem(fid, name, group, nutrients, source), portions, is_demo == "true")
 
+def reference_files(settings) -> ReferenceFiles:
+    """From app.config.Settings: efsa_drv.csv, food_groups.csv, the display groups and the resolver thresholds."""
+    return ReferenceFiles(settings.DATA_DIR / "efsa_drv.csv", settings.DATA_DIR / "food_groups.csv",
+                          settings.data_path(settings.DISPLAY_FOOD_GROUPS_CSV),
+                          candidate_prefix_min=settings.CANDIDATE_PREFIX_MIN,
+                          candidate_min_ratio=settings.CANDIDATE_MIN_RATIO)
+
+
+def dataset_versions(db: Session) -> list[dict]:
+    return [{"table_name": v.table_name, "file_name": v.file_name, "sha256": v.sha256, "rows": v.rows,
+             "loaded_at": v.loaded_at}
+            for v in db.scalars(select(DatasetVersion).order_by(DatasetVersion.table_name))]
+
+
+def dataset_signature(db: Session) -> tuple[tuple[str, str], ...]:
+    rows = db.execute(select(DatasetVersion.table_name, DatasetVersion.sha256).order_by(DatasetVersion.table_name))
+    return tuple((t, s) for t, s in rows)
+
+
+def build_catalog(db: Session, ref: ReferenceFiles) -> FoodCatalog:
+    """Read the food tables. Raises FoodsUnavailable if there are no loggable foods, FoodCatalogError if the data
+    contradict the reference files."""
+    units = drv_unit_numerators(ref.efsa_drv_csv)
+    display = load_display_groups(ref.display_groups_csv, group_ids(ref.food_groups_csv))
+    codes = {g.code for g in display}
+
+    nutrient_units = dict(db.execute(select(Nutrient.code, Nutrient.unit)).all())
+    for code, unit in nutrient_units.items():
+        if code in units and unit != units[code]:
+            raise FoodCatalogError(f"nutrients: {code} in {unit!r}, efsa_drv.csv uses {units[code]!r}")
+    amounts: dict[str, dict[str, float]] = {}
+    for fid, code, amount in db.execute(select(FoodNutrient.food_id, FoodNutrient.nutrient_code,
+                                               FoodNutrient.amount_per_100g)):
+        if code in units:                               # the rule engine reads only nutrients with reference values
+            amounts.setdefault(fid, {})[code] = float(amount)
+    portions: dict[str, dict[str, float]] = {}
+    for fid, size, grams in db.execute(select(FoodPortion.food_id, FoodPortion.size, FoodPortion.grams)):
+        portions.setdefault(fid, {})[size] = float(grams)
+    sources = {s.id: f"{s.name} {s.version}" for s in db.scalars(select(FoodSource))}
+
+    sizes = [p.value for p in Portion]
+    foods: dict[str, CatalogFood] = {}
+    excluded: list[str] = []
+    for f in db.scalars(select(Food).order_by(Food.food_id)):
+        if f.food_group not in codes:
+            raise FoodCatalogError(f"foods: {f.food_id} has group {f.food_group!r}, not a display group")
+        p = portions.get(f.food_id, {})
+        if any(s not in p for s in sizes):
+            excluded.append(f.food_id)
+            continue
+        source = f"{sources.get(f.source_id, f.source_id)} #{f.source_food_id}"
+        foods[f.food_id] = CatalogFood(FoodItem(f.food_id, f.name_el, f.food_group, amounts.get(f.food_id, {}), source),
+                                       {s: p[s] for s in sizes})
+    if excluded:
+        log.warning("foods_excluded", extra={"fields": {"reason": "incomplete_portions", "count": len(excluded)}})
     if not foods:
-        raise FoodCatalogError(f"{foods_csv.name}: no foods")
-    with aliases_csv.open(encoding="utf-8", newline="") as f:
-        aliases = [((r["food_id"] or "").strip(), (r["alias"] or "").strip()) for r in csv.DictReader(f)]
+        raise FoodsUnavailable("no loggable foods")
+
+    aliases = [(fid, a) for a, fid in db.execute(select(FoodAlias.alias_normalised, FoodAlias.food_id)) if fid in foods]
     try:
         resolver = FoodResolver(((fid, f.name_el) for fid, f in foods.items()), aliases,
-                                candidate_prefix_min=candidate_prefix_min, candidate_min_ratio=candidate_min_ratio)
+                                candidate_prefix_min=ref.candidate_prefix_min,
+                                candidate_min_ratio=ref.candidate_min_ratio)
     except ValueError as e:
-        raise FoodCatalogError(f"{aliases_csv.name}: {e}") from e
+        raise FoodCatalogError(f"food_aliases: {e}") from e
+    label_map = {label: fid for label, fid in db.execute(select(OliveGemmaLabel.label, OliveGemmaLabel.food_id))
+                 if fid in foods}
 
-    files = [foods_csv, aliases_csv, efsa_drv_csv, food_groups_csv]
-    display: tuple[DisplayGroup, ...] = ()
-    if display_groups_csv is not None:
-        display = load_display_groups(display_groups_csv, groups)
-        codes = {g.code for g in display}
-        orphan = sorted({f.food_group for f in foods.values()} - codes)
-        if orphan:
-            raise FoodCatalogError(f"{Path(display_groups_csv).name}: food groups without display row: {orphan}")
-        files.append(Path(display_groups_csv))
-    versions = {Path(p).name: sha256_file(p) for p in files}
-    return FoodCatalog(foods, resolver, versions, display)
+    versions = {Path(p).name: sha256_file(p) for p in (ref.efsa_drv_csv, ref.food_groups_csv, ref.display_groups_csv)}
+    versions.update({f"db:{t}": s for t, s in dataset_signature(db)})
+    return FoodCatalog(foods, resolver, versions, display, label_map, tuple(excluded))
+
+
+class CatalogStore:
+    """Cached catalog, rebuilt when dataset_versions changes. Thread-safe. on_reload callbacks get the new catalog
+    (e.g. the OliveGemma recognizer takes the new label map and foods)."""
+
+    def __init__(self, session_factory: sessionmaker, ref: ReferenceFiles):
+        self._sessions = session_factory
+        self.ref = ref
+        self._lock = threading.Lock()
+        self._signature: Optional[tuple] = None
+        self._catalog: Optional[FoodCatalog] = None
+        self._error: Optional[str] = None
+        self.on_reload: list[Callable[[FoodCatalog], None]] = []
+
+    def _refresh(self) -> None:
+        with self._sessions() as db:
+            signature = dataset_signature(db)
+            if signature == self._signature and (self._catalog is not None or self._error is not None):
+                return
+            with self._lock:
+                if signature == self._signature and (self._catalog is not None or self._error is not None):
+                    return
+                try:
+                    catalog, error = build_catalog(db, self.ref), None
+                except FoodsUnavailable as e:
+                    catalog, error = None, str(e)
+                except FoodCatalogError as e:
+                    log.error("food_catalog_invalid", extra={"fields": {"error": str(e)}})
+                    catalog, error = None, "invalid_food_data"
+                self._signature, self._catalog, self._error = signature, catalog, error
+        if catalog is not None:
+            for callback in self.on_reload:
+                callback(catalog)
+
+    def current(self) -> FoodCatalog:
+        try:
+            self._refresh()
+        except SQLAlchemyError:                         # e.g. database not migrated: no food tables
+            log.error("food_tables_unreadable")
+            raise FoodsUnavailable("food_tables_unreadable") from None
+        if self._catalog is None:
+            raise FoodsUnavailable(self._error or "no foods")
+        return self._catalog
+
+    def peek(self) -> Optional[FoodCatalog]:
+        """The catalog or None (never raises FoodsUnavailable)."""
+        try:
+            return self.current()
+        except FoodsUnavailable:
+            return None
+
+    def food_count(self, db: Session) -> int:
+        return int(db.scalar(select(func.count()).select_from(Food)) or 0)

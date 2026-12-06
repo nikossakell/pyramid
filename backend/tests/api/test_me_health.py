@@ -11,7 +11,7 @@ ME = "/api/v1/me"
 
 def test_health_without_token(client):
     r = client.get("/api/v1/health")
-    assert r.status_code == 200 and r.json() == {"status": "ok"}
+    assert r.status_code == 200 and r.json() == {"status": "ok", "foods": 24}
 
 
 def test_me_has_exactly_four_fields(client, child):
@@ -21,7 +21,7 @@ def test_me_has_exactly_four_fields(client, child):
                     "photo_status": "unavailable"}                                        # DEMO_MODE=false: χωρίς μοντέλα
 
 
-@pytest.mark.parametrize("settings_overrides", [{"DEMO_MODE": True}])
+@pytest.mark.parametrize("settings_overrides", [{"fake_photo": True}])
 def test_photo_available_in_demo_unless_suspended(client, child, db):
     p, _, headers = child
     status = lambda: (lambda b: (b["photo_available"], b["photo_status"]))(client.get(ME, headers=headers).json())

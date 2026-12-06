@@ -25,9 +25,11 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from PIL import Image  # noqa: E402
 
-from ai_pipeline.vision.olivegemma import (OliveGemmaRecognizer, TorchBackend, load_label_map,  # noqa: E402
+from ai_pipeline.vision.olivegemma import (OliveGemmaRecognizer, TorchBackend,  # noqa: E402
                                            normalize_label, rss_mb)
-from app.services.food_catalog import load_catalog  # noqa: E402
+from app.config import Settings  # noqa: E402
+from app.db.session import make_engine, make_sessionmaker  # noqa: E402
+from app.services.food_catalog import build_catalog, reference_files  # noqa: E402
 from app.services.photo_pipeline import PhotoPipeline  # noqa: E402
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
@@ -82,10 +84,13 @@ def main() -> int:
             for row in csv.DictReader(f):
                 colab[Path(row["filename"]).stem.lower()] = normalize_label(row.get("pred_top1") or "")
 
-    catalog = load_catalog(ROOT / "data/demo_foods.csv", ROOT / "data/demo_food_aliases.csv",
-                           ROOT / "data/efsa_drv.csv", ROOT / "data/food_groups.csv",
-                           ROOT / "data/display_food_groups.csv")
-    label_map = load_label_map(ROOT / "data/olivegemma_label_map.csv", catalog.foods)
+    # Foods and label map from the database (DATABASE_URL, ENVIRONMENT and secrets from the environment; `make seed`).
+    settings = Settings()
+    engine = make_engine(settings.DATABASE_URL.get_secret_value())
+    with make_sessionmaker(engine)() as db:
+        catalog = build_catalog(db, reference_files(settings))
+    engine.dispose()
+    label_map = catalog.label_map
     rec = OliveGemmaRecognizer(args.model_dir, label_map, catalog.foods, dtype=args.dtype, threads=args.threads,
                                topk=args.topk, timeout_s=1e9,
                                backend_factory=lambda: TorchBackend(args.model_dir, args.dtype, args.threads))

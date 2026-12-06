@@ -1,7 +1,8 @@
-# Card game (Unity, WebGL)
+# Card game
 
-> **Status (4 December 2026): not started.** `unity_project/` and `webgl_build/` contain only `.gitkeep`. The
-> backend side of the cards exists; the game itself, its API and the frontend screen do not.
+> **Status (6 December 2026): not started.** The game will be written later with a **JavaScript framework**, as part
+> of the PWA (not Unity). The Unity placeholders (`unity_project/`, `webgl_build/`, the Nginx `/game/` location and the
+> `game` / `webhooks` API stubs) were removed on 4 December 2026 (`docs/cleanup_2026-12.md` §3).
 
 ## What exists
 
@@ -12,30 +13,8 @@
 | `GET /cards`, `POST /cards/{id}/open` | ✅ |
 | Card catalogue (content of each card) | Proposal only: `docs/card_catalog_proposal.md` |
 | Frontend "Cards" tab (S14) | ⬜ `PlaceholderView.vue` |
-| `/game/*` API, `app/api/webhooks.py`, `services/game_service.py`, `schemas/game.py` | ⬜ stubs |
-| Unity project and WebGL build | ⬜ empty |
-| Nginx `location /game/` | Configured (serves `webgl_build` when it exists) |
+| Game screens and any game API | ⬜ not designed |
 
-## Planned layout
+## Design constraints (unchanged)
 
-```
-game/
-├── unity_project/     # Unity editor project (source)
-└── webgl_build/       # compiled WebGL output, served by Nginx at /game/
-```
-
-The compiled build (`webgl_build/Build/game.data`, `game.framework.js`,
-`game.wasm`) is a build artefact and should stay gitignored.
-
-## Building (when the project exists)
-
-1. Open `unity_project/` in the Unity editor.
-2. Build target: WebGL, compression disabled (Nginx handles gzip).
-3. Output directory: `../webgl_build`.
-
-## Planned integration
-
-The game is meant to run in an iframe inside the PWA and exchange `postMessage`
-events with it; the backend side would be `backend/app/api/webhooks.py`. None of
-this is implemented yet. Battles are against the CPU only. There are no
-leaderboards and no child-to-child comparison, by design.
+Battles are against the computer only. There are no leaderboards and no child-to-child comparison, by design.

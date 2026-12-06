@@ -219,11 +219,11 @@ def test_replay_after_the_backdate_window_still_returns_the_meal(app, client, ch
     args = dict(eaten_on=today(), meal_slot="lunch", source="manual", settings=app.state.settings,
                 items=[{**i, "ai_suggested": i.get("ai_suggested", False)} for i in body["items"]],
                 now=utcnow() + timedelta(days=5))
-    meal, created = meal_service.confirm_meal(db, app.state.catalog, p, client_meal_id=uuid.UUID(body["client_meal_id"]),
+    meal, created = meal_service.confirm_meal(db, app.state.catalog_store.current(), p, client_meal_id=uuid.UUID(body["client_meal_id"]),
                                               **args)
     assert str(meal.id) == meal_id and created is False
     with pytest.raises(meal_service.MealError) as e:                          # ΝΕΟ γεύμα εκτός παραθύρου: όχι
-        meal_service.confirm_meal(db, app.state.catalog, p, client_meal_id=uuid.uuid4(), **args)
+        meal_service.confirm_meal(db, app.state.catalog_store.current(), p, client_meal_id=uuid.uuid4(), **args)
     assert (e.value.status_code, e.value.detail) == (422, "eaten_on_out_of_range")
     assert db.query(Meal).count() == 1
 
@@ -276,7 +276,7 @@ def test_list_days(app, client, child):
 
 def _job(app, db, day):
     from app.services.card_service import run_card_drops
-    return run_card_drops(db, app.state.catalog, day, app.state.settings, utcnow())
+    return run_card_drops(db, app.state.catalog_store.current(), day, app.state.settings, utcnow())
 
 
 def test_complete_day_defaults():

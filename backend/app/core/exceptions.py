@@ -14,7 +14,16 @@ class StudyEnded(Exception):
     pass
 
 
+FOODS_UNAVAILABLE_BODY = {"foods_unavailable": True}
+
+
 def install_exception_handlers(app: FastAPI) -> None:
+    from app.services.food_catalog import FoodsUnavailable
+
+    @app.exception_handler(FoodsUnavailable)
+    async def _foods_unavailable(request: Request, exc: FoodsUnavailable) -> JSONResponse:
+        return JSONResponse(FOODS_UNAVAILABLE_BODY, status_code=503)
+
     @app.exception_handler(StudyEnded)
     async def _study_ended(request: Request, exc: StudyEnded) -> JSONResponse:
         return JSONResponse(STUDY_ENDED_BODY, status_code=403)

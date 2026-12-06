@@ -1,60 +1,338 @@
-olivegemma_label,food_id,default_portion_g,confidence_floor,notes
-lentil soup,lentils,,,ΠΡΟΣΧΕΔΙΟ demo
-lentils,lentils,,,ΠΡΟΣΧΕΔΙΟ demo
-lentil stew,lentils,,,ΠΡΟΣΧΕΔΙΟ demo
-bean soup,bean_soup,,,ΠΡΟΣΧΕΔΙΟ demo
-white bean soup,bean_soup,,,ΠΡΟΣΧΕΔΙΟ demo
-large white bean soup,bean_soup,,,ΠΡΟΣΧΕΔΙΟ demo
-giant beans,bean_soup,,,ΠΡΟΣΧΕΔΙΟ demo
-chickpeas,chickpeas,,,ΠΡΟΣΧΕΔΙΟ demo
-chickpea soup,chickpeas,,,ΠΡΟΣΧΕΔΙΟ demo
-chickpea stew,chickpeas,,,ΠΡΟΣΧΕΔΙΟ demo
-milk,milk,,,ΠΡΟΣΧΕΔΙΟ demo
-glass of milk,milk,,,ΠΡΟΣΧΕΔΙΟ demo
-greek yogurt,yogurt,,,ΠΡΟΣΧΕΔΙΟ demo
-yogurt,yogurt,,,ΠΡΟΣΧΕΔΙΟ demo
-strained yogurt,yogurt,,,ΠΡΟΣΧΕΔΙΟ demo
-feta,feta,,,ΠΡΟΣΧΕΔΙΟ demo
-feta cheese,feta,,,ΠΡΟΣΧΕΔΙΟ demo
-whole wheat bread,wholegrain_bread,,,ΠΡΟΣΧΕΔΙΟ demo
-wholegrain bread,wholegrain_bread,,,ΠΡΟΣΧΕΔΙΟ demo
-whole grain bread,wholegrain_bread,,,ΠΡΟΣΧΕΔΙΟ demo
-oatmeal,oats,,,ΠΡΟΣΧΕΔΙΟ demo
-porridge,oats,,,ΠΡΟΣΧΕΔΙΟ demo
-oats,oats,,,ΠΡΟΣΧΕΔΙΟ demo
-spaghetti bolognese,spaghetti_meat_sauce,,,ΠΡΟΣΧΕΔΙΟ demo
-pasta bolognese,spaghetti_meat_sauce,,,ΠΡΟΣΧΕΔΙΟ demo
-spaghetti with meat sauce,spaghetti_meat_sauce,,,ΠΡΟΣΧΕΔΙΟ demo
-bolognese,spaghetti_meat_sauce,,,ΠΡΟΣΧΕΔΙΟ demo
-grilled chicken,chicken,,,ΠΡΟΣΧΕΔΙΟ demo
-roast chicken,chicken,,,ΠΡΟΣΧΕΔΙΟ demo
-chicken souvlaki,chicken,,,ΠΡΟΣΧΕΔΙΟ demo
-chicken breast,chicken,,,ΠΡΟΣΧΕΔΙΟ demo
-beef patty,beef_patty,,,ΠΡΟΣΧΕΔΙΟ demo
-burger patty,beef_patty,,,ΠΡΟΣΧΕΔΙΟ demo
-grilled meatballs,beef_patty,,,ΠΡΟΣΧΕΔΙΟ demo
-salmon,salmon,,,ΠΡΟΣΧΕΔΙΟ demo
-grilled salmon,salmon,,,ΠΡΟΣΧΕΔΙΟ demo
-salmon fillet,salmon,,,ΠΡΟΣΧΕΔΙΟ demo
-sardines,sardines,,,ΠΡΟΣΧΕΔΙΟ demo
-grilled sardines,sardines,,,ΠΡΟΣΧΕΔΙΟ demo
-egg,egg,,,ΠΡΟΣΧΕΔΙΟ demo
-fried egg,egg,,,ΠΡΟΣΧΕΔΙΟ demo
-boiled egg,egg,,,ΠΡΟΣΧΕΔΙΟ demo
-scrambled eggs,egg,,,ΠΡΟΣΧΕΔΙΟ demo
-omelette,egg,,,ΠΡΟΣΧΕΔΙΟ demo
-spinach,spinach,,,ΠΡΟΣΧΕΔΙΟ demo
-broccoli,broccoli,,,ΠΡΟΣΧΕΔΙΟ demo
-carrot,carrot,,,ΠΡΟΣΧΕΔΙΟ demo
-carrots,carrot,,,ΠΡΟΣΧΕΔΙΟ demo
-tomato,tomato,,,ΠΡΟΣΧΕΔΙΟ demo
-tomatoes,tomato,,,ΠΡΟΣΧΕΔΙΟ demo
-orange,orange,,,ΠΡΟΣΧΕΔΙΟ demo
-apple,apple,,,ΠΡΟΣΧΕΔΙΟ demo
-banana,banana,,,ΠΡΟΣΧΕΔΙΟ demo
-almonds,almonds,,,ΠΡΟΣΧΕΔΙΟ demo
-sausage,sausage,,,ΠΡΟΣΧΕΔΙΟ demo
-sausages,sausage,,,ΠΡΟΣΧΕΔΙΟ demo
-sausage and peppers,sausage,,,ΠΡΟΣΧΕΔΙΟ demo
-potato chips,crisps,,,ΠΡΟΣΧΕΔΙΟ demo
-crisps,crisps,,,ΠΡΟΣΧΕΔΙΟ demo
+label,food_id,note
+almonds,almonds,
+apple,apple,
+apple juice,apple_juice,
+apples,apple,
+apricot,apricot,
+apricots,apricot,
+artichoke,artichoke,
+arugula,rocket,
+aubergine,eggplant,
+bacon,bacon,
+baked giant beans,,no match: Γίγαντες πλακί has no source dish (data/missing_dishes.csv)
+baked potato,potato_baked,
+baklava,baklava,
+banana,banana,
+bananas,banana,
+bean soup,,no match: Φασολάδα has no source dish (data/missing_dishes.csv)
+beans,white_beans,
+beef,beef_steak,
+beef patty,beef_patty,
+beef steak,beef_steak,
+beetroot,beetroot,
+beets,beetroot,
+biscuits,butter_cookies,
+black-eyed peas,black_eyed_peas,
+boiled carrots,carrot_boiled,
+boiled egg,egg_boiled,
+boiled greens,dandelion_greens,
+boiled potatoes,potato_boiled,
+bologna,mortadella,
+bolognese,spaghetti_bolognese,
+bougatsa,,no match: Μπουγάτσα has no source dish (data/missing_dishes.csv)
+bran flakes,bran_flakes,
+bread,bread_white,
+bread roll,bread_roll,
+briam,briam,
+broad beans,broad_beans,
+broccoli,broccoli,
+brown rice,brown_rice,
+bulgur,bulgur,
+bun,bread_roll,
+burger,hamburger,
+burger patty,beef_patty,
+butter,butter,
+butter beans,giant_beans,
+butter cookies,butter_cookies,
+cabbage,cabbage_raw,
+cabbage rolls,cabbage_rolls,
+cabbage salad,cabbage_raw,
+cake,pound_cake,
+calamari,squid_fried,
+canned fruit,fruit_salad_canned,
+canned sardines,sardines,
+canned tuna,tuna_water,
+cantaloupe,melon,
+carrot,carrot_raw,
+carrots,carrot_raw,
+cashews,cashews,
+cauliflower,cauliflower,
+celery,celery,
+cheese pie,tiropita,
+cheese pizza,pizza,
+cheese puffs,corn_puffs,
+cheese slice,gouda,
+cherries,cherries,
+chicken,chicken_breast,
+chicken breast,chicken_breast,
+chicken drumstick,chicken_drumstick,
+chicken leg,chicken_drumstick,
+chicken soup,,no match: Κοτόσουπα αυγολέμονο has no source dish (data/missing_dishes.csv)
+chicken souvlaki,chicken_breast,
+chicken thigh,chicken_thigh,
+chickpea soup,,no match: Ρεβιθάδα has no source dish (data/missing_dishes.csv)
+chickpea stew,,no match: Ρεβιθάδα has no source dish (data/missing_dishes.csv)
+chickpeas,chickpeas,
+chips,french_fries,
+chocolate,milk_chocolate,
+chocolate bar,milk_chocolate,
+chocolate cake,chocolate_cake,
+chocolate cereal,rice_cereal_choco,
+chocolate chip cookies,choc_chip_cookies,
+chocolate milk,chocolate_milk,
+chocolate spread,hazelnut_spread,
+cod,cod,
+cola,cola,
+cookies,choc_chip_cookies,
+corn,sweet_corn,
+corn flakes,cornflakes,
+corn puffs,corn_puffs,
+cornflakes,cornflakes,
+cottage cheese,cottage_cheese,
+country bread,bread_village,
+courgette,zucchini,
+crackers,crackers,
+cream cheese,cream_cheese,
+crisps,crisps,
+croissant,croissant,
+cucumber,cucumber,
+dandelion greens,dandelion_greens,
+dates,dates,
+deli turkey,turkey_deli,
+dolmades,dolmades,
+doner kebab,gyros_meat,
+donut,doughnut,
+doughnut,doughnut,
+dried figs,dried_figs,
+edam,edam,
+egg,egg_boiled,
+eggplant,eggplant,
+falafel,falafel,
+fava,fava,
+fava beans,broad_beans,
+feta,feta,
+feta cheese,feta,
+figs,figs,
+fish fingers,fish_fingers,
+fish sticks,fish_fingers,
+frankfurter,frankfurter,
+french fries,french_fries,
+fried calamari,squid_fried,
+fried egg,egg_fried,
+fried eggs,egg_fried,
+fries,french_fries,
+fruit cocktail,fruit_salad_canned,
+fruit drink,orange_drink,
+fruit punch,fruit_punch,
+galaktoboureko,,no match: Γαλακτομπούρεκο has no source dish (data/missing_dishes.csv)
+giant beans,giant_beans,
+giouvetsi,,no match: Γιουβέτσι has no source dish (data/missing_dishes.csv)
+glass of milk,milk_whole,
+gouda,gouda,
+grapes,grapes,
+grated cheese,parmesan,
+greek meatballs,keftedes,
+greek salad,greek_salad,
+greek yogurt,greek_yogurt,
+green beans,green_beans,
+green beans in tomato sauce,,no match: Φασολάκια λαδερά has no source dish (data/missing_dishes.csv)
+green olives,olives,
+green peas,peas,
+green pepper,pepper_green,
+grilled cheese sandwich,toast_ham_cheese,
+grilled chicken,chicken_breast,
+grilled meatballs,beef_patty,
+grilled salmon,salmon,
+grilled sardines,,no match: no food in data/food_selection.csv
+gruyere,graviera,
+gummies,gummies,
+gummy candy,gummies,
+gyro wrap,pita_gyros,
+gyros,gyros_meat,
+gyros pita,pita_gyros,
+halloumi,halloumi,
+ham,ham,
+ham slices,ham,
+hamburger,hamburger,
+hamburger patty,beef_patty,
+hard boiled egg,egg_boiled,
+hard cheese,graviera,
+hazelnut spread,hazelnut_spread,
+hazelnuts,hazelnuts,
+honey,honey,
+hot dog sausage,frankfurter,
+houmous,hummus,
+hummus,hummus,
+ice cream,ice_cream,
+jam,jam,
+jelly,jam,
+keftedes,keftedes,
+kidney beans,kidney_beans,
+kiwi,kiwi,
+kiwifruit,kiwi,
+koulouri,,no match: Κουλούρι Θεσσαλονίκης has no source dish (data/missing_dishes.csv)
+lamb,lamb,
+lamb chops,lamb,
+large white bean soup,,no match: Φασολάδα has no source dish (data/missing_dishes.csv)
+lasagna,lasagne,
+lasagne,lasagne,
+leeks,leeks,
+lemon soda,lemon_soda,
+lemonade,lemon_soda,
+lentil soup,lentil_soup,
+lentil stew,lentils,
+lentils,lentils,
+lettuce,lettuce,
+liver,beef_liver,
+loukoumades,,no match: Λουκουμάδες has no source dish (data/missing_dishes.csv)
+low fat milk,milk_semi,
+macaroni,pasta_white,
+mackerel,mackerel,
+mandarin,mandarin,
+margarine,margarine,
+margherita pizza,pizza,
+mashed potatoes,potato_mashed,
+mayo,mayonnaise,
+mayonnaise,mayonnaise,
+meatballs in tomato sauce,soutzoukakia,
+melba toast,rusks,
+melon,melon,
+milk,milk_whole,
+milk chocolate,milk_chocolate,
+mortadella,mortadella,
+moussaka,moussaka,
+mozzarella,mozzarella,
+muesli,muesli,
+multigrain bread,bread_multigrain,
+mushrooms,mushrooms,
+nectarine,nectarine,
+oatmeal,porridge,
+oats,porridge,
+octopus,octopus,
+okra,okra,
+okra stew,okra_greek,
+okra with tomatoes,okra_greek,
+olive oil,olive_oil,
+olives,olives,
+omelet,omelette,
+omelette,omelette,
+onion,onion_raw,
+onions,onion_raw,
+orange,orange,
+orange drink,orange_drink,
+orange juice,orange_juice,
+orange soda,orange_soda,
+orangeade,orange_soda,
+oranges,orange,
+orzo with meat,,no match: Γιουβέτσι has no source dish (data/missing_dishes.csv)
+parmesan,parmesan,
+pasta,pasta_white,
+pasta bolognese,spaghetti_bolognese,
+pastichio,pastitsio,
+pastitsio,pastitsio,
+peach,peach,
+peanut butter,peanut_butter,
+peanuts,peanuts,
+pear,pear,
+peas,peas,
+peppers,pepper_green,
+pistachios,pistachios,
+pita,pita_white,
+pita bread,pita_white,
+pizza,pizza,
+plain yogurt,yogurt,
+plums,plums,
+pomegranate,pomegranate,
+popcorn,popcorn,
+pork,pork_chop,
+pork chop,pork_chop,
+pork kebab,pork_skewer,
+pork skewer,pork_skewer,
+pork souvlaki,pork_skewer,
+porridge,porridge,
+potato chips,crisps,
+pound cake,pound_cake,
+prawns,shrimp,
+pretzels,pretzels,
+raisins,raisins,
+red beans,kidney_beans,
+red pepper,pepper_red,
+rice,rice_white,
+rice pilaf,rice_white,
+rice pudding,rice_pudding,
+roast chicken,chicken_breast,
+roast lamb,lamb,
+roast potatoes,,no match: Πατάτες φούρνου λεμονάτες has no source dish (data/missing_dishes.csv)
+roast turkey,turkey,
+roast veal,veal_roast,
+roasted vegetables,briam,
+rocket,rocket,
+rusks,rusks,
+salami,salami,
+salmon,salmon,
+salmon fillet,salmon,
+saltine crackers,crackers,
+sardines,sardines,
+sausage,frankfurter,
+sausage and peppers,,no match: Σπετσοφάι has no source dish (data/missing_dishes.csv)
+sausages,frankfurter,
+scrambled eggs,egg_scrambled,
+sea bass,sea_bass,
+sesame bread ring,,no match: Κουλούρι Θεσσαλονίκης has no source dish (data/missing_dishes.csv)
+shredded wheat,shredded_wheat,
+shrimp,shrimp,
+soda,cola,
+sourdough bread,bread_village,
+souvlaki pita,pita_souvlaki,
+souvlaki wrap,pita_souvlaki,
+spaghetti,pasta_white,
+spaghetti bolognese,spaghetti_bolognese,
+spaghetti with meat sauce,spaghetti_bolognese,
+spanakopita,,no match: Σπανακόπιτα has no source dish (data/missing_dishes.csv)
+spinach,spinach,
+spinach pie,,no match: Σπανακόπιτα has no source dish (data/missing_dishes.csv)
+spinach salad,spinach_raw,
+split pea puree,fava,
+squid,squid_fried,
+strained yogurt,greek_yogurt,
+strawberries,strawberries,
+stuffed cabbage,cabbage_rolls,
+stuffed peppers,,no match: Γεμιστά has no source dish (data/missing_dishes.csv)
+stuffed tomatoes,stuffed_tomatoes,
+stuffed vine leaves,dolmades,
+sugar,sugar,
+sunflower oil,sunflower_oil,
+sunflower seeds,sunflower_seeds,
+sweet corn,sweet_corn,
+tahini,tahini,
+tangerine,mandarin,
+taramasalata,taramasalata,
+tiropita,tiropita,
+toast sandwich,toast_ham_cheese,
+tomato,tomato,
+tomatoes,tomato,
+trout,trout,
+tuna,tuna_water,
+tuna in oil,tuna_oil,
+turkey,turkey,
+turkey slices,turkey_deli,
+tzatziki,tzatziki,
+veal,veal_roast,
+vegetable oil,sunflower_oil,
+village salad,greek_salad,
+walnuts,walnuts,
+watermelon,watermelon,
+white bean soup,,no match: Φασολάδα has no source dish (data/missing_dishes.csv)
+white beans,white_beans,
+white bread,bread_white,
+white rice,rice_white,
+whole grain bread,bread_wholewheat,
+whole milk,milk_whole,
+whole wheat bread,bread_wholewheat,
+whole wheat crackers,crackers_wholewheat,
+whole wheat pasta,pasta_wholewheat,
+whole wheat pita,pita_wholewheat,
+whole wheat toast crackers,rusks_wholewheat,
+wholegrain bread,bread_wholewheat,
+yogurt,yogurt,
+zucchini,zucchini,

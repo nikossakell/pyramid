@@ -1,0 +1,12 @@
+code,name_en,name_el,unit,source_nutrient_id
+energy,Energy,,MJ,"by name: Ciqual Energy, Regulation EU No 1169/2011 (kJ/100g); Co"
+protein,Protein,,g,by name: Ciqual Protein (g/100g); CoFID Protein (g); USDA Protei
+fibre,Dietary fibre,,g,by name: Ciqual Fibres (g/100g); CoFID AOAC fibre (g); USDA Fibe
+calcium,Calcium,,mg,by name: Ciqual Calcium (mg/100g); CoFID Calcium (mg); USDA Calc
+iron,Iron,,mg,"by name: Ciqual Iron (mg/100g); CoFID Iron (mg); USDA Iron, Fe ["
+sodium,Sodium,,g,by name: Ciqual Sodium (mg/100g); CoFID Sodium (mg); USDA Sodium
+vitamin_a,Vitamin A (retinol equivalents),,ug_RE,by name: Ciqual Retinol + Beta-carotene/6; CoFID Retinol Equival
+vitamin_c,Vitamin C,,mg,by name: Ciqual Vitamin C (mg/100g); CoFID Vitamin C (mg); USDA 
+vitamin_d,Vitamin D,,ug,by name: Ciqual Vitamin D (µg/100g); CoFID Vitamin D (µg); USDA 
+vitamin_b12,Vitamin B12,,ug,by name: Ciqual Vitamin B12 (µg/100g); CoFID Vitamin B12 (µg); U
+folate,Folate (dietary folate equivalents),,ug_DFE,by name: Ciqual Vitamin B9 or total folates (µg/100g); Ciqual Vi

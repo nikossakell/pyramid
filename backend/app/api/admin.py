@@ -16,7 +16,7 @@ from app.core import audit
 from app.core.clock import aware
 from app.db.models import Alert, AuditLog, Participant
 from app.db.models.enums import AlertStatus
-from app.dependencies import CatalogDep, DbDep, NowDep, SettingsDep
+from app.dependencies import DbDep, NowDep, OptionalCatalogDep, SettingsDep
 from app.schemas.admin import (AlertDetailOut, AlertEventOut, AlertOut, AlertStatusUpdate, DeactivatedOut, ParticipantOut,
                                PhotoSuspensionOut, SystemStatusOut)
 from app.services import alert_service
@@ -82,7 +82,7 @@ def list_participants(db: DbDep, settings: SettingsDep, now: NowDep):
 
 @router.get("/system-status", response_model=SystemStatusOut,
             summary="Εκδόσεις δεδομένων/μοντέλων και κατάσταση υπηρεσιών (χωρίς δεδομένα συμμετεχόντων)")
-def get_system_status(request: Request, db: DbDep, settings: SettingsDep, catalog: CatalogDep):
+def get_system_status(request: Request, db: DbDep, settings: SettingsDep, catalog: OptionalCatalogDep):
     state = request.app.state
     return system_status(db, settings, catalog, state.photo_pipeline, state.llm_probe, request.app.version)
 

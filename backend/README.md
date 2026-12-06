@@ -1,6 +1,6 @@
 # PYRAMID backend (Φάση 6)
 
-> Κατάσταση ολόκληρου του project (τι είναι έτοιμο, demo ή stub): [`docs/project_structure_ai.md`](../docs/project_structure_ai.md).
+> Κατάσταση ολόκληρου του project (τι είναι έτοιμο ή δεν έχει υλοποιηθεί): [`docs/project_structure_ai.md`](../docs/project_structure_ai.md).
 
 FastAPI + SQLAlchemy 2 (sync) + Alembic. Προδιαγραφή: [`docs/backend_spec_v1.md`](../docs/backend_spec_v1.md)·
 αποφάσεις και ανοιχτά θέματα: [`docs/decisions/2026-11-10_backend.txt`](../docs/decisions/2026-11-10_backend.txt) και
@@ -33,38 +33,26 @@ alembic/      001 αρχικό σχήμα · 002 meals.client_meal_id · 003 day
 | Ανατροφοδότηση, κάρτες | `GET /feedback/today` · `GET /cards` · `POST /cards/{card_id}/open` · `POST /ask` (501) |
 | Admin (`X-Admin-Token`) | `GET /admin/alerts?status=` · `GET /admin/alerts/{id}` (χρονολόγιο) · `POST /admin/alerts/{id}/status` · `GET /admin/participants` · `POST /admin/participants/{id}/deactivate` · `GET /admin/photo-suspensions` · `GET /admin/system-status` |
 
-## Demo με Swagger (μία εντολή)
+## Local test with Swagger (development)
+
+There is no demo mode and no demo data (removed 4 December 2026). Locally:
 
 ```bash
-scripts/demo_backend.sh            # ή: make demo
+make db-up && make migrate && make seed      # PostgreSQL in Docker (127.0.0.1:5432) + the real food tables
+python scripts/create_participant.py --sex F --age-years 12 --arm intervention   # prints the access key once
+cd backend && ENVIRONMENT=development uvicorn app.main:app --reload --no-access-log
 ```
 
-Φτιάχνει στο `/tmp/pyramid_demo` καινούργια βάση SQLite, τυχαία μυστικά, `DEMO_MODE=true`, τέσσερα demo παιδιά
-(τυπώνει τα κλειδιά τους), το `X-Admin-Token` και δοκιμαστικές εικόνες, και ξεκινά τον server. Μετά:
+1. Open <http://localhost:8000/docs> (Swagger UI loads from a CDN: needs internet).
+2. `POST /api/v1/auth/login` with the key → **Authorize** → `ChildJWT` → paste the `access_token`.
+3. `/me`, `/food-groups`, `/foods/search` (and `?group=legumes`), `/meals/text`, `/meals/confirm` (the examples already
+   have today's date and a new `client_meal_id`; a second Execute with the same body → `200`, `created: false`),
+   `/days`, `/days/{day}/complete`, `/feedback/today`, `/cards`. `/meals/photo` needs the models
+   (`PHOTO_CONTENT_FILTER=real`, `PHOTO_RECOGNIZER=olivegemma`, `make models`); without them it returns `503`.
+4. **Authorize** → `AdminToken` with `ADMIN_TOKEN` → `/admin/system-status` (food rows, `dataset_versions`),
+   `/admin/participants`, `/admin/alerts`.
 
-1. Άνοιγμα <http://localhost:8000/docs> (το Swagger UI φορτώνεται από CDN: χρειάζεται internet).
-2. `POST /api/v1/auth/login` με κλειδί → **Authorize** → `ChildJWT` → επικόλληση του `access_token`.
-3. `/me`, `/food-groups`, `/foods/search` (και `?group=legumes`), `/meals/photo` (Try it out → επιλογή `meal.jpg`:
-   προτάσεις με `alternatives`), `/meals/text`, `/meals/confirm` (τα παραδείγματα έχουν ήδη τη σημερινή ημερομηνία
-   και νέο `client_meal_id`· δεύτερο Execute με το ίδιο σώμα → `200`, `created: false`), `/days`,
-   `/days/{day}/complete`, `/feedback/today`, `/cards`.
-4. **Authorize** → `AdminToken` με το `X-Admin-Token` → `/admin/alerts` (και `?status=new`), `/admin/alerts/{id}`
-   (χρονολόγιο), `/admin/participants`, `/admin/system-status`, `/admin/photo-suspensions`.
-
-Το script τυπώνει και έτοιμες εντολές `curl` για τα ίδια (ομάδες, alternatives, idempotency, system-status).
-
-| Παιδί | Τι δείχνει |
-|---|---|
-| Α (παρέμβαση, με ιστορικό) | `/feedback/today` με μηνύματα (χωρίς αριθμούς), κάρτες με streak |
-| Β (παρέμβαση, χωρίς ιστορικό) | ζωντανή καταγραφή: φωτογραφία, κείμενο, επιβεβαίωση. `dark.jpg` / `too_big.jpg` → ίδιο `422`· μετά από 5 → `403` |
-| Γ (ομάδα ελέγχου) | `403 not_yet_available` (με `CONTROL_ACCESS_FROM=$(date +%F) scripts/demo_backend.sh` μπαίνει κανονικά) |
-| Δ (ανοιχτό safety alert) | `/feedback/today` χωρίς μηνύματα· κλείσιμο του alert από το admin → μηνύματα |
-
-Επιλογές: `PORT=8080`, `HOST=0.0.0.0` (προβολή από άλλη συσκευή), `LLM_BASE_URL=... LLM_MODEL=...` (Krikri),
-`STUDY_DURATION_DAYS=7` (τα Α και Δ, εγγεγραμμένα πριν από 7 ημέρες, παίρνουν `403 {"study_ended": true}`),
-`COMPLETE_DAY_MODE=auto`,
-πρώτο όρισμα = άλλος φάκελος demo. Στο demo το `ALLOW_MEAL_DELETE=true`, ώστε να φαίνεται και η διαγραφή.
-⚠️ Demo φίλτρα (όχι μοντέλα) και **ενδεικτικές** τιμές τροφίμων· ποτέ με πραγματικά δεδομένα παιδιών.
+`make smoke` (`scripts/smoke_test.sh`) runs the same path with `curl` in a temporary database `pyramid_smoke_<timestamp>` (created, migrated, seeded, its own backend and participant, dropped at the end, also on failure); it never touches the development database and fails on any unexpected status.
 
 ## Εκκίνηση (ανάπτυξη)
 
@@ -100,7 +88,7 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 
 | Μεταβλητή | Προεπιλογή | |
 |---|---|---|
-| `ENVIRONMENT` | — (**υποχρεωτικό**) | `development` / `test` / `production`. Χωρίς αυτό η εφαρμογή, τα scripts (`create_participant.py`, `create_alert.py`, `seed_demo.py`) και η νυχτερινή εργασία δεν ξεκινούν |
+| `ENVIRONMENT` | — (**υποχρεωτικό**) | `development` / `test` / `production`. Χωρίς αυτό η εφαρμογή, τα scripts (`create_participant.py`, `create_alert.py`) και η νυχτερινή εργασία δεν ξεκινούν |
 | `DATABASE_URL` | — | `postgresql+psycopg://...` (production), `sqlite:///...` (τοπικά) |
 | `JWT_SECRET`, `ACCESS_KEY_PEPPER`, `ADMIN_TOKEN` | — | ≥ 32 χαρακτήρες σε production |
 | `ACCESS_TOKEN_TTL_MINUTES` | 720 | ΠΡΟΣΧΕΔΙΟ |
@@ -109,17 +97,16 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 | `STUDY_DURATION_DAYS` | 84 | ΠΡΟΣΧΕΔΙΟ· μετά: 403 `{"study_ended": true}` για την ομάδα παρέμβασης |
 | `POST_STUDY_ACCESS` | `false` | ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: πρόσβαση μετά το τέλος της μελέτης |
 | `APP_TIMEZONE` | `Europe/Athens` | «σήμερα», ημέρες, νυχτερινή εργασία |
-| `DEMO_MODE` | `false` | συντόμευση «όλα demo» για τη φωτογραφία· `true` μόνο με `ENVIRONMENT=development`, αλλιώς η εφαρμογή δεν ξεκινά |
-| `PHOTO_RECOGNIZER` / `PHOTO_CONTENT_FILTER` | `none` / `none` | ανά component: `demo` \| `olivegemma` και `demo` \| `real`. Το `real` φορτώνει μαζί NSFW, face gate και food gate #2 από το `models/`· αν αποτύχει ένα, λείπουν και τα τρία (503). Κάθε `demo` μόνο με `ENVIRONMENT=development`· το `DEMO_MODE` γεμίζει όσα είναι `none` |
+| `PHOTO_RECOGNIZER` / `PHOTO_CONTENT_FILTER` | `none` / `none` | `none` \| `olivegemma` and `none` \| `real`. `real` loads NSFW, face gate and food gate #2 together from `models/` (Docker: `/models`); if one fails, all three are missing (503). No demo values |
 | `NSFW_DIR`, `NSFW_THRESHOLD` | `models/nsfw_image_detection`, 0.5 | ΠΡΟΣΧΕΔΙΟ, **μη μετρημένο** |
 | `FACE_GATE_DIR`, `FACE_THRESHOLD` | `models/face_gate`, 0.75 | YuNet 2026may· κατώφλι από τον κανόνα του Σταδίου Δ (`docs/decisions/2026-12-01_face_gate.txt`) |
 | `FOOD_GATE_METADATA`, `FOOD_GATE_ONNX_DIR`, `SIGLIP_DIR` | `models/…` | το κατώφλι του food gate #2 διαβάζεται **μόνο** από το metadata |
 | Pins: `FOOD_GATE_METADATA_SHA256`, `SIGLIP_*`, `NSFW_*`, `FACE_REVISION`, `FACE_MODEL_SHA256` | στον κώδικα | αλλάζουν από env **μόνο** με `ENVIRONMENT=development`· διαφορά με τα αρχεία → 503 |
-| `OLIVEGEMMA_DIR`, `_DTYPE`, `_THREADS`, `_TIMEOUT_S`, `_TOPK`, `_INGREDIENTS`, `_SHA256`, `_MAX_QUEUE`, `_PRELOAD`, `_LABEL_MAP_CSV` | βλ. `.env.example` | OliveGemma-3B από τοπικό φάκελο, εκτός σύνδεσης· βλ. «OliveGemma τοπικά» |
+| `OLIVEGEMMA_DIR`, `_DTYPE`, `_THREADS`, `_TIMEOUT_S`, `_TOPK`, `_INGREDIENTS`, `_SHA256`, `_MAX_QUEUE`, `_PRELOAD` | βλ. `.env.example` | OliveGemma-3B από τοπικό φάκελο, εκτός σύνδεσης· βλ. «OliveGemma τοπικά» |
 | `CANDIDATE_PREFIX_MIN` / `CANDIDATE_MIN_RATIO` | 4 / 0.75 | ΠΡΟΣΧΕΔΙΟ: κατώφλια των `alternatives` (ποτέ αυτόματη επιλογή) |
 | `API_DOCS` | κενό | Swagger/OpenAPI εκτός production· απαγορεύεται σε production |
-| `FOODS_CSV`, `FOOD_ALIASES_CSV` | demo αρχεία | σε production η εφαρμογή δεν ξεκινά με demo τρόφιμα |
-| `DISPLAY_FOOD_GROUPS_CSV` | `display_food_groups.csv` | ΠΡΟΣΧΕΔΙΟ: ετικέτες, `shown`, σειρά των 11 ομάδων |
+| `DATABASE_URL` | dev: `127.0.0.1:5432/pyramid` | τρόφιμα, θρεπτικά, μερίδες, συνώνυμα και label map είναι στη βάση (migration 005, `make seed`)· χωρίς τρόφιμα: `/health` `foods: empty`, 503 `foods_unavailable` |
+| `DISPLAY_FOOD_GROUPS_CSV` | `display_food_groups.csv` | ΠΡΟΣΧΕΔΙΟ: ετικέτες, `shown`, σειρά των 16 ομάδων (11 + 5 classification-only, shown=false) |
 | `MEAL_BACKDATE_DAYS` | 1 | ΠΡΟΣΧΕΔΙΟ |
 | `ALLOW_MEAL_DELETE` | `false` | ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ M07 |
 | `COMPLETE_DAY_MODE` / `AUTO_COMPLETE_MIN_MEALS` | `declared` / 2 | ΠΡΟΣΧΕΔΙΟ, ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: `auto` = και η νυχτερινή εργασία |
@@ -138,14 +125,12 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 (`HF_HUB_OFFLINE=1`, `local_files_only=True`, `trust_remote_code=False`): καμία κλήση δικτύου.
 
 ```bash
-ENVIRONMENT=development PHOTO_RECOGNIZER=olivegemma PHOTO_CONTENT_FILTER=demo uvicorn app.main:app
-PHOTO_RECOGNIZER=olivegemma scripts/demo_backend.sh      # ίδιο, μέσα στο demo
+make models                    # weights at their pins (OliveGemma ~5.7 GB)
+ENVIRONMENT=development PHOTO_RECOGNIZER=olivegemma PHOTO_CONTENT_FILTER=real uvicorn app.main:app --no-access-log
 ```
 
-- Με `PHOTO_CONTENT_FILTER=demo` (demo NSFW και face gate που επιτρέπουν τα πάντα, φίλτρο φωτεινότητας) επιτρέπεται
-  μόνο σε `development`· το audit γράφει `pipeline: "mixed"` και το `/admin/system-status` δείχνει
-  `photo_components: {nsfw: demo, face: demo, food_gate: demo, recognizer: real}`. Για όλα πραγματικά:
-  `PHOTO_CONTENT_FILTER=real` (χρειάζονται τα βάρη στο `models/`, βλ. `docs/project_structure_ai.md` §8.4).
+- The photo path needs all four components (NSFW, face gate, food gate #2, recognizer); `/admin/system-status` shows
+  `photo_components` as `real` or `missing` for each.
 - Φόρτωση στο πρώτο αίτημα (ή στην εκκίνηση με `OLIVEGEMMA_PRELOAD=true`). Αν τα βάρη λείπουν ή το
   `OLIVEGEMMA_SHA256` δεν ταιριάζει: `WARNING` στο log και η φωτογραφία δίνει `503 photo_unavailable`, όχι απόρριψη.
 - Ένα inference τη φορά. Με πάνω από `OLIVEGEMMA_MAX_QUEUE` σε αναμονή: `503 {"photo_busy": true}` (δεν μετρά στην
@@ -156,8 +141,8 @@ PHOTO_RECOGNIZER=olivegemma scripts/demo_backend.sh      # ίδιο, μέσα σ
   (`docs/decisions/2026-12-03_olivegemma_kaggle.md`). Τοπικά βάλε `OLIVEGEMMA_TIMEOUT_S=2400`. Μέτρηση:
   `scripts/bench_olivegemma.py --images <φάκελος> --out <csv> [--results olivegemma_results.csv]` (ελέγχει πρώτα τη
   διαθέσιμη μνήμη· χρειάζονται ≥ 7 GiB).
-- Το `data/olivegemma_label_map.csv` είναι ΠΡΟΣΧΕΔΙΟ για τον demo πίνακα (ετικέτα → `food_id`)· διαβάζονται μόνο οι
-  στήλες `olivegemma_label` και `food_id`.
+- The label map (label → `food_id`) is in the database (`olivegemma_label_map`, loaded by `make seed` from
+  `data/olivegemma_label_map.csv`, generated by `scripts/build_olivegemma_label_map.py`).
 
 ## Tests
 
@@ -170,7 +155,7 @@ python -m pytest -q tests/integration/test_photo_ephemeral.py   # 1000 uploads, 
 ```
 
 Τα tests του API τρέχουν με SQLite in-memory και `TestClient`· δεν χρειάζονται `.env` (ορίζουν μόνα τους
-`ENVIRONMENT=test`, ή `development` όσα ζητούν `DEMO_MODE=true`).
+`ENVIRONMENT=test`). Tests that need a photo pipeline use the fakes in `tests/fakes.py` (`build_app(fake_photo=True)`).
 
 ### Tests σε PostgreSQL (append-only triggers)
 

@@ -74,17 +74,12 @@ def test_every_endpoint_is_documented(openapi):
                 "/api/v1/admin/participants/{participant_id}/deactivate", "/api/v1/admin/photo-suspensions"}
     assert set(openapi["paths"]) == expected
     assert all(op.get("summary") for ops in openapi["paths"].values() for op in ops.values())
-    assert "Demo" in openapi["info"]["description"]
+    assert "Δοκιμή σε πέντε βήματα" in openapi["info"]["description"]
 
 
 def test_no_docs_in_production(tmp_path):
     from .test_config import PROD
-    foods = tmp_path / "foods.csv"
-    src = (make_settings().DATA_DIR / "demo_foods.csv").read_text(encoding="utf-8").splitlines()
-    foods.write_text("\n".join([src[0], src[1].replace("DEMO — ΟΧΙ πραγματικές τιμές", "TEST").replace(",true", ",false")])
-                     + "\n", encoding="utf-8")
-    (tmp_path / "aliases.csv").write_text("food_id,alias\n", encoding="utf-8")
-    app = create_app(make_settings(**PROD, FOODS_CSV=foods, FOOD_ALIASES_CSV=tmp_path / "aliases.csv"))
+    app = create_app(make_settings(**PROD))                   # foods are in the database, no file settings
     with TestClient(app) as client:
         assert client.get("/docs").status_code == 404 and client.get("/openapi.json").status_code == 404
     with pytest.raises(ValidationError, match="API_DOCS must not be true"):

@@ -39,7 +39,7 @@ class CountingRecognizer:
     (True, True, True, None, (1, 1, 1, 1)),
 ])
 def test_server_side_gates_and_order(nsfw_ok, face_ok, food_ok, reason, calls):
-    app = build_app(DEMO_MODE=True)
+    app = build_app(fake_photo=True)
     nsfw, face, food = Recorder("nsfw", nsfw_ok), Recorder("face", face_ok), Recorder("food", food_ok)
     recognizer = CountingRecognizer()
     app.state.photo_pipeline = PhotoPipeline(nsfw, food, recognizer, max_bytes=1_048_576, max_edge_px=448,
@@ -58,7 +58,7 @@ def test_server_side_gates_and_order(nsfw_ok, face_ok, food_ok, reason, calls):
 
 
 def test_non_food_straight_to_api_is_rejected_by_demo_gate():
-    app = build_app(DEMO_MODE=True)
+    app = build_app(fake_photo=True)
     with TestClient(app) as client:
         headers = {**login(client, add_participant(app)[1]), "Content-Type": "image/jpeg"}
         r = client.post("/api/v1/meals/photo", content=dark_jpeg(), headers=headers)

@@ -19,7 +19,7 @@ from app.config import Settings
 from app.core.clock import local_today, utcnow
 from app.db.session import make_engine, make_sessionmaker
 from app.services.card_service import run_card_job
-from app.services.food_catalog import load_catalog
+from app.services.food_catalog import FoodsUnavailable, build_catalog, reference_files
 
 
 def main(argv: Optional[list[str]] = None, settings: Optional[Settings] = None) -> int:
@@ -28,13 +28,17 @@ def main(argv: Optional[list[str]] = None, settings: Optional[Settings] = None) 
     p.add_argument("--date", type=date.fromisoformat, default=None, help="YYYY-MM-DD")
     args = p.parse_args(argv)
     day = args.date or local_today(settings.tz, utcnow()) - timedelta(days=1)
-    catalog = load_catalog(settings.data_path(settings.FOODS_CSV), settings.data_path(settings.FOOD_ALIASES_CSV),
-                           settings.DATA_DIR / "efsa_drv.csv", settings.DATA_DIR / "food_groups.csv",
-                           settings.data_path(settings.DISPLAY_FOOD_GROUPS_CSV))
     engine = make_engine(settings.DATABASE_URL.get_secret_value())
-    with make_sessionmaker(engine)() as db:
-        summary = run_card_job(db, catalog, day, settings)
-    engine.dispose()
+    try:
+        with make_sessionmaker(engine)() as db:
+            try:
+                catalog = build_catalog(db, reference_files(settings))
+            except FoodsUnavailable:
+                print("foods_unavailable: the food tables are empty (run make seed)")
+                return 1
+            summary = run_card_job(db, catalog, day, settings)
+    finally:
+        engine.dispose()
     line = f"day={summary['day']} participants={summary['participants']} new_cards={summary['new_cards']}"
     if settings.COMPLETE_DAY_MODE == "auto":
         line += f" auto_completed={summary['auto_completed']}"

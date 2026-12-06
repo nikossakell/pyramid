@@ -1,0 +1,19 @@
+dish_el,dish_en,searched,reason,closest_in_selection,olivegemma_labels
+Φασολάδα,Greek white bean soup,USDA SR Legacy 2018-04; USDA Foundation 2026-04-30; CoFID 2021; Ciqual 2025,No Greek bean soup in CoFID; USDA bean soups are US canned recipes with pork or ham,white_beans,bean soup;white bean soup;large white bean soup
+Ρεβιθάδα,Chickpea soup or stew,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No chickpea soup or stew in any source,chickpeas,chickpea soup;chickpea stew
+Γίγαντες πλακί,Baked giant beans in tomato sauce,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,CoFID «Baked beans; canned in tomato sauce» is a different dish (haricot beans; sweet sauce),giant_beans,baked giant beans
+Φασολάκια λαδερά,Green beans stewed in tomato and olive oil,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No oil-cooked green bean dish in any source,green_beans,green beans in tomato sauce
+Γεμιστά,Stuffed tomatoes and peppers,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,Ciqual has stuffed tomatoes with meat (food stuffed_tomatoes); rice-stuffed tomatoes and stuffed peppers have no source,stuffed_tomatoes,stuffed peppers
+Σπανακόπιτα,Spinach and feta filo pie,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No spinach pie in any source (CoFID has filo pastry alone),,spinach pie;spanakopita
+Χορτόπιτα,Greens filo pie,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching dish,,
+Μπουγάτσα,Bougatsa (custard or cheese filo pastry),USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching dish,,bougatsa
+Κουλούρι Θεσσαλονίκης,Sesame bread ring,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching item,,sesame bread ring;koulouri
+Παξιμάδια,Greek barley rusks,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No barley rusk; melba toast is used for φρυγανιές,rusks,
+Γιουβαρλάκια,Meatball and rice soup with egg-lemon sauce,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching dish,,
+Γιουβέτσι,Orzo baked with meat,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching dish,,giouvetsi;orzo with meat
+Σπετσοφάι,Sausage and peppers stew,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching dish,frankfurter,sausage and peppers
+Κοτόσουπα αυγολέμονο,Chicken soup with egg-lemon sauce,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,USDA chicken soups are US canned recipes,,chicken soup
+Πατάτες φούρνου λεμονάτες,Oven potatoes with olive oil and lemon,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,USDA baked potato is without fat,potato_baked,roast potatoes
+Λουκουμάδες,Honey puffs,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching dish,,loukoumades
+Γαλακτομπούρεκο,Custard filo pie in syrup,USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching dish,,galaktoboureko
+Τραχανάς,Trahanas (fermented wheat and milk soup),USDA SR Legacy 2018-04; CoFID 2021; Ciqual 2025,No matching item,,

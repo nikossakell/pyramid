@@ -1,1 +1,403 @@
-alias,lang,food_id,match_type,notes
+alias,food_id,source
+Ντομάτα,tomato,name_el
+ντομάτες,tomato,manual
+τομάτα,tomato,manual
+τομάτες,tomato,manual
+Αγγούρι,cucumber,name_el
+αγγούρια,cucumber,manual
+Μαρούλι,lettuce,name_el
+μαρουλοσαλάτα,lettuce,manual
+Λάχανο ωμό,cabbage_raw,name_el
+λάχανο,cabbage_raw,manual
+λαχανοσαλάτα,cabbage_raw,manual
+Καρότο ωμό,carrot_raw,name_el
+καρότο,carrot_raw,manual
+καρότα,carrot_raw,manual
+Καρότο βραστό,carrot_boiled,name_el
+καρότα βραστά,carrot_boiled,manual
+Μπρόκολο βραστό,broccoli,name_el
+μπρόκολο,broccoli,manual
+Κουνουπίδι βραστό,cauliflower,name_el
+κουνουπίδι,cauliflower,manual
+Σπανάκι ωμό,spinach_raw,name_el
+σπανακοσαλάτα,spinach_raw,manual
+Σπανάκι βραστό,spinach,name_el
+σπανάκι,spinach,manual
+Κολοκυθάκια βραστά,zucchini,name_el
+κολοκυθάκια,zucchini,manual
+κολοκυθάκι,zucchini,manual
+Μελιτζάνα μαγειρεμένη,eggplant,name_el
+μελιτζάνα,eggplant,manual
+μελιτζάνες,eggplant,manual
+Φασολάκια πράσινα βραστά,green_beans,name_el
+φασολάκια,green_beans,manual
+Αρακάς βραστός,peas,name_el
+αρακάς,peas,manual
+μπιζέλια,peas,manual
+Καλαμπόκι κονσέρβα,sweet_corn,name_el
+καλαμπόκι,sweet_corn,manual
+Κρεμμύδι ωμό,onion_raw,name_el
+κρεμμύδι,onion_raw,manual
+κρεμμύδια,onion_raw,manual
+Πιπεριά πράσινη,pepper_green,name_el
+πράσινη πιπεριά,pepper_green,manual
+πιπεριά,pepper_green,manual
+Πιπεριά κόκκινη,pepper_red,name_el
+κόκκινη πιπεριά,pepper_red,manual
+Μανιτάρια,mushrooms,name_el
+μανιτάρι,mushrooms,manual
+Παντζάρια βραστά,beetroot,name_el
+παντζάρια,beetroot,manual
+παντζάρι,beetroot,manual
+Αγκινάρα βραστή,artichoke,name_el
+αγκινάρα,artichoke,manual
+αγκινάρες,artichoke,manual
+Πράσο βραστό,leeks,name_el
+πράσο,leeks,manual
+πράσα,leeks,manual
+Ρόκα,rocket,name_el
+ρόκα σαλάτα,rocket,manual
+Ραδίκια βραστά,dandelion_greens,name_el
+ραδίκια,dandelion_greens,manual
+Μπάμιες βραστές,okra,name_el
+μπάμιες,okra,manual
+Σέλινο,celery,name_el
+σέλινα,celery,manual
+Χωριάτικη σαλάτα,greek_salad,name_el
+χωριάτικη,greek_salad,manual
+σαλάτα χωριάτικη,greek_salad,manual
+Μπάμιες λαδερές,okra_greek,name_el
+μπάμιες με ντομάτα,okra_greek,manual
+Μήλο,apple,name_el
+μήλα,apple,manual
+Πορτοκάλι,orange,name_el
+πορτοκάλια,orange,manual
+Μπανάνα,banana,name_el
+μπανάνες,banana,manual
+Αχλάδι,pear,name_el
+αχλάδια,pear,manual
+Μανταρίνι,mandarin,name_el
+μανταρίνια,mandarin,manual
+Ροδάκινο,peach,name_el
+ροδάκινα,peach,manual
+Νεκταρίνι,nectarine,name_el
+νεκταρίνια,nectarine,manual
+Βερίκοκο,apricot,name_el
+βερίκοκα,apricot,manual
+Σταφύλι,grapes,name_el
+σταφύλια,grapes,manual
+Καρπούζι,watermelon,name_el
+Πεπόνι,melon,name_el
+Φράουλες,strawberries,name_el
+φράουλα,strawberries,manual
+Κεράσια,cherries,name_el
+κεράσι,cherries,manual
+Ακτινίδιο,kiwi,name_el
+ακτινίδια,kiwi,manual
+κίουι,kiwi,manual
+Σύκα,figs,name_el
+σύκο,figs,manual
+Δαμάσκηνα,plums,name_el
+δαμάσκηνο,plums,manual
+Ρόδι,pomegranate,name_el
+ρόδια,pomegranate,manual
+Σταφίδες,raisins,name_el
+σταφίδα,raisins,manual
+Ξερά σύκα,dried_figs,name_el
+ξηρά σύκα,dried_figs,manual
+Χουρμάδες,dates,name_el
+χουρμάς,dates,manual
+Χυμός πορτοκάλι φρέσκος,orange_juice,name_el
+πορτοκαλάδα φρέσκια,orange_juice,manual
+φρεσκοστυμμένος χυμός,orange_juice,manual
+Χυμός μήλου χωρίς ζάχαρη,apple_juice,name_el
+χυμός μήλο,apple_juice,manual
+Φρουτοσαλάτα κονσέρβα,fruit_salad_canned,name_el
+κομπόστα φρούτων,fruit_salad_canned,manual
+Φακές,lentils,name_el
+φακή,lentils,manual
+Ρεβίθια,chickpeas,name_el
+ρεβίθι,chickpeas,manual
+Φασόλια ξερά βραστά,white_beans,name_el
+φασόλια,white_beans,manual
+άσπρα φασόλια,white_beans,manual
+Γίγαντες βραστοί,giant_beans,name_el
+γίγαντες,giant_beans,manual
+Μαυρομάτικα φασόλια,black_eyed_peas,name_el
+μαυρομάτικα,black_eyed_peas,manual
+Κόκκινα φασόλια,kidney_beans,name_el
+Φάβα,fava,name_el
+Κουκιά ξερά βραστά,broad_beans,name_el
+κουκιά,broad_beans,manual
+Χούμους,hummus,name_el
+Φαλάφελ,falafel,name_el
+Ψωμί ολικής άλεσης,bread_wholewheat,name_el
+ψωμί ολικής,bread_wholewheat,manual
+μαύρο ψωμί,bread_wholewheat,manual
+Ψωμί πολύσπορο,bread_multigrain,name_el
+πολύσπορο ψωμί,bread_multigrain,manual
+Πίτα ολικής άλεσης,pita_wholewheat,name_el
+αραβική πίτα ολικής,pita_wholewheat,manual
+Χυλός βρώμης,porridge,name_el
+κουάκερ,porridge,manual
+βρώμη,porridge,manual
+Καστανό ρύζι,brown_rice,name_el
+ρύζι καστανό,brown_rice,manual
+ρύζι ολικής,brown_rice,manual
+Ζυμαρικά ολικής άλεσης,pasta_wholewheat,name_el
+μακαρόνια ολικής,pasta_wholewheat,manual
+Πλιγούρι,bulgur,name_el
+Κράκερ ολικής άλεσης,crackers_wholewheat,name_el
+Φρυγανιές ολικής,rusks_wholewheat,name_el
+φρυγανιά ολικής,rusks_wholewheat,manual
+Μούσλι,muesli,name_el
+Δημητριακά πρωινού πίτουρο,bran_flakes,name_el
+δημητριακά με πίτουρο,bran_flakes,manual
+Δημητριακά πρωινού ολικής σιταριού,shredded_wheat,name_el
+Ψωμί λευκό,bread_white,name_el
+ψωμί,bread_white,manual
+άσπρο ψωμί,bread_white,manual
+Ψωμί χωριάτικο,bread_village,name_el
+χωριάτικο ψωμί,bread_village,manual
+προζυμένιο ψωμί,bread_village,manual
+Πίτα αραβική,pita_white,name_el
+αραβική πίτα,pita_white,manual
+Ψωμάκι,bread_roll,name_el
+ψωμάκια,bread_roll,manual
+Ρύζι λευκό,rice_white,name_el
+ρύζι,rice_white,manual
+πιλάφι,rice_white,manual
+Μακαρόνια,pasta_white,name_el
+ζυμαρικά,pasta_white,manual
+σπαγγέτι,pasta_white,manual
+μακαρονάκια,pasta_white,manual
+Κράκερ,crackers,name_el
+κράκερς,crackers,manual
+Φρυγανιές,rusks,name_el
+φρυγανιά,rusks,manual
+Κορν φλέικς,cornflakes,name_el
+δημητριακά καλαμποκιού,cornflakes,manual
+Δημητριακά ρυζιού με σοκολάτα,rice_cereal_choco,name_el
+δημητριακά σοκολάτας,rice_cereal_choco,manual
+Πίτσα μαργαρίτα,pizza,name_el
+πίτσα,pizza,manual
+Πατάτες βραστές,potato_boiled,name_el
+βραστές πατάτες,potato_boiled,manual
+πατάτα βραστή,potato_boiled,manual
+Πατάτες ψητές με τη φλούδα,potato_baked,name_el
+ψητή πατάτα,potato_baked,manual
+Πουρές πατάτας,potato_mashed,name_el
+πουρές,potato_mashed,manual
+Πατάτες τηγανητές,french_fries,name_el
+τηγανητές πατάτες,french_fries,manual
+πατατούλες,french_fries,manual
+Γάλα πλήρες,milk_whole,name_el
+γάλα,milk_whole,manual
+Γάλα ελαφρύ,milk_semi,name_el
+γάλα ημιαποβουτυρωμένο,milk_semi,manual
+γάλα light,milk_semi,manual
+Γάλα κακάο,chocolate_milk,name_el
+κακάο,chocolate_milk,manual
+σοκολατούχο γάλα,chocolate_milk,manual
+Γιαούρτι,yogurt,name_el
+γιαουρτάκι,yogurt,manual
+Γιαούρτι στραγγιστό,greek_yogurt,name_el
+στραγγιστό γιαούρτι,greek_yogurt,manual
+Γιαούρτι στραγγιστό πλήρες,greek_yogurt_whole,name_el
+γιαούρτι στραγγιστό πλήρες,greek_yogurt_whole,manual
+Φέτα,feta,name_el
+τυρί φέτα,feta,manual
+Γραβιέρα,graviera,name_el
+Τυρί γκούντα,gouda,name_el
+γκούντα,gouda,manual
+Τυρί ένταμ,edam,name_el
+ένταμ,edam,manual
+Μοτσαρέλα,mozzarella,name_el
+Τυρί κότατζ,cottage_cheese,name_el
+κότατζ,cottage_cheese,manual
+Τυρί κρέμα,cream_cheese,name_el
+Παρμεζάνα τριμμένη,parmesan,name_el
+τριμμένο τυρί,parmesan,manual
+Χαλούμι,halloumi,name_el
+χαλλούμι,halloumi,manual
+Τζατζίκι,tzatziki,name_el
+Σολομός,salmon,name_el
+σολομό,salmon,manual
+Σαρδέλες κονσέρβα,sardines,name_el
+σαρδέλες,sardines,manual
+σαρδέλα,sardines,manual
+Τόνος κονσέρβα σε νερό,tuna_water,name_el
+τόνος,tuna_water,manual
+τονοσαλάτα,tuna_water,manual
+Τόνος κονσέρβα σε λάδι,tuna_oil,name_el
+τόνος σε λάδι,tuna_oil,manual
+Μπακαλιάρος ψητός,cod,name_el
+μπακαλιάρος,cod,manual
+Λαβράκι,sea_bass,name_el
+λαβράκια,sea_bass,manual
+Σκουμπρί,mackerel,name_el
+σκουμπριά,mackerel,manual
+Πέστροφα,trout,name_el
+Γαρίδες,shrimp,name_el
+γαρίδα,shrimp,manual
+Καλαμαράκια τηγανητά,squid_fried,name_el
+καλαμάρι,squid_fried,manual
+καλαμαράκια,squid_fried,manual
+Χταπόδι,octopus,name_el
+Ψαροκροκέτες,fish_fingers,name_el
+fish sticks,fish_fingers,manual
+Αμύγδαλα,almonds,name_el
+αμύγδαλο,almonds,manual
+Καρύδια,walnuts,name_el
+καρύδι,walnuts,manual
+Φιστίκια Αιγίνης,pistachios,name_el
+φιστίκι αιγίνης,pistachios,manual
+Φιστίκια αράπικα,peanuts,name_el
+αράπικα φιστίκια,peanuts,manual
+φυστίκια,peanuts,manual
+Κάσιους,cashews,name_el
+Φουντούκια,hazelnuts,name_el
+φουντούκι,hazelnuts,manual
+Ηλιόσποροι,sunflower_seeds,name_el
+πασατέμπος,sunflower_seeds,manual
+Ταχίνι,tahini,name_el
+Φυστικοβούτυρο,peanut_butter,name_el
+Κοτόπουλο στήθος ψητό,chicken_breast,name_el
+κοτόπουλο,chicken_breast,manual
+στήθος κοτόπουλο,chicken_breast,manual
+Κοτόπουλο μπούτι ψητό,chicken_thigh,name_el
+μπούτι κοτόπουλο,chicken_thigh,manual
+Κοτόπουλο μπουτάκι με πέτσα,chicken_drumstick,name_el
+μπουτάκι κοτόπουλο,chicken_drumstick,manual
+κοτομπουκιές,chicken_drumstick,manual
+Γαλοπούλα ψητή,turkey,name_el
+γαλοπούλα,turkey,manual
+Μπιφτέκι μοσχαρίσιο,beef_patty,name_el
+μπιφτέκι,beef_patty,manual
+μπιφτέκια,beef_patty,manual
+Μοσχάρι μπριζόλα ψητή,beef_steak,name_el
+μοσχαρίσια μπριζόλα,beef_steak,manual
+μοσχάρι,beef_steak,manual
+Μοσχαράκι ψητό,veal_roast,name_el
+μοσχαράκι,veal_roast,manual
+Χοιρινή μπριζόλα ψητή,pork_chop,name_el
+χοιρινή μπριζόλα,pork_chop,manual
+χοιρινό,pork_chop,manual
+Αρνί ψητό,lamb,name_el
+αρνί,lamb,manual
+αρνάκι,lamb,manual
+παϊδάκια,lamb,manual
+Συκώτι μοσχαρίσιο,beef_liver,name_el
+συκώτι,beef_liver,manual
+συκωτάκια,beef_liver,manual
+Καλαμάκι χοιρινό,pork_skewer,name_el
+καλαμάκι,pork_skewer,manual
+σουβλάκι χοιρινό,pork_skewer,manual
+Γύρος κρέας,gyros_meat,name_el
+γύρος,gyros_meat,manual
+Χάμπουργκερ,hamburger,name_el
+Πίτα με καλαμάκι,pita_souvlaki,name_el
+πιτόγυρο καλαμάκι,pita_souvlaki,manual
+Πίτα γύρος,pita_gyros,name_el
+πιτόγυρο,pita_gyros,manual
+Μουσακάς,moussaka,name_el
+μουσακά,moussaka,manual
+Παστίτσιο,pastitsio,name_el
+Μακαρόνια με κιμά,spaghetti_bolognese,name_el
+σπαγγέτι με κιμά,spaghetti_bolognese,manual
+μακαρόνια μπολονέζ,spaghetti_bolognese,manual
+Λαζάνια,lasagne,name_el
+λαζάνια με κιμά,lasagne,manual
+Σουτζουκάκια,soutzoukakia,name_el
+κεφτεδάκια με σάλτσα,soutzoukakia,manual
+Λαχανοντολμάδες,cabbage_rolls,name_el
+Ντολμαδάκια γιαλαντζί,dolmades,name_el
+ντολμάδες γιαλαντζί,dolmades,manual
+ντολμαδάκια,dolmades,manual
+Αυγό βραστό,egg_boiled,name_el
+αυγό,egg_boiled,manual
+αυγά βραστά,egg_boiled,manual
+Αυγό τηγανητό,egg_fried,name_el
+αυγά τηγανητά,egg_fried,manual
+αυγό μάτι,egg_fried,manual
+Αυγά χτυπητά,egg_scrambled,name_el
+αυγά σκραμπλ,egg_scrambled,manual
+Ομελέτα,omelette,name_el
+ομελέτα απλή,omelette,manual
+Ζαμπόν,ham,name_el
+Γαλοπούλα αλλαντικό,turkey_deli,name_el
+γαλοπούλα καπνιστή,turkey_deli,manual
+Σαλάμι,salami,name_el
+Λουκάνικο,frankfurter,name_el
+λουκάνικα,frankfurter,manual
+λουκάνικο φρανκφούρτης,frankfurter,manual
+Μπέικον,bacon,name_el
+Μορταδέλα,mortadella,name_el
+Πατατάκια,crisps,name_el
+πατατάκι,crisps,manual
+Γαριδάκια,corn_puffs,name_el
+Πρέτσελ,pretzels,name_el
+κριτσίνια πρέτσελ,pretzels,manual
+Ποπ κορν,popcorn,name_el
+ποπκόρν,popcorn,manual
+Σοκολάτα γάλακτος,milk_chocolate,name_el
+σοκολάτα,milk_chocolate,manual
+Μπισκότα με σοκολάτα,choc_chip_cookies,name_el
+κουκίς σοκολάτας,choc_chip_cookies,manual
+Μπισκότα βουτύρου,butter_cookies,name_el
+μπισκότα,butter_cookies,manual
+κουλουράκια,butter_cookies,manual
+Κέικ,pound_cake,name_el
+κέηκ,pound_cake,manual
+Κέικ σοκολάτας με γλάσο,chocolate_cake,name_el
+τούρτα σοκολάτα,chocolate_cake,manual
+σοκολατόπιτα,chocolate_cake,manual
+Κρουασάν,croissant,name_el
+κρουασάν βουτύρου,croissant,manual
+Ντόνατ,doughnut,name_el
+ντόνατς,doughnut,manual
+Παγωτό,ice_cream,name_el
+παγωτό βανίλια,ice_cream,manual
+Ρυζόγαλο,rice_pudding,name_el
+Μέλι,honey,name_el
+Μαρμελάδα,jam,name_el
+Ζάχαρη,sugar,name_el
+Ζελεδάκια,gummies,name_el
+καραμέλες ζελέ,gummies,manual
+Πραλίνα φουντουκιού,hazelnut_spread,name_el
+πραλίνα,hazelnut_spread,manual
+Μπακλαβάς,baklava,name_el
+Αναψυκτικό κόλα,cola,name_el
+κόλα,cola,manual
+Πορτοκαλάδα αναψυκτικό,orange_soda,name_el
+πορτοκαλάδα,orange_soda,manual
+Λεμονάδα αναψυκτικό,lemon_soda,name_el
+λεμονάδα,lemon_soda,manual
+γκαζόζα,lemon_soda,manual
+Φρουτοποτό πορτοκάλι,orange_drink,name_el
+φρουτοποτό,orange_drink,manual
+Φρουτοποτό πολυβιταμίνη,fruit_punch,name_el
+Ελαιόλαδο,olive_oil,name_el
+λάδι,olive_oil,manual
+Βούτυρο,butter,name_el
+Μαργαρίνη,margarine,name_el
+Ηλιέλαιο,sunflower_oil,name_el
+σπορέλαιο,sunflower_oil,manual
+Μαγιονέζα,mayonnaise,name_el
+μαγιονέζ,mayonnaise,manual
+Ελιές,olives,name_el
+ελιά,olives,manual
+Ταραμοσαλάτα,taramasalata,name_el
+Φακές σούπα,lentil_soup,name_el
+φακή σούπα,lentil_soup,manual
+φακόσουπα,lentil_soup,manual
+Ντομάτες γεμιστές με κιμά,stuffed_tomatoes,name_el
+ντομάτες γεμιστές,stuffed_tomatoes,manual
+Κεφτεδάκια,keftedes,name_el
+κεφτέδες,keftedes,manual
+κεφτέδες τηγανητοί,keftedes,manual
+Τοστ ζαμπόν τυρί,toast_ham_cheese,name_el
+τοστ με ζαμπόν και τυρί,toast_ham_cheese,manual
+Τυρόπιτα,tiropita,name_el
+τυροπιτάκι,tiropita,manual
+Μπριάμ,briam,name_el

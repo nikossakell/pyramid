@@ -1,7 +1,7 @@
 """
 GET/PATCH /me — ΜΟΝΟ {arm, avatar_id, photo_available, photo_status}. Καμία άλλη πληροφορία για το παιδί.
 
-photo_status: "unavailable" αν δεν υπάρχει ρυθμισμένη διαδρομή φωτογραφίας (σήμερα μόνο η demo, με DEMO_MODE)·
+photo_status: "unavailable" αν δεν υπάρχει ρυθμισμένη διαδρομή φωτογραφίας (PHOTO_CONTENT_FILTER=real και PHOTO_RECOGNIZER=olivegemma, μοντέλα φορτωμένα)·
 αλλιώς "suspended" αν ο κωδικός είναι σε αναστολή φωτογραφίας· αλλιώς "available". photo_available = "available".
 """
 from datetime import datetime

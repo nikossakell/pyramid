@@ -1,6 +1,6 @@
 /**
  * Screenshots κάθε οθόνης σε 360 / 768 / 1024 / 1440 px (Στάδιο 4 του responsive) με Playwright Chromium,
- * πάνω σε demo backend (scripts/demo_backend.sh) και `npm run dev`. Έξοδος: frontend/screenshots/ (στο .gitignore).
+ * on a local backend (backend/README.md: make seed + scripts/create_participant.py) and `npm run dev`. Έξοδος: frontend/screenshots/ (στο .gitignore).
  * Σε κάθε πλάτος ελέγχει: καμία οριζόντια κύλιση, HelpButton ορατό, Tab φτάνει σε όλα τα κουμπιά, Esc κλείνει dialogs.
  *
  *   PYRAMID_KEY=<κλειδί παιδιού> node scripts/screenshots.mjs [--only S04,S05] [--widths 360,1440]
@@ -21,7 +21,7 @@ const args = process.argv.slice(2)
 const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : def }
 const WIDTHS = opt('--widths', '360,768,1024,1440').split(',').map(Number)
 const ONLY = opt('--only', '').split(',').filter(Boolean)
-if (!KEY) { console.error('PYRAMID_KEY λείπει (κλειδί demo παιδιού από το scripts/demo_backend.sh)'); process.exit(2) }
+if (!KEY) { console.error('PYRAMID_KEY missing (a child key from scripts/create_participant.py)'); process.exit(2) }
 mkdirSync(OUT, { recursive: true })
 
 async function shoot(p) {

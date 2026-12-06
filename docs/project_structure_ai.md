@@ -21,9 +21,10 @@
 
 | Κομμάτι | Κώδικας | Έλεγχος | Πιλότος | Τι λείπει |
 |---|---|---|---|---|
-| **Backend πυρήνας** (login με κλειδί, γεύματα, ημέρες, αναστολή, admin, audit append-only) | ✅ | ✅ 916 tests | 🟡 | Test του audit σε πραγματική PostgreSQL· Docker/HTTPS (§10) |
-| **Rule engine** (EFSA, 10 κανόνες, ασφάλεια) | ✅ | ✅ unit | 🧪 | Τρέχει με **24 demo τρόφιμα**· πραγματικός πίνακας τροφίμων |
-| **Κείμενο → τρόφιμα** (ντετερμινιστικό) και **όνομα → `food_id`** | ✅ | ✅ | 🧪 | Πραγματικός πίνακας και συνώνυμα |
+| **Backend πυρήνας** (login με κλειδί, γεύματα, ημέρες, αναστολή, admin, audit append-only) | ✅ | ✅ ~990 tests· triggers σε PostgreSQL· `make smoke` | 🟡 | HTTPS, VM ΑΠΘ (§10) |
+| **Πίνακες τροφίμων** (PostgreSQL, migration 005· Ciqual 2025 κυρίως, CoFID 2021, USDA FDC· 194 τρόφιμα) | ✅ | ✅ build, seed | 🟡 | Έγκριση διαιτολόγου: μερίδες (συμβάσεις), ομάδες, `docs/food_tables_report.md`· `data/missing_dishes.csv` |
+| **Rule engine** (EFSA, 10 κανόνες, ασφάλεια) | ✅ | ✅ unit | 🟡 | Με πραγματικά τρόφιμα· λείπουν τιμές (folate, βιτ. A/D) σε μερικά τρόφιμα (αναφορά) |
+| **Κείμενο → τρόφιμα** (ντετερμινιστικό) και **όνομα → `food_id`** | ✅ | ✅ | 🟡 | Αμφίσημες λέξεις (σουβλάκι, τοστ, γεμιστά…) στην αναφορά τροφίμων |
 | **Ανατροφοδότηση** (σταθερά κείμενα + validator 0.3) | ✅ | ✅ | 🟡 | Έγκριση όρων validator (παιδίατρος, διαιτολόγος) |
 | **Krikri** (αναδιατύπωση στο παρασκήνιο) | ✅ | 🟡 ψεύτικο LLM | ⬜ | Το v3a **δεν έχει τρέξει**· απόφαση για `PRESENTER_TIMEOUT_SECONDS`· κριτική γιατρού |
 | **Food gate #1** (browser, MobileNetV3) | ✅ | 🟡 golden σε Skia | 🟡 | Δοκιμή σε πραγματικά κινητά |
@@ -31,13 +32,13 @@
 | **Face gate** (server, YuNet) | ✅ | ✅ cv2, golden, v1/v2 | 🟡 | Recall σε πραγματικά πρόσωπα **άγνωστο**· DPIA |
 | **Face gate** (browser) | ✅ | ✅ golden ίδιο με τον server, vitest, build | 🟡 | Δοκιμή σε πραγματικά κινητά (στο τέλος, μαζί με τις υπόλοιπες δοκιμές)· recall σε πρόσωπα άγνωστο |
 | **Food gate #2** (server, EfficientNet + SigLIP) | ✅ | ✅ v2 | 🟡 | **Το κριτήριο v2 δεν περνά** (άνω όριο FAR 2,08%)· απόφαση επιβλέποντα |
-| **Αναγνώριση πιάτου** (OliveGemma-3B) | ✅ | 🟡 Colab/Kaggle T4 | 🟡 | Μέτρηση στη GPU του ΑΠΘ· label map προς πραγματικά τρόφιμα |
+| **Αναγνώριση πιάτου** (OliveGemma-3B) | ✅ | 🟡 Colab/Kaggle T4 | 🟡 | Μέτρηση στη GPU του ΑΠΘ· label map 337 ετικέτες, 30 χωρίς τρόφιμο |
 | **Frontend PWA** (S01–S12: είσοδος, σήμερα, καταγραφή, ιστορικό, προφίλ) | ✅ | ✅ vitest, build | 🟡 | Δοκιμή σε κινητά· εγκρίσεις κειμένων `[*προς έγκριση]` |
 | **Κάρτες** (backend: κανόνες, νυχτερινή εργασία, `GET /cards`) | ✅ | ✅ | 🟡 | Κατάλογος καρτών (μόνο πρόταση) |
-| **Κάρτες** (frontend, S14) και **παιχνίδι Unity** | ⬜ | – | ⬜ | Καρτέλα placeholder· ο φάκελος `game/` έχει μόνο `.gitkeep` |
+| **Κάρτες** (frontend, S14) και **παιχνίδι** (JavaScript, αργότερα) | ⬜ | – | ⬜ | Καρτέλα placeholder· `game/README.md` |
 | **Βοηθός / RAG** (`POST /ask`, καρτέλα «Βοηθός») | 🔵 ανάκτηση · ⬜ απάντηση | 🟡 | ⬜ | `/ask` δίνει **501**· ευρετήριο draft (§6) |
 | **Αυτόματος εντοπισμός κινδύνου** (`safety_monitoring`) | ⬜ | – | ⬜ | Τα alerts δημιουργούνται μόνο με CLI· απόφαση παιδιάτρου |
-| **Deployment** (Docker, Nginx, VM ΑΠΘ) | 🟡 | ⬜ | ⬜ | Διαδρομές μοντέλων στο container, HTTPS, `make models`/`make rag` είναι stubs |
+| **Deployment** (Docker, Nginx, VM ΑΠΘ) | 🟡 | ⬜ | ⬜ | HTTPS, VM ΑΠΘ. `./models` → `/models` στο container, `make models`/`rag`/`seed` υλοποιημένα |
 | **Τεκμηρίωση ηθικής** (DPIA, GDPR) | 🟡 outline | – | ⬜ | Στάδιο 3 (§10)· συγκέντρωση των ανοιχτών στο `docs/dpia.md` §7 |
 
 ### 1.2 Τα μοντέλα με μια ματιά
@@ -51,8 +52,8 @@
 | Food gate #2 (server) | EfficientNet-B0 (ONNX) + SigLIP | 🟡 Λειτουργεί. **Το κριτήριο v2 δεν περνά** (§4.3) |
 | Αναγνώριση πιάτου | OliveGemma-3B | 🟡 ~26 λεπτά/εικόνα στη CPU ανάπτυξης· **2,6 s στη T4 (float16)** |
 | Κείμενο → τρόφιμα | Ντετερμινιστικοί κανόνες, **χωρίς LLM** | ✅ Η εξαγωγή με Krikri είναι ⬜ |
-| Όνομα → `food_id` | Ακριβές όνομα, συνώνυμα, fuzzy | 🧪 Ο κώδικας είναι έτοιμος, αλλά με **24 demo τρόφιμα** |
-| Διατροφική αξιολόγηση | Rule engine (EFSA), **χωρίς AI** | 🟡 Λειτουργεί, με demo πίνακα τροφίμων |
+| Όνομα → `food_id` | Ακριβές όνομα, συνώνυμα, fuzzy | 🟡 194 πραγματικά τρόφιμα, 402 συνώνυμα |
+| Διατροφική αξιολόγηση | Rule engine (EFSA), **χωρίς AI** | 🟡 Λειτουργεί με τους πραγματικούς πίνακες (Ciqual, CoFID, USDA)· πολλές τιμές «< όριο» μένουν άγνωστες (νάτριο σε 31 τρόφιμα) |
 | Φιλική διατύπωση | Krikri-8B (προαιρετικό, στο παρασκήνιο) + validator 0.3 | 🟡 Χωρίς Krikri δίνει σταθερά κείμενα. Το πραγματικό Krikri **δεν έχει μετρηθεί** με τη ροή της εφαρμογής |
 | RAG: ευρετήριο και ανάκτηση | multilingual-e5-large + ChromaDB + BM25 | 🔵 Υπάρχει ευρετήριο **draft**, φτιαγμένο πριν από τα φίλτρα |
 | RAG: απάντηση (`POST /ask`) | Krikri πάνω σε αποσπάσματα | ⬜ Επιστρέφει **501** |
@@ -70,6 +71,7 @@
 | 01/12 | Eval v3a του Krikri μέσω της ροής της εφαρμογής, notebook Kaggle (**δεν έχει τρέξει**) | `2026-12-01_eval_v3a.txt` |
 | 01–04/12 | Face gate (YuNet): Στάδια Α (μοντέλο, αποκωδικοποίηση), Β (server), Δ (μέτρηση, 0,75) | `2026-12-01_face_gate.txt` |
 | 03/12 | OliveGemma στη Kaggle T4: float16 2,61 s/φωτογραφία, 5,85 GiB VRAM, ίδιο όνομα πιάτου με float32 σε 42/42 | `2026-12-03_olivegemma_kaggle.md` |
+| 04–06/12 | Καθαρισμός (`docs/cleanup_2026-12.md`): PostgreSQL και πίνακες τροφίμων στη βάση· πραγματικά τρόφιμα (Ciqual, CoFID, USDA), μερίδες, συνώνυμα, label map· 5 ομάδες μόνο για ταξινόμηση· αφαίρεση demo, stubs, Unity· `make models`/`rag`/`seed`/`smoke` | `2026-12-04_food_groups_classification.txt`, `2026-12-04_portion_conventions.txt` |
 | 04/12 | Face gate στον browser (Στάδιο Γ): YuNet με onnxruntime-web πριν το food gate #1· κοινό `face_gate_params.json` με τον server· μεταφορά του Pillow BILINEAR (MIT-CMU)· νέο όνομα cache στον service worker | `2026-12-01_face_gate.txt` (Αποφάσεις 21–25) |
 
 ---
@@ -83,35 +85,34 @@ pyramid/
 │   │   ├── __init__.py           ORT_DISABLE_TELEMETRY=1 πριν από κάθε άλλο import
 │   │   ├── main.py               δημιουργία εφαρμογής, φόρτωση φίλτρων στην εκκίνηση
 │   │   ├── config.py             ρυθμίσεις και pins μοντέλων (MODEL_PINS)
-│   │   ├── api/                  endpoints (meals, feedback, foods, cards, admin, ask…)· game, webhooks ⬜
+│   │   ├── api/                  endpoints (meals, feedback, foods, cards, admin, ask 501…)
 │   │   ├── services/             photo_pipeline, suggestion, feedback (+ ουρά Krikri), food_catalog, analysis_audit…
 │   │   ├── core/audit.py         μοναδικό σημείο εγγραφής στο audit (append-only)
 │   │   ├── db/                   μοντέλα SQLAlchemy (ORM, ΟΧΙ μοντέλα AI)
-│   │   └── jobs/                 νυχτερινές κάρτες ✅ · scheduler, safety_monitoring ⬜
+│   │   └── jobs/                 νυχτερινές κάρτες ✅ · safety_monitoring ⬜
 │   ├── ai_pipeline/              όλη η λογική AI (§3–§6)· δεν εξαρτάται από το app/
 │   │   ├── vision/               content_filter (NSFW, food gate #2), face_gate + yunet (face gate), olivegemma
-│   │   ├── text/                 client του Krikri· krikri_text_extractor ⬜
+│   │   ├── text/                 client του Krikri, ντετερμινιστικός extractor κειμένου
 │   │   ├── presentation/         presenter, prompts, safety_validator (μηνύματα προς το παιδί)
 │   │   ├── rag/                  ευρετήριο και ανάκτηση· rag_qa ⬜
 │   │   └── food_resolver.py      όνομα → food_id
 │   ├── rule_engine/              κανόνες EFSA και ασφάλειας, χωρίς AI
-│   ├── alembic/                  4 migrations
-│   ├── rag_db/                   [τοπικά] ευρετήριο ChromaDB
-│   ├── models/                   παλιές, κενές θέσεις (.gitkeep)· τα βάρη είναι στο /models
-│   └── tests/                    unit, api, integration, fixtures· e2e/ και 4 integration είναι stubs
+│   ├── alembic/                  5 migrations (005: πίνακες τροφίμων)
+│   ├── rag_db/                   [τοπικά] ευρετήριο ChromaDB (make rag)
+│   └── tests/                    unit, api, integration, fixtures (fixture_*), fakes.py (ψεύτικα φίλτρα φωτογραφίας)
 ├── frontend/                     Vue 3 PWA
 │   ├── src/ml/                   foodGate.ts, foodGatePin.ts, imagePrep.ts, faceGate.ts, yunet.ts, LICENSE-Pillow.txt
 │   ├── src/sw/sw.js              service worker, με χωριστή cache για τα μοντέλα
 │   ├── tests/                    vitest (μαζί με τα golden)
 │   └── public/models/            [τοπικά] food_gate/ και face_gate/, αντίγραφα από το sync_models.sh
-├── models/                       [τοπικά] βάρη μοντέλων, ~6,8 GB
-├── data/                         πίνακες EFSA, λεξικά, demo τρόφιμα· efsa_pdfs/ [τοπικά]
+├── models/                       [τοπικά] βάρη μοντέλων, ~6,8 GB (make models)· στο container: /models
+├── data/                         EFSA, λεξικά, πίνακες τροφίμων (παράγονται), food_selection.csv, sources.csv· raw/ και efsa_pdfs/ [τοπικά]
 ├── docs/                         τεκμηρίωση, decisions/, results/, design/
-├── scripts/                      εργαλεία, benchmarks, eval, RAG (μερικά ⬜, §9)
-├── notebooks/                    2 notebooks Krikri (Kaggle v2, v3a) + 7 placeholders (~0,5 KB το καθένα)
-├── game/                         Unity: μόνο η δομή φακέλων (.gitkeep)
+├── scripts/                      πίνακες τροφίμων, seed, μοντέλα, RAG, smoke test, benchmarks, eval (export_pilot_data ⬜)
+├── notebooks/                    2 notebooks Krikri (Kaggle v2, v3a)
+├── game/                         μόνο README (παιχνίδι σε JavaScript, αργότερα)
 ├── pilot_study/ paper/ thesis/   υλικό μελέτης και συγγραφής
-└── nginx/ docker-compose*.yml    deployment (εκκρεμεί η αλλαγή για τα μοντέλα, §10)
+└── nginx/ docker-compose*.yml    deployment· docker-compose.dev.yml: PostgreSQL ανάπτυξης
 ```
 
 ---
@@ -247,7 +248,7 @@ SERVER (η εικόνα μένει μόνο στη RAM)
 
 **OliveGemma** · `OliveGemmaRecognizer` στο `backend/ai_pipeline/vision/olivegemma.py`
 - Ρωτά το όνομα του πιάτου και κρατά έως 3 απαντήσεις (beam search). Τρέχει ένα inference τη φορά, με όριο ουράς.
-- Αντιστοιχίζει τις ετικέτες μέσω του `data/olivegemma_label_map.csv` (59 γραμμές προς τα **demo** τρόφιμα).
+- Αντιστοιχίζει τις ετικέτες μέσω του πίνακα `olivegemma_label_map` της βάσης (337 ετικέτες, 30 χωρίς τρόφιμο· `make seed`).
 - **«Σίγουρο»:** η 1η ετικέτα αντιστοιχίζεται, και η 2η (αν αντιστοιχίζεται) είναι το ίδιο τρόφιμο ή της ίδιας
   ομάδας. Αλλιώς **«ίσως»**. Δεν βασίζεται σε σκορ του μοντέλου.
 - Τα πιθανά υλικά είναι κλειστά (`OLIVEGEMMA_INGREDIENTS=false`). Εκκρεμεί απόφαση διαιτολόγου.
@@ -379,8 +380,7 @@ data/rag_sources.csv (sha256, έγκριση) → PDF → καθαρό κείμ�
 | e5 | Υπάρχει στην cache του Hugging Face (2,24 GB), αλλά **χωρίς pin** (`@default`). Ο κώδικας του e5 δεν επιβάλλει λειτουργία εκτός σύνδεσης |
 
 - Το RAG είναι **ξεχωριστό** από τις ημερήσιες συστάσεις. Οι τιμές αναφοράς προέρχονται μόνο από το `efsa_drv.csv`.
-- Το σωστό script είναι το **`scripts/ingest_rag_sources.py`**. Το `ingest_efsa_pdfs.py`, που καλεί το `make rag`,
-  είναι stub.
+- Το script είναι το **`scripts/ingest_rag_sources.py`** (`make rag`, μόνο εγκεκριμένες πηγές· `RAG_FLAGS=--allow-draft`).
 - Πριν συνδεθεί στο `/ask` χρειάζονται τουλάχιστον: εγκεκριμένες πηγές, νέο build, pin του e5, ανθρώπινη αξιολόγηση,
   κατώφλι «δεν ξέρω» και έλεγχος ασφαλείας της απάντησης. Στο frontend η καρτέλα «Βοηθός» δείχνει placeholder (με το
   M08 AIDisclosure).
@@ -394,9 +394,8 @@ data/rag_sources.csv (sha256, έγκριση) → PDF → καθαρό κείμ�
 | Ρύθμιση | Προεπιλογή | Σημασία |
 |---|---|---|
 | `ENVIRONMENT` | καμία, **υποχρεωτική** | `development`, `test` ή `production` |
-| `PHOTO_CONTENT_FILTER` | `none` | `none` (503), `demo` ή `real` (NSFW + face gate + food gate #2, φορτώνονται μαζί) |
-| `PHOTO_RECOGNIZER` | `none` | `none` (503), `demo` ή `olivegemma` |
-| `DEMO_MODE` | `false` | Βάζει demo όπου υπάρχει `none`. **Μόνο σε development**, όπως κάθε demo |
+| `PHOTO_CONTENT_FILTER` | `none` | `none` (503) ή `real` (NSFW + face gate + food gate #2, φορτώνονται μαζί) |
+| `PHOTO_RECOGNIZER` | `none` | `none` (503) ή `olivegemma` |
 | `NSFW_THRESHOLD` | `0.5` | Μη μετρημένο |
 | `FACE_THRESHOLD` | `0.75` | Από τον κανόνα του Σταδίου Δ· μόνο με κριτήριο ψευδώς θετικών. Προεπιλογή (και pins `FACE_*`) από το `face_gate_params.json`, κοινό με τον browser |
 | `FOOD_GATE_METADATA`, `FOOD_GATE_ONNX_DIR`, `SIGLIP_DIR`, `NSFW_DIR`, `FACE_GATE_DIR` | `<repo>/models/…` | Διαδρομές μοντέλων |
@@ -419,22 +418,21 @@ data/rag_sources.csv (sha256, έγκριση) → PDF → καθαρό κείμ�
 | Pins μοντέλων | Κάθε αλλαγή τους φαίνεται σε diff |
 | `docs/`, μαζί με τα `decisions/` | Τεκμηρίωση και αποφάσεις |
 | `docs/results/` | Metadata, κατώφλια, αποτελέσματα και σκορ v2, μέτρηση face gate, Krikri v2, χρόνοι. **Καμία εικόνα** |
-| `data/*.csv` | EFSA, λεξικά, label map, demo τρόφιμα, λίστα πηγών RAG |
+| `data/*.csv` | EFSA, λεξικά, πίνακες τροφίμων (παράγονται από το `make food-tables`), `food_selection.csv`, `sources.csv`, label map, λίστα πηγών RAG |
 | `.env.example`, lockfiles, Docker, Nginx | **Ποτέ** πραγματικό `.env` |
-| `.gitkeep` | Κρατούν τη δομή των φακέλων |
 
 ### 8.2 Μόνο τοπικά, git-ignored 🔒
 
 | Τι | Μέγεθος | Κανόνας στο `.gitignore` | Πώς επανέρχεται |
 |---|---|---|---|
-| **`models/food_gate_{server,browser}/`** | ~22 MB | `models/`, `*.onnx` | ⚠️ **Μόνο από backup ή το αρχικό Kaggle output** |
-| `models/siglip-…/`, `models/nsfw_…/` | ~1,1 GB | `models/`, `*.safetensors` | Hugging Face, με τα pins της §4.1 |
-| `models/face_gate/` | 230 KB | `models/` | GitHub `opencv/opencv_zoo`, commit και sha256 της §4.1 (MIT) |
-| `models/olivegemma-3b/` | 5,7 GB | `models/`, `*.safetensors` | Hugging Face, με το revision της §4.1 (άδεια Gemma) |
+| **`models/food_gate_{server,browser}/`** | ~22 MB | `models/`, `*.onnx` | ⚠️ **Μόνο από backup ή το αρχικό Kaggle output**· `make models FOOD_GATE_FROM=<φάκελος>` τα αντιγράφει και ελέγχει |
+| `models/siglip-…/`, `models/nsfw_…/` | ~1,1 GB | `models/`, `*.safetensors` | `make models` (Hugging Face, pins της §4.1, έλεγχος sha256) |
+| `models/face_gate/` | 230 KB | `models/` | `make models` (GitHub `opencv/opencv_zoo`, commit και sha256 της §4.1, MIT) |
+| `models/olivegemma-3b/` | 5,7 GB | `models/`, `*.safetensors` | `make models` (Hugging Face, revision της §4.1, άδεια Gemma) |
+| `data/raw/` | ~1 GB | `data/raw/` | Λήψεις Ciqual / USDA / CoFID / Prolepsis· URL και sha256 στο `data/sources.csv` (μόνο για `make food-tables`) |
 | `frontend/public/models/{food_gate,face_gate}/*` | 6,1 MB | `frontend/public/models/` | `scripts/sync_models.sh` |
-| `backend/rag_db/*` | ~32 MB | `backend/rag_db/**` | `scripts/ingest_rag_sources.py` (θέλει PDF και e5) |
+| `backend/rag_db/*` | ~32 MB | `backend/rag_db/**` | `make rag` (`scripts/ingest_rag_sources.py`, θέλει PDF και e5) |
 | `data/efsa_pdfs/*.pdf` | ~40 MB | `data/efsa_pdfs/**` | Για τις πηγές RAG: URL και sha256 στο `rag_sources.csv` |
-| `ml_data/**` | κενό | `ml_data/**` | – |
 | `venv/` | 6,2 GB | `venv/` | Νέο venv και εγκατάσταση από το `pyproject.toml` (με `[dev]`: opencv-python, scipy) |
 | `frontend/node_modules/`, `frontend/dist/` | 288 MB, 21 MB | `node_modules/`, `dist/` | `npm ci`, `npm run build` |
 | `frontend/screenshots/` | 9,4 MB | `frontend/screenshots/` | `frontend/scripts/screenshots.mjs` (μπορεί να θέλει ενημέρωση, §10) |
@@ -468,16 +466,15 @@ data/rag_sources.csv (sha256, έγκριση) → PDF → καθαρό κείμ�
 
 ### 8.4 Μετά από καθαρό `git clone`
 
-Χωρίς τα βάρη δουλεύουν το backend, το κείμενο, η αναζήτηση, οι κανόνες και τα demo. Για τα πραγματικά φίλτρα:
+Χωρίς τα βάρη δουλεύουν το backend, το κείμενο, η αναζήτηση και οι κανόνες (με `make db-up && make migrate &&
+make seed`). Για τα πραγματικά φίλτρα:
 
-1. **ONNX:** αντίγραψε από το backup κάθε `.onnx` **μαζί με το metadata** στο `models/food_gate_server/` και στο
-   `models/food_gate_browser/`.
-2. **Hugging Face:** κατέβασε SigLIP και Falconsai με τα revisions της §4.1 (χωρίς `*.pt`/`*.bin`). Γράψε το
-   αντίστοιχο revision στο `REVISION.txt` κάθε φακέλου και σύγκρινε το sha256. Το `scripts/download_models.py` και το
-   `make models` **δεν το κάνουν** (⬜).
-3. **YuNet:** `face_detection_yunet_2026may.onnx` από το `opencv/opencv_zoo` στο commit της §4.1, στο
-   `models/face_gate/` μαζί με `REVISION.txt` (το commit) και `LICENSE`· σύγκρινε το sha256.
-4. **Frontend:** `scripts/sync_models.sh`, μετά `cd frontend && npm ci && npm run build`. Χωρίς το sync, το build
+1. **Μοντέλα:** `make models FOOD_GATE_FROM=<φάκελος backup>`: κατεβάζει SigLIP, Falconsai, YuNet και OliveGemma στα
+   pins της §4.1, ελέγχει sha256, γράφει `REVISION.txt`, και αντιγράφει τα ιδιωτικά ONNX του food gate μαζί με το
+   metadata (έλεγχος του pin). `--check` ελέγχει χωρίς λήψη.
+2. (–)
+3. (–)
+4. **Frontend:** `make build-frontend` (τρέχει πρώτα το `scripts/sync_models.sh`). Χωρίς το sync, το build
    ολοκληρώνεται με προειδοποίηση, αλλά η φωτογραφία δεν θα είναι διαθέσιμη.
 5. **Golden:** αντίγραψε τον φάκελο στο `~/datasets/food_gate_golden/`.
 6. **Έλεγχος:**
@@ -496,33 +493,20 @@ model tests του face gate **2 passed** · frontend **90 passed** · build OK.
 
 ## 9. Τι δεν έχει υλοποιηθεί (⬜)
 
-Επαληθεύτηκε στις 04/12: 28 αρχεία έχουν μόνο docstring και `TODO: implement`.
+Μετά τον καθαρισμό της 04–06/12 (`docs/cleanup_2026-12.md` §3) έμειναν 4 αρχεία που δεν έχουν υλοποιηθεί, το καθένα
+με docstring «Not implemented» και το έγγραφο που το παρακολουθεί. Δεν υπάρχει demo mode ούτε demo δεδομένα.
 
 | Περιοχή | Αρχεία |
 |---|---|
-| AI | `ai_pipeline/{config,pipeline}.py`, `rag/rag_qa.py`, `text/krikri_text_extractor.py`, `vision/olivegemma_client.py` |
-| App | `api/{game,webhooks}.py`, `schemas/{ask,game}.py`, `services/{game,notification}_service.py`, `jobs/{scheduler,safety_monitoring}.py` |
-| Scripts | `download_models`, `train_food_gate`, `build_olivegemma_label_map`, `load_efsa_data`, `load_usda_foods`, `seed_database`, `export_pilot_data`, `generate_synthetic_users`, `ingest_efsa_pdfs` |
-| Tests | `tests/conftest.py`, `tests/e2e/test_user_journey.py` και στο `integration/`: `test_{card_drop_job,meal_logging,rag_qa,recommendation_flow}.py` |
+| AI | `ai_pipeline/rag/rag_qa.py` (§6) |
+| App | `api/ask.py` (501, §6), `jobs/safety_monitoring.py` (απόφαση παιδιάτρου) |
+| Scripts | `export_pilot_data.py` (κανόνες: `docs/dpia.md` §7) |
 | Frontend | Καρτέλες «Βοηθός» (S13) και «Κάρτες» (S14): `PlaceholderView.vue` |
-| Παιχνίδι | `game/unity_project/` και `game/webgl_build/`: μόνο `.gitkeep` |
-| Δεδομένα | `greek_foods.csv`, `usda_foods.csv` και `food_aliases.csv` έχουν **0 γραμμές** |
-| Notebooks | 7 από τα 9 είναι placeholders (~0,5 KB)· πραγματικά μόνο τα δύο του Krikri |
+| Παιχνίδι | Σε JavaScript, αργότερα (`game/README.md`) |
+| Δεδομένα | Ελληνικά σύνθετα πιάτα χωρίς πηγή: `data/missing_dishes.csv`· 9 τρόφιμα χωρίς μερίδα (`docs/food_tables_report.md`) |
 
-- Τα `make models`, `make rag` και `make seed` καλούν stubs, οπότε **δεν κάνουν τη δουλειά που περιγράφουν**.
-- Το `olivegemma_client.py` δεν χρησιμοποιείται. Η πραγματική υλοποίηση είναι στο `olivegemma.py`.
-- **Και τα 24 τρόφιμα είναι demo.** Με αυτά, η εφαρμογή **δεν ξεκινά σε production**. Η ποιότητα των προτάσεων και
-  της διατροφικής αξιολόγησης εξαρτάται από τον πραγματικό πίνακα.
 - Δεν υπάρχει UI κονσόλας ερευνητή: τα `/admin/*` χρησιμοποιούνται μέσω Swagger (εκτός production) ή `curl`.
-
-### Τι είναι demo (🧪)
-
-| Τι | Πού | Πότε επιτρέπεται |
-|---|---|---|
-| 24 τρόφιμα και 34 συνώνυμα | `data/demo_foods.csv`, `data/demo_food_aliases.csv` (προεπιλογή του `FOODS_CSV`) | Παντού εκτός production (η εφαρμογή αρνείται να ξεκινήσει) |
-| Label map του OliveGemma | `data/olivegemma_label_map.csv` (59 γραμμές προς τα demo τρόφιμα) | – |
-| Φίλτρα (NSFW που επιτρέπει τα πάντα, face gate που επιτρέπει τα πάντα, φωτεινότητα) και αναγνώριση (σταθερή πρόταση) | `app/services/photo_pipeline.py` | **Μόνο** `ENVIRONMENT=development` |
-| Demo παιδιά, γεύματα, alerts | `scripts/seed_demo.py`, `scripts/demo_backend.sh` (`make demo`) | Μόνο με `DEMO_MODE=true` σε development |
+- Τα tests που χρειάζονται φωτογραφία χωρίς μοντέλα χρησιμοποιούν τα ψεύτικα φίλτρα του `backend/tests/fakes.py`.
 
 ---
 
@@ -546,10 +530,10 @@ model tests του face gate **2 passed** · frontend **90 passed** · build OK.
 4. `PRESENTER_TIMEOUT_SECONDS` για το Krikri στον server του ΑΠΘ.
 
 **Πριν τον πιλότο**
-1. **Πραγματικός πίνακας τροφίμων** με συνώνυμα και πλήρες label map.
-2. **Docker και Nginx:** με τις προεπιλογές, το container ψάχνει στο `/models/…`, ενώ το compose συνδέει το
-   `backend/models` στο `/app/models`. Έτσι το `real` δίνει 503. Χρειάζονται επίσης HTTPS, `sync_models.sh` πριν από
-   το build του frontend, 404 για αρχεία που λείπουν από το `/models/` και υλοποίηση του `download_models.py`.
+1. **Πίνακας τροφίμων:** έγκριση διαιτολόγου (μερίδες, ομάδες, ερωτήσεις του `docs/cleanup_2026-12.md` §2)· τα
+   πιάτα του `data/missing_dishes.csv`· μερίδες IUNA P25/P50/P75 στη θέση των συμβάσεων.
+2. **Docker και Nginx:** HTTPS και 404 για αρχεία που λείπουν από το `/models/` του frontend. (Τα μοντέλα του
+   container (`./models` → `/models`), το `make models` και το `sync_models.sh` πριν από το build έγιναν 04–06/12.)
 3. **OliveGemma σε GPU του ΑΠΘ:** χρόνος, μνήμη, dtype, ουρά και timeouts. Προτείνεται χωριστή διεργασία, ώστε το
    inference να διακόπτεται στο timeout, καθώς και pin του sha256.
 4. **Krikri:** εκτέλεση του eval v3a και κριτική κειμένων από γιατρό, πριν ενεργοποιηθεί.

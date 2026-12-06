@@ -22,46 +22,28 @@ htmlcov/
 nginx/ssl/*
 !nginx/ssl/.gitkeep
 
-# --- Model weights (make models) ---
-# Ignore the weights but keep the directory layout and its README: a bare
-# `backend/models/` would stop git descending and the negations below would
-# never apply.
-backend/models/**
-!backend/models/**/
-!backend/models/**/.gitkeep
-!backend/models/README.md
+# --- Model weights: models/ at the repository root (make models), ignored below ---
 frontend/public/models/food_gate/*
 !frontend/public/models/food_gate/.gitkeep
 
-# --- Generated vector store (scripts/ingest_efsa_pdfs.py) ---
+# --- Generated vector store (scripts/ingest_rag_sources.py, make rag) ---
 backend/rag_db/**
 !backend/rag_db/**/
 !backend/rag_db/.gitkeep
 !backend/rag_db/README.md
 
+# --- Raw food-composition downloads (USDA FDC, CoFID): reproducible from data/sources.csv ---
+data/raw/
+
 # --- EFSA PDFs (non-personal, but large) ---
 data/efsa_pdfs/**
 !data/efsa_pdfs/**/
-
-# --- ML datasets (non-personal, but large) ---
-ml_data/**
-!ml_data/**/
-!ml_data/**/.gitkeep
 
 # --- Node / frontend ---
 node_modules/
 frontend/dist/
 *.local
 .vite/
-
-# --- Unity ---
-game/unity_project/Library/
-game/unity_project/Temp/
-game/unity_project/Obj/
-game/unity_project/Logs/
-game/unity_project/UserSettings/
-game/webgl_build/Build/*
-!game/webgl_build/Build/.gitkeep
 
 # --- Pilot data (never commit real participant data) ---
 pilot_study/results/*.csv

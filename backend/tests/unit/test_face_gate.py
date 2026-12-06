@@ -1,5 +1,6 @@
 """Face gate (ai_pipeline/vision/face_gate.py) με ΨΕΥΤΙΚΟ μοντέλο: pins, 503, δύο κλίμακες, κατώφλι, fail-closed.
 Σειρά και audit μαζί με τα άλλα φίλτρα: tests/unit/test_content_filter.py (test_order_same_422_and_audit)."""
+import dataclasses
 import hashlib
 import io
 from pathlib import Path
@@ -12,6 +13,7 @@ from pydantic import ValidationError
 from ai_pipeline.vision import content_filter, face_gate
 from ai_pipeline.vision.content_filter import FilterLoadError
 from app.db.models import AuditLog
+from tests.fakes import FakeRecognizer
 from tests.api.conftest import add_participant, build_app, login, make_settings
 from tests.api.photos import FACE_MODEL_BYTES, FACE_REV, face_model_dir, fake_face_gate, jpeg
 
@@ -71,10 +73,11 @@ def test_wrong_sha_at_startup_gives_503(face_dir, monkeypatch, caplog):
     """NSFW και food gate φορτώνουν (ψεύτικα), το face gate έχει λάθος sha256: λείπουν και τα τρία, 503, καμία απόρριψη."""
     monkeypatch.setattr(content_filter, "FalconsaiNsfwFilter", lambda *a, **k: object())
     monkeypatch.setattr(content_filter, "EnsembleFoodGate", lambda *a, **k: object())
-    app = build_app(ENVIRONMENT="development", PHOTO_RECOGNIZER="demo", PHOTO_CONTENT_FILTER="real",
+    app = build_app(ENVIRONMENT="development", PHOTO_CONTENT_FILTER="real",
                     FACE_GATE_DIR=face_dir, FACE_REVISION=FACE_REV)
+    app.state.photo_pipeline = dataclasses.replace(app.state.photo_pipeline, recognizer=FakeRecognizer())
     assert app.state.photo_pipeline.components == {"nsfw": "missing", "face": "missing", "food_gate": "missing",
-                                                   "recognizer": "demo"}
+                                                   "recognizer": "real"}
     with TestClient(app) as client:
         headers = login(client, add_participant(app)[1])
         r = client.post("/api/v1/meals/photo", content=jpeg(), headers={**headers, "Content-Type": "image/jpeg"})

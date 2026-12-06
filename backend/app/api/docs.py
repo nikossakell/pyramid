@@ -1,9 +1,9 @@
 """
-app/api/docs.py — Swagger UI (/docs) και OpenAPI (/openapi.json), για δοκιμή και επίδειξη του API.
+app/api/docs.py — Swagger UI (/docs) και OpenAPI (/openapi.json), για δοκιμή του API.
 
-Ανοιχτά μόνο εκτός production (Settings.docs_enabled· API_DOCS=true σε production: η εφαρμογή δεν ξεκινά). Δεν
-περνούν από τον Nginx (που σερβίρει το PWA στο /): το demo τρέχει το backend απευθείας (scripts/demo_backend.sh).
-Τα αρχεία του Swagger UI φορτώνονται από το CDN του FastAPI (cdn.jsdelivr.net): το demo θέλει σύνδεση στο internet.
+Open only outside production (Settings.docs_enabled; API_DOCS=true in production: the app does not start). Not routed
+through Nginx (which serves the PWA at /): run the backend directly (backend/README.md). The Swagger UI files load from
+FastAPI's CDN (cdn.jsdelivr.net), so /docs needs an internet connection.
 """
 import uuid
 
@@ -18,27 +18,28 @@ APP_VERSION = "0.4.0"
 DESCRIPTION = """
 API του **PYRAMID** (διπλωματική ΑΠΘ): καταγραφή γευμάτων για παιδιά 10–16 ετών, πιλοτική μελέτη 12 εβδομάδων.
 
-### Demo σε πέντε βήματα
-1. Τρέξτε `scripts/demo_backend.sh`: φτιάχνει βάση SQLite με demo συμμετέχοντες και τυπώνει τα **κλειδιά πρόσβασης**,
-   το **X-Admin-Token** και δοκιμαστικές φωτογραφίες (`meal.jpg`, `dark.jpg`, `too_big.jpg`).
+### Δοκιμή σε πέντε βήματα (ανάπτυξη)
+1. `make db-up && make migrate && make seed` (PostgreSQL με τους πραγματικούς πίνακες τροφίμων), backend με
+   `ENVIRONMENT=development`, και `python scripts/create_participant.py --sex F --age-years 12 --arm intervention`:
+   τυπώνει το **κλειδί πρόσβασης** μία φορά. Το **X-Admin-Token** είναι το `ADMIN_TOKEN` των ρυθμίσεων.
 2. `POST /api/v1/auth/login` με το κλειδί ενός παιδιού → αντιγράψτε το `access_token`.
 3. **Authorize** → `ChildJWT`: επικολλήστε το token (μένει αποθηκευμένο στη σελίδα).
-4. Δοκιμάστε: `/me` → `/food-groups` → `/foods/search?q=φακ` (ή `?group=legumes`) → `/meals/photo` (επιλέξτε
-   `meal.jpg`: προτάσεις με `alternatives`) ή `/meals/text` → `/meals/confirm` (δεύτερο Execute με το ίδιο σώμα:
+4. Δοκιμάστε: `/me` → `/food-groups` → `/foods/search?q=φακ` (ή `?group=legumes`) → `/meals/text` (ή `/meals/photo` με
+   raw JPEG, αν είναι ρυθμισμένα τα μοντέλα: αλλιώς `503`) → `/meals/confirm` (δεύτερο Execute με το ίδιο σώμα:
    `200`, `created: false`) → `/days/{day}/complete` → `/feedback/today` → `/cards`.
 5. Ερευνητής: **Authorize** → `AdminToken` με το X-Admin-Token → `/admin/alerts` (και `?status=new`),
    `/admin/alerts/{id}` (χρονολόγιο), `/admin/participants`, `/admin/system-status`, `/admin/photo-suspensions`.
 
-### Κανόνες που φαίνονται στο demo
+### Κανόνες που φαίνονται στο API
 - **R1:** καμία αριθμητική τιμή θρεπτικού, γραμμαρίων ή ποσοστού σε απάντηση προς το παιδί.
 - **R3:** οι προτάσεις φωτογραφίας/κειμένου δεν αποθηκεύονται· μόνο το `/meals/confirm`.
 - **R4:** φωτογραφία ως raw `image/jpeg` (όχι multipart), μόνο στη RAM· κάθε απόρριψη: ίδιο `422 {"rejected": true}`.
-  Το `dark.jpg` απορρίπτεται από το demo φίλτρο· μετά από 5 απορρίψεις η φωτογραφία αναστέλλεται (403).
+  Μετά από 5 απορρίψεις η φωτογραφία αναστέλλεται (403). Χωρίς φορτωμένα μοντέλα: `503` (όχι απόρριψη).
 - Ομάδα ελέγχου: `403 not_yet_available` μέχρι το `CONTROL_ACCESS_FROM`. Ομάδα παρέμβασης μετά το τέλος της μελέτης
   (`STUDY_DURATION_DAYS` από την εγγραφή): `403 {"study_ended": true}` στο login και σε κάθε αίτημα.
 - Login: μετά από πολλές αποτυχίες `429` με header `Retry-After` (δευτερόλεπτα).
 
-⚠️ Με `DEMO_MODE=true` τα φίλτρα και η αναγνώριση είναι **demo** (όχι μοντέλα) και οι τιμές τροφίμων **ενδεικτικές**.
+Τρόφιμα: Ciqual 2025 (ANSES), CoFID 2021 και USDA FoodData Central (`data/sources.csv`)· μερίδες από τον Εθνικό Διατροφικό Οδηγό (ΠΡΟΣΧΕΔΙΟ).
 """
 
 TAGS = [
@@ -68,7 +69,7 @@ CONFIRM_PATH = "/api/v1/meals/confirm"
 
 
 def install_openapi(app: FastAPI, settings: Settings) -> None:
-    """OpenAPI με περιγραφή demo· τα παραδείγματα του /meals/confirm παίρνουν τη σημερινή ημερομηνία και νέο
+    """OpenAPI με την περιγραφή του API· τα παραδείγματα του /meals/confirm παίρνουν τη σημερινή ημερομηνία και νέο
     client_meal_id, ώστε να εκτελούνται όπως είναι."""
     def openapi() -> dict:
         if app.openapi_schema is None:

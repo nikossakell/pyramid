@@ -172,15 +172,18 @@ class TorchBackend:
 # ------------------------------------------------------------------ recognizer
 
 class OliveGemmaRecognizer:
-    is_demo = False
+
+    def set_foods(self, label_map: Mapping[str, str], foods: Mapping[str, FoodLike]) -> None:
+        """Label map and foods of the current catalog (the app calls this when the food tables are reloaded)."""
+        self.label_map = {normalize_label(k): v for k, v in label_map.items()}
+        self.foods = foods
 
     def __init__(self, model_dir: Path, label_map: Mapping[str, str], foods: Mapping[str, FoodLike], *,
                  dtype: str = "bfloat16", threads: Optional[int] = None, timeout_s: float = 600.0, topk: int = 3,
                  ingredients: bool = False, sha256: Optional[str] = None, max_queue: int = 2,
                  backend_factory: Optional[Callable[[], Backend]] = None):
         self.model_dir = Path(model_dir)
-        self.label_map = {normalize_label(k): v for k, v in label_map.items()}
-        self.foods = foods
+        self.set_foods(label_map, foods)
         self.dtype, self.threads, self.timeout_s = dtype, threads, float(timeout_s)
         self.topk, self.ingredients = max(1, int(topk)), bool(ingredients)
         self.sha256 = sha256.strip().lower() if sha256 else None

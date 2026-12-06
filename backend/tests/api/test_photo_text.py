@@ -2,14 +2,13 @@
 αναστολή μετά από 5 απορρίψεις, 503 χωρίς φίλτρα, κανένα byte εικόνας σε audit ή log."""
 import json
 import logging
-from datetime import timedelta
 
 import pytest
 
 from app.core.clock import utcnow
 from app.db.models import AuditLog, Meal, MealItem, Participant
-from app.services.photo_pipeline import (DemoBrightnessFilter, DemoFaceGate, DemoNsfwFilter, DemoRecognizer,
-                                         PhotoPipeline)
+from app.services.photo_pipeline import PhotoPipeline
+from tests.fakes import FakeBrightnessFilter, FakeFaceGate, FakeNsfwFilter, FakeRecognizer
 
 from .conftest import add_participant, assert_no_numbers, login
 from .photos import bomb_jpeg, dark_jpeg, jpeg, png
@@ -20,7 +19,7 @@ JPEG_HEADERS = {"Content-Type": "image/jpeg"}
 
 @pytest.fixture
 def settings_overrides():
-    return {"DEMO_MODE": True}
+    return {"fake_photo": True}
 
 
 def post_photo(client, headers, body, content_type="image/jpeg"):
@@ -53,7 +52,7 @@ def test_valid_photo_gives_suggestions_and_stores_nothing(client, child, db):
     assert a.payload["analysis_id"] == body["analysis_id"] and str(p.id) not in json.dumps(a.payload)
     assert a.payload["model_labels"] == ["lentil soup", "bread", "greek salad"]
     assert a.payload["resolved_food_ids"] == ["lentils", "wholegrain_bread", None]
-    assert a.payload["model_id"] == "demo-1" and a.payload["pipeline"] == "demo"
+    assert a.payload["model_id"] == "fake-1" and a.payload["pipeline"] == "real"
     assert a.payload["shown"] == [
         {"food_id": "lentils", "portion": None, "alternatives": ["bean_soup", "chickpeas"]},
         {"food_id": "wholegrain_bread", "portion": None, "alternatives": ["oats"]},
@@ -162,11 +161,11 @@ class Deny:
 
 
 @pytest.mark.parametrize("pipeline_args, face, reason", [
-    ((Boom(), DemoBrightnessFilter(), DemoRecognizer()), DemoFaceGate(), "nsfw_error"),
-    ((DemoNsfwFilter(), DemoBrightnessFilter(), DemoRecognizer()), Boom(), "face_error"),
-    ((DemoNsfwFilter(), Boom(), DemoRecognizer()), DemoFaceGate(), "food_gate_error"),
-    ((Deny(), DemoBrightnessFilter(), DemoRecognizer()), DemoFaceGate(), "nsfw"),
-    ((DemoNsfwFilter(), DemoBrightnessFilter(), DemoRecognizer()), Deny(), "face"),
+    ((Boom(), FakeBrightnessFilter(), FakeRecognizer()), FakeFaceGate(), "nsfw_error"),
+    ((FakeNsfwFilter(), FakeBrightnessFilter(), FakeRecognizer()), Boom(), "face_error"),
+    ((FakeNsfwFilter(), Boom(), FakeRecognizer()), FakeFaceGate(), "food_gate_error"),
+    ((Deny(), FakeBrightnessFilter(), FakeRecognizer()), FakeFaceGate(), "nsfw"),
+    ((FakeNsfwFilter(), FakeBrightnessFilter(), FakeRecognizer()), Deny(), "face"),
 ])
 def test_filter_exception_or_denial_rejects(app, client, child, pipeline_args, face, reason):
     _, _, headers = child
@@ -200,7 +199,7 @@ def test_suspension_after_five_rejections(app, client, child, db):
     assert post_photo(client, headers, jpeg()).status_code == 200
 
 
-@pytest.mark.parametrize("settings_overrides", [{"DEMO_MODE": False}])
+@pytest.mark.parametrize("settings_overrides", [{}])
 def test_no_filters_without_demo_mode_means_503(client, child, db):
     _, _, headers = child
     r = post_photo(client, headers, jpeg())
@@ -311,8 +310,8 @@ def test_recognizer_alternatives_are_resolved_deduplicated_and_capped(app, clien
                                                        "μήλο", "μπανάνα"))]
 
     _, _, headers = child
-    app.state.photo_pipeline = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), Rec(), 1_048_576, 448,
-                                             face_gate=DemoFaceGate())
+    app.state.photo_pipeline = PhotoPipeline(FakeNsfwFilter(), FakeBrightnessFilter(), Rec(), 1_048_576, 448,
+                                             face_gate=FakeFaceGate())
     s = post_photo(client, headers, jpeg()).json()["suggestions"][0]
     assert s["food_id"] == "lentils"
     assert [a["food_id"] for a in s["alternatives"]] == ["chickpeas", "bean_soup", "apple"]   # όχι το ίδιο, όχι άγνωστα, έως 3
@@ -328,8 +327,8 @@ def test_recognizer_with_malformed_alternatives_is_rejected(app, client, child):
             return [RecognizedFood("x", "φακές", 0.9, [("lentils", 0.9)])]       # σκορ μέσα στα alternatives: όχι
 
     _, _, headers = child
-    app.state.photo_pipeline = PhotoPipeline(DemoNsfwFilter(), DemoBrightnessFilter(), Rec(), 1_048_576, 448,
-                                             face_gate=DemoFaceGate())
+    app.state.photo_pipeline = PhotoPipeline(FakeNsfwFilter(), FakeBrightnessFilter(), Rec(), 1_048_576, 448,
+                                             face_gate=FakeFaceGate())
     r = post_photo(client, headers, jpeg())
     assert r.status_code == 422 and r.json() == {"rejected": True}              # fail-closed (R4)
 

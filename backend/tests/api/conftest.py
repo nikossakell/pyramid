@@ -1,6 +1,5 @@
 """Κοινά fixtures των tests του API: εφαρμογή με SQLite in-memory, συμμετέχοντες, login, έλεγχος R1."""
 import re
-import uuid
 from datetime import date
 from pathlib import Path
 from typing import Any, Optional
@@ -71,22 +70,42 @@ def assert_no_numbers(obj: Any, path: str = "$", *, allow_int_keys: frozenset = 
 
 
 def make_settings(**overrides) -> Settings:
-    """ENVIRONMENT=test, εκτός αν το test ζητά DEMO_MODE=True: το DEMO_MODE επιτρέπεται μόνο με ρητό
-    ENVIRONMENT=development (Απόφαση 25 του 2026-11-12), άρα τα demo tests τρέχουν ως development."""
-    environment = "development" if overrides.get("DEMO_MODE") is True else "test"
-    values = {"ENVIRONMENT": environment, "DATABASE_URL": "sqlite://", **SECRETS, **overrides}
+    """ENVIRONMENT=test unless the test sets it."""
+    values = {"ENVIRONMENT": "test", "DATABASE_URL": "sqlite://", **SECRETS, **overrides}
     return Settings(_env_file=None, **values)
 
 
-def build_app(**overrides):
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+FIXTURE_FILES = {t: FIXTURES / f"fixture_{t}.csv" for t in ("food_sources", "nutrients", "foods", "food_nutrients",
+                                                          "food_portions", "food_aliases", "olivegemma_label_map")}
+
+
+def seed_fixture_foods(app) -> None:
+    """Load the test fixture foods (backend/tests/fixtures/fixture_*.csv) into the test database. Tests only."""
+    from app.services.food_catalog import drv_unit_numerators
+    from app.services.food_data import load_food_tables
+    ref = app.state.catalog_store.ref
+    with app.state.sessionmaker() as session:
+        load_food_tables(session, FIXTURE_FILES, display_groups=ref.display_codes(),
+                         drv_units=drv_unit_numerators(ref.efsa_drv_csv))
+        session.commit()
+
+
+def build_app(seed_foods: bool = True, fake_photo: bool = False, **overrides):
+    """fake_photo=True: the photo pipeline is made of the test fakes (tests/fakes.py), as if the models were loaded."""
     app = create_app(make_settings(**overrides))
     Base.metadata.create_all(app.state.engine)
+    if seed_foods:
+        seed_fixture_foods(app)
+    if fake_photo:
+        from tests.fakes import install_fake_pipeline
+        install_fake_pipeline(app)
     return app
 
 
 @pytest.fixture
 def settings_overrides() -> dict:
-    """Τα tests που θέλουν άλλες ρυθμίσεις το ξαναορίζουν (π.χ. DEMO_MODE=True)."""
+    """Τα tests που θέλουν άλλες ρυθμίσεις το ξαναορίζουν (e.g. fake_photo=True for the fake photo pipeline)."""
     return {}
 
 

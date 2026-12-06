@@ -1,0 +1,35 @@
+alias,food_id,source
+φακή,lentils,manual
+φακόσουπα,lentils,manual
+φασόλια,bean_soup,manual
+φασόλια σούπα,bean_soup,manual
+ρεβύθια,chickpeas,manual
+ρεβιθόσουπα,chickpeas,manual
+γαλατάκι,milk,manual
+ποτήρι γάλα,milk,manual
+γιαούρτι,yogurt,manual
+γιαουρτάκι,yogurt,manual
+τυρί φέτα,feta,manual
+μαύρο ψωμί,wholegrain_bread,manual
+ψωμί,wholegrain_bread,manual
+νιφάδες βρώμης,oats,manual
+πόριτζ,oats,manual
+μακαρόνια με κιμά,spaghetti_meat_sauce,manual
+μακαρονάδα,spaghetti_meat_sauce,manual
+σπαγγέτι μπολονέζ,spaghetti_meat_sauce,manual
+κοτόπουλο,chicken,manual
+μπιφτέκια,beef_patty,manual
+σολωμός,salmon,manual
+σαρδέλα,sardines,manual
+αυγά,egg,manual
+αυγό βραστό,egg,manual
+μπρόκολα,broccoli,manual
+καρότα,carrot,manual
+ντομάτες,tomato,manual
+τομάτα,tomato,manual
+πορτοκάλια,orange,manual
+μήλα,apple,manual
+μπανάνες,banana,manual
+αμύγδαλο,almonds,manual
+λουκάνικα,sausage,manual
+τσιπς,crisps,manual

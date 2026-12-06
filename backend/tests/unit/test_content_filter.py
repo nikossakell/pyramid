@@ -1,6 +1,7 @@
 """NSFW + face gate + food gate #2 με ΨΕΥΤΙΚΑ μοντέλα: ακεραιότητα, κατώφλια, fail-closed, σειρά, audit, καμία εγγραφή
 αρχείου. Τα ειδικά tests του face gate: tests/unit/test_face_gate.py."""
 import builtins
+import dataclasses
 import hashlib
 import io
 import json
@@ -22,7 +23,8 @@ from ai_pipeline.vision.content_filter import (EnsembleFoodGate, FalconsaiNsfwFi
 from app.core import audit
 from app.db.models import AuditLog
 from app.db.models.append_only import AppendOnlyError
-from app.services.photo_pipeline import DemoRecognizer, PhotoPipeline, PhotoRejected
+from app.services.photo_pipeline import PhotoPipeline, PhotoRejected
+from tests.fakes import FakeRecognizer
 from tests.api.conftest import add_participant, build_app, login, make_settings
 from tests.api.photos import face_model_dir, fake_face_gate, jpeg
 
@@ -124,7 +126,7 @@ def test_metadata_pin_override_only_in_development(pin, value):
 @pytest.mark.parametrize("size", [(448, 200), (200, 448), (448, 448), (448, 64)])
 def test_non_square_images_are_accepted_with_the_same_size(files, size):
     """Ο server ελέγχει μόνο τη μεγαλύτερη πλευρά· το prepare() δεν κόβει και δεν αλλάζει αναλογία."""
-    pipeline = pipeline_of(nsfw(files), gate(files), DemoRecognizer(), face(files))
+    pipeline = pipeline_of(nsfw(files), gate(files), FakeRecognizer(), face(files))
     prepared = pipeline.prepare(jpeg(*size))
     with Image.open(io.BytesIO(prepared)) as img:
         assert img.size == size
@@ -202,10 +204,11 @@ def test_pins_can_change_only_in_development():
 
 def test_wrong_sha_at_startup_gives_503(files, caplog):
     """Σωστό revision, λάθος sha256: η εφαρμογή ξεκινά, η φωτογραφία δίνει 503 και δεν μετρά ως απόρριψη."""
-    app = build_app(ENVIRONMENT="development", PHOTO_RECOGNIZER="demo", PHOTO_CONTENT_FILTER="real",
+    app = build_app(ENVIRONMENT="development", PHOTO_CONTENT_FILTER="real",
                     NSFW_DIR=files / "nsfw", NSFW_REVISION=REV)
+    app.state.photo_pipeline = dataclasses.replace(app.state.photo_pipeline, recognizer=FakeRecognizer())
     assert app.state.photo_pipeline.components == {"nsfw": "missing", "face": "missing", "food_gate": "missing",
-                                                   "recognizer": "demo"}
+                                                   "recognizer": "real"}
     with TestClient(app) as client:
         headers = login(client, add_participant(app)[1])
         r = client.post("/api/v1/meals/photo", content=jpeg(), headers={**headers, "Content-Type": "image/jpeg"})
@@ -228,10 +231,10 @@ def test_score_equal_to_threshold(files):
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), -0.5, 1.5])
 def test_invalid_score_is_rejected(files, bad):
-    cases = [(pipeline_of(nsfw(files, bad), gate(files), DemoRecognizer(), face(files)), "nsfw_error"),
-             (pipeline_of(nsfw(files), gate(files, eff=bad), DemoRecognizer(), face(files)), "food_gate_error")]
+    cases = [(pipeline_of(nsfw(files, bad), gate(files), FakeRecognizer(), face(files)), "nsfw_error"),
+             (pipeline_of(nsfw(files), gate(files, eff=bad), FakeRecognizer(), face(files)), "food_gate_error")]
     if not math.isfinite(bad):                    # cls/obj εκτός [0, 1] κόβονται όπως στο OpenCV (test_face_gate.py)
-        cases.append((pipeline_of(nsfw(files), gate(files), DemoRecognizer(), face(files, bad)), "face_error"))
+        cases.append((pipeline_of(nsfw(files), gate(files), FakeRecognizer(), face(files, bad)), "face_error"))
     for pipeline, reason in cases:
         with pytest.raises(PhotoRejected) as e:
             pipeline.screen(jpeg())
@@ -258,7 +261,7 @@ def test_order_same_422_and_audit(files, p_nsfw, p_face, food, stage, reason, sc
     """Σειρά NSFW → face (δύο κλίμακες: δύο κλήσεις) → food gate → αναγνώριση· ίδιο 422 για κάθε λόγο."""
     seen = []
 
-    class Recognizer(DemoRecognizer):
+    class Recognizer(FakeRecognizer):
         def recognize(self, data):
             seen.append("recognizer")
             return super().recognize(data)
@@ -276,7 +279,7 @@ def test_order_same_422_and_audit(files, p_nsfw, p_face, food, stage, reason, sc
             seen.append("food_gate")
             return food
         return score
-    app = build_app(DEMO_MODE=True)
+    app = build_app(fake_photo=True)
     app.state.photo_pipeline = pipeline_of(nsfw(files, score_nsfw), gate(files, sig=food, eff_loader=eff_loader),
                                            Recognizer(), face(files, score_face))
     participant, key = add_participant(app)
@@ -328,7 +331,7 @@ def test_unlinked_rows_have_day_only_random_id_and_stay_append_only():
 # ---------------------------------------------------------------- καμία εγγραφή αρχείου (R4)
 
 def test_no_file_is_opened_for_writing(files, tmp_path, monkeypatch):
-    pipeline = pipeline_of(nsfw(files), gate(files), DemoRecognizer(), face(files))
+    pipeline = pipeline_of(nsfw(files), gate(files), FakeRecognizer(), face(files))
     private = tmp_path / "tmp"
     private.mkdir()
     monkeypatch.setenv("TMPDIR", str(private))

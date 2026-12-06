@@ -20,15 +20,15 @@ from fastapi.responses import JSONResponse
 
 from app.db.models import Meal
 from app.dependencies import CatalogDep, CurrentParticipant, DbDep, NowDep, SettingsDep
-from app.core import audit
 from app.core.clock import local_today
 from app.schemas.meal import (AlternativeOut, ConfirmMeal, ConfirmOut, MealItemOut, MealOut, SuggestionOut,
                               SuggestionsOut, TextRequest)
 from app.services import analysis_audit, meal_service
 from app.services.food_catalog import FoodCatalog
 from app.services.photo_pipeline import PhotoRejected, RecognizerBusy, RecognizerUnavailable
-from app.services.suggestion_service import (Suggestion, model_output_for_audit, photo_suspended, record_rejection,
-                                             suggestions_from_photo, suggestions_from_segments, text_segments)
+from app.services.suggestion_service import (DeterministicTextExtractor, Suggestion, model_output_for_audit,
+                                             photo_suspended, record_rejection, suggestions_from_photo,
+                                             suggestions_from_segments, text_segments)
 
 router = APIRouter(prefix="/meals", tags=["meals"])
 
@@ -139,7 +139,7 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
     analysis_audit.record_analysis(db, "photo_processed", analysis_id, stored_bytes=0,
                                    model_id=pipeline.versions["recognizer"], model_labels=model_labels,
                                    resolved_food_ids=resolved_food_ids,
-                                   pipeline=pipeline.kind,                     # demo | mixed | real (ανά component)
+                                   pipeline="real",
                                    shown=analysis_audit.shown(items))
     await run_in_threadpool(db.commit)
     return _suggestions(items, analysis_id)
@@ -147,7 +147,7 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
 
 @router.post("/text", response_model=SuggestionsOut, summary="Προτάσεις τροφίμων από ελεύθερο κείμενο (τίποτα δεν αποθηκεύεται)")
 def text(body: TextRequest, request: Request, participant: CurrentParticipant, db: DbDep, catalog: CatalogDep):
-    extractor = request.app.state.text_extractor
+    extractor = DeterministicTextExtractor(catalog)
     segments = text_segments(extractor, body.text)
     items = suggestions_from_segments(catalog, segments)
     # ΧΩΡΙΣ κωδικό παιδιού και ΠΟΤΕ το κείμενό του: χωρίς model_labels (θα ήταν λέξεις του παιδιού), μόνο πλήθος τμημάτων

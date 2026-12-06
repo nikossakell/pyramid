@@ -1,0 +1,60 @@
+label,food_id,note
+lentil soup,lentils,test fixture
+lentils,lentils,test fixture
+lentil stew,lentils,test fixture
+bean soup,bean_soup,test fixture
+white bean soup,bean_soup,test fixture
+large white bean soup,bean_soup,test fixture
+giant beans,bean_soup,test fixture
+chickpeas,chickpeas,test fixture
+chickpea soup,chickpeas,test fixture
+chickpea stew,chickpeas,test fixture
+milk,milk,test fixture
+glass of milk,milk,test fixture
+greek yogurt,yogurt,test fixture
+yogurt,yogurt,test fixture
+strained yogurt,yogurt,test fixture
+feta,feta,test fixture
+feta cheese,feta,test fixture
+whole wheat bread,wholegrain_bread,test fixture
+wholegrain bread,wholegrain_bread,test fixture
+whole grain bread,wholegrain_bread,test fixture
+oatmeal,oats,test fixture
+porridge,oats,test fixture
+oats,oats,test fixture
+spaghetti bolognese,spaghetti_meat_sauce,test fixture
+pasta bolognese,spaghetti_meat_sauce,test fixture
+spaghetti with meat sauce,spaghetti_meat_sauce,test fixture
+bolognese,spaghetti_meat_sauce,test fixture
+grilled chicken,chicken,test fixture
+roast chicken,chicken,test fixture
+chicken souvlaki,chicken,test fixture
+chicken breast,chicken,test fixture
+beef patty,beef_patty,test fixture
+burger patty,beef_patty,test fixture
+grilled meatballs,beef_patty,test fixture
+salmon,salmon,test fixture
+grilled salmon,salmon,test fixture
+salmon fillet,salmon,test fixture
+sardines,sardines,test fixture
+grilled sardines,sardines,test fixture
+egg,egg,test fixture
+fried egg,egg,test fixture
+boiled egg,egg,test fixture
+scrambled eggs,egg,test fixture
+omelette,egg,test fixture
+spinach,spinach,test fixture
+broccoli,broccoli,test fixture
+carrot,carrot,test fixture
+carrots,carrot,test fixture
+tomato,tomato,test fixture
+tomatoes,tomato,test fixture
+orange,orange,test fixture
+apple,apple,test fixture
+banana,banana,test fixture
+almonds,almonds,test fixture
+sausage,sausage,test fixture
+sausages,sausage,test fixture
+sausage and peppers,sausage,test fixture
+potato chips,crisps,test fixture
+crisps,crisps,test fixture

@@ -10,6 +10,11 @@ ai_pipeline/presentation/lexicon.py — τα ελληνικά λεξικά το�
 
 Κάθε αρχείο παίρνει sha256, που μπαίνει στο audit (data_versions), ώστε να φαίνεται ποια έκδοση
 λεξικού έκρινε κάθε μήνυμα (Κανόνας 5 του πλάνου).
+
+Food groups with an empty `keywords` column (refined_grains, potatoes, sweets_snacks, sugary_drinks, fats_oils;
+decision 2026-12-04) exist only to classify foods. They are NOT loaded into the lexicon: no stems for the validator
+(its word lists stay exactly as before) and no name for templates or prompts, so a message can never mention them
+(a template asked for such a group fails instead of producing text).
 """
 import csv
 import hashlib
@@ -82,7 +87,10 @@ class Lexicon:
         return tuple(t for t in self.terms if t.category == category)
 
 
-def _read(path: Path, required: set[str]) -> list[dict[str, str]]:
+OPTIONAL_EMPTY = {"food_groups": {"keywords"}}       # see the module docstring
+
+
+def _read(path: Path, required: set[str], optional_empty: frozenset = frozenset()) -> list[dict[str, str]]:
     with path.open(encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
         missing = required - set(reader.fieldnames or [])
@@ -90,7 +98,7 @@ def _read(path: Path, required: set[str]) -> list[dict[str, str]]:
             raise ValueError(f"{path.name}: missing columns {sorted(missing)}")
         rows = []
         for line, row in enumerate(reader, start=2):
-            for col in required:
+            for col in required - optional_empty:
                 if not (row.get(col) or "").strip():
                     raise ValueError(f"{path.name}, line {line}: empty '{col}'")
             rows.append({k: (v or "").strip() for k, v in row.items()})
@@ -104,7 +112,8 @@ def _sha256(path: Path) -> str:
 def load_lexicon(data_dir: Optional[Path] = None) -> Lexicon:
     d = Path(data_dir) if data_dir else DATA_DIR
     paths = {k: d / v for k, v in FILES.items()}
-    rows = {k: _read(p, REQUIRED[k]) for k, p in paths.items()}
+    rows = {k: _read(p, REQUIRED[k], frozenset(OPTIONAL_EMPTY.get(k, ()))) for k, p in paths.items()}
+    rows["food_groups"] = [r for r in rows["food_groups"] if r["keywords"]]   # classification-only groups skipped
 
     templates = {r["template_id"]: r["text_el"] for r in rows["templates"]}
     food_groups = {

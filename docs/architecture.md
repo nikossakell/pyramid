@@ -29,8 +29,12 @@ differ from the engine's.
 
 ## 5. Data sources
 
-Primary food composition: Hellenic Health Foundation (`data/greek_foods.csv`).
-USDA FoodData Central (`data/usda_foods.csv`) is a fallback for foods missing
-from the Greek table only. **Both are still empty (4 December 2026)**: the
-application runs on 24 demo foods (`data/demo_foods.csv`) and refuses to start
-in production with them.
+Food composition (since 6 December 2026): the French Ciqual 2025 table (ANSES) as primary source;
+McCance and Widdowson's CoFID 2021 for composite dishes Ciqual lacks; USDA FoodData Central SR Legacy
+only for foods neither has (and for household portion weights). `data/food_selection.csv`
+(hand-curated, 194 foods) says which source item stands for each food; `scripts/build_food_tables.py`
+writes `data/foods.csv`, `food_nutrients.csv`, `food_portions.csv`, `food_aliases.csv` (sources,
+licences and sha256 in `data/sources.csv`; report in `docs/food_tables_report.md`) and `make seed`
+loads them into PostgreSQL. Portions come from USDA household measures or from the reference
+portions of the Greek national dietary guide (Prolepsis 2014, Tables 22–25). Greek dishes with no
+source are listed in `data/missing_dishes.csv`. There are no demo foods.

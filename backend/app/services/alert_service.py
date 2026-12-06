@@ -1,7 +1,7 @@
 """
 app/services/alert_service.py — δημιουργία και αλλαγή alerts, με χρονολόγιο (alert_events, οθόνη A02).
 
-Ο ΜΟΝΟΣ κώδικας που γράφει alerts και alert_events: scripts/create_alert.py, scripts/seed_demo.py και το admin API
+Ο ΜΟΝΟΣ κώδικας που γράφει alerts και alert_events: scripts/create_alert.py και το admin API
 περνούν από εδώ, ώστε κάθε δημιουργία και κάθε αλλαγή να αφήνει γεγονός. Κανένα αυτόματο alert (Τροποποίηση 4).
 Το γεγονός κρατά μόνο είδος, καταστάσεις και χρόνο· το κείμενο της σημείωσης μένει μόνο στο alerts.note (δεν μπαίνει
 ούτε στο event ούτε στο audit). Το commit το κάνει ο καλών, στην ίδια συναλλαγή.

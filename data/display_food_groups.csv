@@ -10,3 +10,8 @@ meat,Κρέας,true,8,ΠΡΟΣΧΕΔΙΟ
 eggs,Αυγά,true,9,ΠΡΟΣΧΕΔΙΟ
 processed_meat,Αλλαντικά,false,10,ΠΡΟΣΧΕΔΙΟ
 salty_snacks,Αλμυρά σνακ,false,11,ΠΡΟΣΧΕΔΙΟ
+refined_grains,Ψωμί και δημητριακά (λευκά),false,12,ΠΡΟΣΧΕΔΙΟ
+potatoes,Πατάτες,false,13,ΠΡΟΣΧΕΔΙΟ
+sweets_snacks,Γλυκά,false,14,ΠΡΟΣΧΕΔΙΟ
+sugary_drinks,Αναψυκτικά,false,15,ΠΡΟΣΧΕΔΙΟ
+fats_oils,Λίπη και έλαια,false,16,ΠΡΟΣΧΕΔΙΟ

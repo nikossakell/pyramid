@@ -1,4 +1,5 @@
-"""POST /ask — εκπαιδευτικές ερωτήσεις από τη βάση γνώσης (RAG, Βήμα 5.2). Δεν έχει υλοποιηθεί ακόμα: 501."""
+"""POST /ask — εκπαιδευτικές ερωτήσεις από τη βάση γνώσης (RAG, Βήμα 5.2). Δεν έχει υλοποιηθεί ακόμα: 501.
+Not implemented (501); tracked in docs/project_structure_ai.md §6 and §9."""
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
