@@ -5,9 +5,10 @@
 // αναστολές) και το τετράγωνο μηδενίζεται. Χωρίς έτοιμα face gate ΚΑΙ food gate η κάμερα δεν ανοίγει (delta §2). β: άδεια αρνήθηκε ή καμία συσκευή → «Γράψε» / «Ψάξε». γ: ήπια
 // υπόδειξη για σκοτάδι. Η ροή της κάμερας σταματά σε κάθε έξοδο από την οθόνη.
 // expanded: viewfinder τετράγωνο έως 640 px στο κέντρο, οδηγίες σε πάνελ δεξιά, κουμπί λήψης κάτω από το viewfinder,
-// πλήκτρο Space = λήψη. Ούτε στο desktop υπάρχει επιλογή αρχείου (design brief S06).
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+// πλήκτρο Space = λήψη. Στον υπολογιστή (ποντίκι) υπάρχει και ανέβασμα αρχείου (?from=file από το S05, ή σύρσιμο στο
+// πλαίσιο): το αρχείο γίνεται το ίδιο τετράγωνο ≤ 448 px και περνά τα ίδια face → food gates πριν σταλεί. Στο κινητό όχι.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
@@ -17,9 +18,19 @@ import { faceStatus, hasFace, loadFaceGate } from '@/ml/faceGate'
 import { gateStatus, loadFoodGate, mayBeFood } from '@/ml/foodGate'
 import { captureSquare, encodeSquare, frameBrightness, releaseCanvas } from '@/ml/imagePrep'
 import { useLogStore } from '@/stores/log'
+import { useUiStore } from '@/stores/ui'
+import { isDesktopPointer } from '@/composables/useBreakpoint'
 
+const route = useRoute()
 const router = useRouter()
 const log = useLogStore()
+const ui = useUiStore()
+const desktop = isDesktopPointer()
+const mode = ref<'live' | 'file'>(desktop && (route.query.from === 'file' || log.upload !== null) ? 'file' : 'live')
+const fileInput = ref<HTMLInputElement | null>(null)
+const preview = ref<string | null>(null)              // object URL του αρχείου, μόνο για προβολή· ανακαλείται στην έξοδο
+const checking = ref(false)
+const dragging = ref(false)
 const video = ref<HTMLVideoElement | null>(null)
 const denied = ref(false)
 const ready = ref(false)
@@ -64,14 +75,11 @@ function stopCamera(): void {
   ready.value = false
 }
 
-async function shoot(): Promise<void> {
-  if (!video.value || !ready.value || busy.value) return
-  busy.value = true
-  flash.value = true
-  setTimeout(() => { flash.value = false }, 180)
+/** Ίδια διαδρομή για καρέ και αρχείο: τετράγωνο → face gate → food gate → JPEG → S07. */
+async function check(source: HTMLVideoElement | Blob): Promise<void> {
   let square: HTMLCanvasElement | null = null
   try {
-    square = await captureSquare(video.value)
+    square = await captureSquare(source)
     if (await hasFace(square)) { faceRejected.value = true; return }       // ΠΡΙΝ το food gate· busy μένει true
     if (!(await mayBeFood(square))) { rejected.value = true; return }       // busy μένει true μέχρι το «Δοκίμασε ξανά»
     const blob = await encodeSquare(square)
@@ -82,18 +90,79 @@ async function shoot(): Promise<void> {
   } catch {
     busy.value = false
     if (unavailable.value) stopCamera()
+    else if (mode.value === 'file') ui.toast('Δεν άνοιξε αυτό το αρχείο. Διάλεξε μια φωτογραφία (JPG ή PNG).', 'info')
   } finally {
     if (square) releaseCanvas(square)
   }
+}
+
+async function shoot(): Promise<void> {
+  if (mode.value !== 'live' || !video.value || !ready.value || busy.value) return
+  busy.value = true
+  flash.value = true
+  setTimeout(() => { flash.value = false }, 180)
+  await check(video.value)
+}
+
+function setPreview(file: File | null): void {
+  if (preview.value) URL.revokeObjectURL(preview.value)
+  preview.value = file ? URL.createObjectURL(file) : null
+}
+
+/** Αρχείο (desktop): περιμένει τα gates, μετά ο ίδιος έλεγχος με τη λήψη. Τίποτα δεν στέλνεται αν δεν περάσει. */
+async function useFile(file: File): Promise<void> {
+  if (busy.value) return
+  if (file.type && !file.type.startsWith('image/')) { ui.toast('Διάλεξε μια φωτογραφία (JPG ή PNG).', 'info'); return }
+  setPreview(file)
+  busy.value = true
+  checking.value = true
+  try { await loadFoodGate(); await loadFaceGate() } catch { checking.value = false; return }   // → «δεν είναι διαθέσιμη»
+  if (!active) return
+  await check(file)
+  checking.value = false
+}
+function pickFile(): void { fileInput.value?.click() }
+function onFile(e: Event): void {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) useFile(file)
+}
+function onDrop(e: DragEvent): void {
+  dragging.value = false
+  if (mode.value !== 'file') return
+  const file = e.dataTransfer?.files?.[0]
+  if (file) useFile(file)
+}
+async function toLive(): Promise<void> {
+  mode.value = 'live'
+  setPreview(null)
+  denied.value = false
+  await nextTick()                                     // το <video> υπάρχει μόνο σε mode live
+  if (active) await startCamera()
+}
+function toFile(): void {
+  stopCamera()
+  denied.value = false
+  mode.value = 'file'
+  pickFile()
 }
 
 function retry(): void {
   rejected.value = false
   faceRejected.value = false
   busy.value = false
+  if (mode.value === 'file') { setPreview(null); pickFile() }   // το κλικ στο «Δοκίμασε ξανά» ανοίγει ξανά την επιλογή
 }
 
 async function start(): Promise<void> {
+  const file = log.upload
+  log.setUpload(null)
+  if (mode.value === 'file') {
+    if (file) await useFile(file)
+    else { try { await loadFoodGate(); await loadFaceGate() } catch { /* → «δεν είναι διαθέσιμη» */ } }
+    return
+  }
   try { await loadFoodGate(); await loadFaceGate() } catch { return }  // retry / failed → «Η φωτογραφία δεν είναι διαθέσιμη τώρα»
   if (active) await startCamera()
 }
@@ -108,7 +177,7 @@ function onKey(e: KeyboardEvent): void {
 }
 
 onMounted(() => { start(); document.addEventListener('keydown', onKey) })
-onBeforeUnmount(() => { active = false; stopCamera(); document.removeEventListener('keydown', onKey) })
+onBeforeUnmount(() => { active = false; stopCamera(); setPreview(null); log.setUpload(null); document.removeEventListener('keydown', onKey) })
 </script>
 
 <template>
@@ -119,18 +188,35 @@ onBeforeUnmount(() => { active = false; stopCamera(); document.removeEventListen
       <div class="stage">
         <main class="view">
           <span class="hint">Μόνο το πιάτο, χωρίς πρόσωπα</span>
-          <div class="frame">
+          <div v-if="mode === 'file'" class="frame frame--file" :class="{ 'frame--drag': dragging }"
+               @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
+            <img v-if="preview" :src="preview" alt="Η φωτογραφία που διάλεξες" class="video" />
+            <button v-else type="button" class="drop" @click="pickFile">
+              <Icon name="camera" :size="40" :stroke="1.6" />
+              <span class="drop__t">Διάλεξε μια φωτογραφία</span>
+              <span class="drop__s">ή σύρε την εδώ</span>
+            </button>
+            <span class="corner c1" /><span class="corner c2" /><span class="corner c3" /><span class="corner c4" />
+          </div>
+          <div v-else class="frame">
             <video ref="video" class="video" playsinline muted autoplay />
             <span class="corner c1" /><span class="corner c2" /><span class="corner c3" /><span class="corner c4" />
             <span v-if="flash" class="flash" aria-hidden="true" />
           </div>
-          <span v-if="preparing" class="status" role="status">{{ CAMERA_LOADING_COPY }} [*προς έγκριση]</span>
+          <span v-if="checking" class="status" role="status">Ελέγχω τη φωτογραφία… [*προς έγκριση]</span>
+          <span v-else-if="mode === 'file'" class="caption">Το πιάτο στο κέντρο της φωτογραφίας</span>
+          <span v-else-if="preparing" class="status" role="status">{{ CAMERA_LOADING_COPY }} [*προς έγκριση]</span>
           <span v-else-if="dark" class="status" role="status"><Icon name="info" :size="18" />Λίγο σκοτεινά. Δοκίμασε πιο κοντά στο φως.</span>
           <span v-else class="caption">Βάλε το πιάτο μέσα στο πλαίσιο</span>
         </main>
         <footer class="controls">
-          <button type="button" class="shutter" aria-label="Λήψη φωτογραφίας" :disabled="!ready || busy" @click="shoot"><span class="shutter__in" /></button>
-          <button type="button" class="link" @click="router.replace({ name: 'text' })">Γράψε αντί για φωτογραφία</button>
+          <AppButton v-if="mode === 'file'" class="pick" :block="false" :disabled="busy" @click="pickFile">{{ preview ? 'Άλλη φωτογραφία' : 'Διάλεξε φωτογραφία' }}</AppButton>
+          <button v-else type="button" class="shutter" aria-label="Λήψη φωτογραφίας" :disabled="!ready || busy" @click="shoot"><span class="shutter__in" /></button>
+          <div class="links">
+            <button v-if="desktop && mode === 'live'" type="button" class="link" @click="toFile">Ανέβασε αρχείο</button>
+            <button v-if="desktop && mode === 'file'" type="button" class="link" :disabled="busy" @click="toLive">Με την κάμερα</button>
+            <button type="button" class="link" @click="router.replace({ name: 'text' })">Γράψε αντί για φωτογραφία</button>
+          </div>
         </footer>
       </div>
       <!-- expanded μόνο: οδηγίες δίπλα στο viewfinder -->
@@ -141,7 +227,7 @@ onBeforeUnmount(() => { active = false; stopCamera(); document.removeEventListen
           <li><span class="tipico"><Icon name="user" :size="22" /></span><span>Μόνο το φαγητό, χωρίς πρόσωπα.</span></li>
           <li><span class="tipico"><Icon name="info" :size="22" /></span><span>Αν είναι σκοτεινά, πήγαινε πιο κοντά στο φως.</span></li>
         </ul>
-        <p class="t-label guide__key">Πάτα το κουμπί ή το πλήκτρο Space για λήψη.</p>
+        <p class="t-label guide__key">{{ mode === 'file' ? 'Διάλεξε ή σύρε στο πλαίσιο μια φωτογραφία του πιάτου.' : 'Πάτα το κουμπί ή το πλήκτρο Space για λήψη.' }}</p>
       </aside>
     </div>
 
@@ -153,11 +239,13 @@ onBeforeUnmount(() => { active = false; stopCamera(); document.removeEventListen
         <p v-if="!unavailable" class="t-body">Δεν πειράζει. Γράψε ή ψάξε τι έφαγες. Αν θες, μπορείς να δώσεις άδεια από τις ρυθμίσεις του browser.</p>
       </main>
       <footer class="screen__footer darkfooter">
+        <AppButton v-if="desktop && !unavailable" @click="toFile">Ανέβασε φωτογραφία</AppButton>
         <AppButton @click="router.replace({ name: 'text' })">Γράψε τι έφαγες</AppButton>
         <AppButton variant="secondary" class="whitebtn" @click="router.replace({ name: 'search' })">Ψάξε φαγητό</AppButton>
       </footer>
     </template>
 
+    <input v-if="desktop" ref="fileInput" type="file" accept="image/*" class="visually-hidden" tabindex="-1" aria-hidden="true" @change="onFile" />
     <NotFoodDetected :open="rejected || faceRejected" :face="faceRejected" @retry="retry" @text="router.replace({ name: 'text' })" />
   </div>
 </template>
@@ -176,6 +264,14 @@ onBeforeUnmount(() => { active = false; stopCamera(); document.removeEventListen
 .c2 { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
 .c3 { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; }
 .c4 { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
+.frame--file { border-radius: 28px; }
+.frame--drag { outline: 3px dashed var(--color-primary); outline-offset: 6px; }
+.drop { width: 100%; height: 100%; border: 0; border-radius: 20px; background: rgba(255, 255, 255, 0.06); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+@media (hover: hover) { .drop:hover { background: rgba(255, 255, 255, 0.12); } }
+.drop__t { font-weight: 700; font-size: calc(17px * var(--text-scale)); }
+.drop__s { color: var(--color-on-navy-muted); font-size: calc(14px * var(--text-scale)); }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
+.pick { min-width: 240px; }
 .flash { position: absolute; inset: 0; background: rgba(255, 255, 255, 0.35); }
 .caption { color: #fff; font-size: calc(14px * var(--text-scale)); }
 .status { background: #fff; color: #000; font-size: calc(15px * var(--text-scale)); font-weight: 600; border-radius: 14px; padding: 10px 16px; display: inline-flex; align-items: center; gap: 10px; }

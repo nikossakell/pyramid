@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // S05 Νέα καταγραφή (ΚΡΑΤΑ): sheet πάνω από το S04. Θέση γεύματος (από την ώρα ή από την κενή θέση), τρεις δρόμοι:
+// Όταν ανοίγει από συγκεκριμένη θέση (π.χ. «Πρωινό» στο S04) η θέση είναι ο τίτλος και τα chips γευμάτων δεν ξαναδείχνονται.
+// Στον υπολογιστή η «Φωτογραφία» ανοίγει επιλογή αρχείου· το αρχείο περνά από τα ίδια face / food gates στο S06.
 // Φωτογραφία (ανενεργή όταν photo_status ≠ available, mockups_delta §2), Γράψε, Ψάξε. Το tag «Προπόνηση» είναι
 // ΑΠΟΦΑΣΗ χωρίς πεδίο στο backend: δεν υλοποιείται. API: GET /me (photo_status) σε κάθε άνοιγμα.
 import { computed, onMounted, ref } from 'vue'
@@ -10,6 +12,7 @@ import SlotChips from './SlotChips.vue'
 import { slotLabel, type MealSlot } from '@/api/meals'
 import { PHOTO_UNAVAILABLE_COPY } from '@/lib/copy'
 import { gateStatus, loadFoodGate } from '@/ml/foodGate'
+import { isDesktopPointer } from '@/composables/useBreakpoint'
 import { useLogStore } from '@/stores/log'
 import { useMeStore } from '@/stores/me'
 import { useUiStore } from '@/stores/ui'
@@ -26,7 +29,9 @@ const me = useMeStore()
 const hasCamera = ref(true)
 // Το ίδιο μετά από σφάλμα ακεραιότητας του food gate (failed), μέχρι να ξαναφορτωθεί η εφαρμογή (fail-closed, R6).
 // Μετά από σφάλμα δικτύου (retry) μένει ενεργή: το επόμενο πάτημα ξαναδοκιμάζει.
-const photoOk = computed(() => me.photoStatus === 'available' && hasCamera.value && gateStatus.value !== 'failed')
+const desktop = isDesktopPointer()
+const photoOk = computed(() => me.photoStatus === 'available' && (desktop || hasCamera.value) && gateStatus.value !== 'failed')
+const fileInput = ref<HTMLInputElement | null>(null)
 const title = computed(() => (props.fromSlot ? slotLabel(log.slot) : 'Νέα καταγραφή'))
 
 async function detectCamera(): Promise<void> {
@@ -45,11 +50,14 @@ onMounted(() => {
   detectCamera()
 })
 
-const OPTIONS = [
-  { key: 'camera', icon: 'camera', title: 'Φωτογραφία', sub: 'Μόνο το πιάτο, χωρίς πρόσωπα' },
+type PathKey = 'camera' | 'text' | 'search'
+const OPTIONS: readonly { key: PathKey; icon: string; title: string; sub: string }[] = [
+  desktop
+    ? { key: 'camera', icon: 'camera', title: 'Ανέβασε φωτογραφία', sub: 'Από τον υπολογιστή · μόνο το πιάτο, χωρίς πρόσωπα' }
+    : { key: 'camera', icon: 'camera', title: 'Φωτογραφία', sub: 'Μόνο το πιάτο, χωρίς πρόσωπα' },
   { key: 'text', icon: 'pencil', title: 'Γράψε τι έφαγες', sub: 'Με δικά σου λόγια' },
   { key: 'search', icon: 'search', title: 'Ψάξε φαγητό', sub: 'Από τη λίστα τροφίμων' },
-] as const
+]
 
 /** S20α: εκτός σύνδεσης μόνο η αναζήτηση (από τα πρόσφατα, μπαίνει στην ουρά)· φωτογραφία και κείμενο θέλουν τον server. */
 function isOff(key: 'camera' | 'text' | 'search'): boolean {
@@ -60,17 +68,27 @@ function go(key: 'camera' | 'text' | 'search'): void {
   if (isOff(key)) return
   if (key === 'camera') {
     loadFoodGate().catch(() => {})       // κατεβαίνει μόνο τώρα· την κατάσταση τη δείχνει το S06
+    if (desktop) { fileInput.value?.click(); return }   // μέσα στο ίδιο κλικ, αλλιώς ο browser το μπλοκάρει
     emit('camera')
     return
   }
   router.push({ name: key })
+}
+function onFile(e: Event): void {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0] ?? null
+  input.value = ''
+  if (!file) return
+  log.setUpload(file)
+  router.push({ name: 'camera', query: { from: 'file' } })
 }
 </script>
 
 <template>
   <BottomSheet :open="open" labelled-by="newlog-title" close-button @close="emit('close')">
     <h2 id="newlog-title" class="t-title head">{{ title }}</h2>
-    <fieldset class="fs">
+    <p v-if="fromSlot" class="lead muted">Πώς θες να το καταγράψεις;</p>
+    <fieldset v-else class="fs">
       <legend class="legend">Γεύμα</legend>
       <SlotChips v-model="log.slot" />
     </fieldset>
@@ -87,11 +105,13 @@ function go(key: 'camera' | 'text' | 'search'): void {
         </span>
       </button>
     </div>
+    <input v-if="desktop" ref="fileInput" type="file" accept="image/*" class="visually-hidden" tabindex="-1" aria-hidden="true" @change="onFile" />
   </BottomSheet>
 </template>
 
 <style scoped>
 .head { margin-top: -44px; padding-right: 56px; }
+.lead { margin-top: -8px; font-size: calc(15px * var(--text-scale)); }
 .fs { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .legend { font-weight: 700; font-size: calc(14px * var(--text-scale)); padding: 0 0 8px; }
 .opts { display: flex; flex-direction: column; gap: 10px; }

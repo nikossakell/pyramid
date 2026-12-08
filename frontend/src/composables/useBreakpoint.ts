@@ -32,3 +32,8 @@ export function useBreakpoint() {
     isExpanded: computed(() => name.value === 'expanded'),
   }
 }
+
+/** Υπολογιστής (ποντίκι / trackpad), ανεξάρτητα από το πλάτος: εκεί η «Φωτογραφία» γίνεται ανέβασμα αρχείου (S05, S06). */
+export function isDesktopPointer(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+}

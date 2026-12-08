@@ -11,9 +11,11 @@ function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', quality))
 }
 
-/** Παγωμένο καρέ από <video> → τετράγωνο canvas ≤ 448 px, κομμένο στο κέντρο (το πλαίσιο πιάτου του S06). */
-export async function captureSquare(video: HTMLVideoElement): Promise<HTMLCanvasElement> {
-  const frame = await createImageBitmap(video)
+/** Παγωμένο καρέ από <video> (ή, στο desktop, αρχείο εικόνας) → τετράγωνο canvas ≤ 448 px, κομμένο στο κέντρο
+ * (το πλαίσιο πιάτου του S06). Το αρχείο αποκωδικοποιείται με τον προσανατολισμό του EXIF και ξαναγράφεται από το canvas,
+ * άρα και εδώ χωρίς EXIF / θέση. */
+export async function captureSquare(source: HTMLVideoElement | Blob): Promise<HTMLCanvasElement> {
+  const frame = await createImageBitmap(source)
   try {
     const side = Math.min(frame.width, frame.height)
     if (!side) throw new Error('no_frame')

@@ -41,6 +41,7 @@ export const useLogStore = defineStore('log', () => {
   const items = ref<DraftItem[]>([])
   const text = ref('')                               // S09: «Το κείμενό σου κρατήθηκε» (μόνο μνήμη)
   const image = ref<Blob | null>(null)               // S06 → S07, μετά null
+  const upload = ref<File | null>(null)
   let nextKey = 1
 
   const active = computed(() => items.value.filter((i) => !i.removed))
@@ -58,9 +59,11 @@ export const useLogStore = defineStore('log', () => {
     items.value = []
     text.value = ''
     image.value = null
+    upload.value = null
   }
 
   function setImage(blob: Blob | null): void { image.value = blob }
+  function setUpload(file: File | null): void { upload.value = file }
 
   /** Προτάσεις από φωτογραφία ή κείμενο → γραμμές του S08. Αντικαθιστά τις προτάσεις AI, κρατά ό,τι πρόσθεσε το παιδί. */
   function applySuggestions(src: 'camera' | 'text', analysis: string, suggestions: Suggestion[]): void {
@@ -110,6 +113,6 @@ export const useLogStore = defineStore('log', () => {
     return b
   }
 
-  return { slot, eatenOn, source, analysisId, clientMealId, items, text, image, active, unresolved, withoutPortion, canSave, isFull,
-    start, setImage, applySuggestions, addFood, hasFood, setPortion, remove, restore, chooseAlternative, body }
+  return { slot, eatenOn, source, analysisId, clientMealId, items, text, image, upload, active, unresolved, withoutPortion, canSave, isFull,
+    start, setImage, setUpload, applySuggestions, addFood, hasFood, setPortion, remove, restore, chooseAlternative, body }
 })
