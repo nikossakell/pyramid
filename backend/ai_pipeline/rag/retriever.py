@@ -30,3 +30,13 @@ class Retriever:
         if not question.strip():
             return []
         return self.index.search(self.embedder.embed_query(question), question, k=k, mode=mode, exclude=exclude)
+
+    def search_with_similarity(self, question: str, k: int = DEFAULT_K,
+                               mode: str = "hybrid") -> tuple[list[Hit], float]:
+        """(αποσπάσματα, καλύτερη dense ομοιότητα συνημιτόνου). Το RRF σκορ του hybrid δεν είναι ομοιότητα, άρα το
+        κατώφλι «δεν ξέρω» (rag_qa) κοιτά την ομοιότητα του καλύτερου dense αποτελέσματος. Ένα embedding της ερώτησης."""
+        if not question.strip():
+            return [], 0.0
+        vec = self.embedder.embed_query(question)
+        top = self.index.search(vec, question, k=1, mode="dense")
+        return self.index.search(vec, question, k=k, mode=mode), (top[0].score if top else 0.0)

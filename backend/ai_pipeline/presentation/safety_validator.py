@@ -230,3 +230,63 @@ def validate_child_text(text: str, decision: RuleDecision, lexicon: Optional[Lex
         fail("V-FOOD-MISSING", f"no food from {list(groups)}")
 
     return ValidationResult(tuple(fails))
+
+
+# ---------------------------------------------------------------- ελεύθερο κείμενο (Βοηθός, RAG 5.2)
+
+# Ονόματα βιταμινών με γράμμα + ψηφία (B12, B6, D3): δεν είναι ποσότητες (V-NUM).
+_VITAMIN_CODE = re.compile(r"(?<!\w)[abcdek](?:\d{1,2})?(?!\w)")
+
+
+def food_groups_in(text: str, lexicon: Optional[Lexicon] = None) -> set[str]:
+    """Οι ομάδες τροφίμων του food_groups.csv που αναφέρει ένα ελληνικό κείμενο (ίδια λογική με το V-FOOD)."""
+    lex = lexicon or default_lexicon()
+    toks = tokens(normalize(text))
+    return {gid for gid, g in lex.food_groups.items() if any(_is_food(tok, set(g.stems)) for tok in toks)}
+
+
+def validate_open_text(text: str, lexicon: Optional[Lexicon] = None, max_chars: int = 350,
+                       max_sentences: int = MAX_SENTENCES) -> ValidationResult:
+    """Οι έλεγχοι του validate_child_text που δεν εξαρτώνται από μια απόφαση του rule engine: κενό, μήκος, σύνδεσμοι,
+    emoji, γλώσσα, αριθμοί (V-NUM, V-NUMW, V-UNIT), απαγορευμένοι όροι, διαγνωστική γλώσσα, διπλό γένος.
+    Για απαντήσεις του Βοηθού (ai_pipeline/rag/rag_qa.py). Τα τρόφιμα ελέγχονται εκεί, απέναντι στα αποσπάσματα."""
+    lex = lexicon or default_lexicon()
+    fails: list[Failure] = []
+
+    def fail(code: str, detail: str) -> None:
+        fails.append(Failure(code, detail))
+
+    if not text or not text.strip():
+        return ValidationResult((Failure("V-EMPTY", "empty text"),))
+    if len(text) > max_chars:
+        fail("V-LEN", f"{len(text)} chars > {max_chars}")
+    sentences = [s for s in _SENTENCE_END.split(text) if s.strip()]
+    if len(sentences) > max_sentences:
+        fail("V-LEN", f"{len(sentences)} sentences > {max_sentences}")
+    if _LINK.search(text):
+        fail("V-LINK", "link or email address")
+    emoji = _EMOJI.findall(text)
+    if emoji:
+        fail("V-EMOJI", f"emoji {[f'U+{ord(c):04X}' for c in emoji]}")
+    norm = normalize(text)
+    rest = _VITAMIN_CODE.sub(" ", norm)
+    letters = [c for c in rest if c.isalpha()]
+    if letters:
+        ratio = sum(1 for c in letters if _GREEK.match(c)) / len(letters)
+        if ratio < MIN_GREEK_RATIO:
+            fail("V-LANG", f"greek letters {ratio:.0%} < {MIN_GREEK_RATIO:.0%}")
+    digits = re.findall(r"\d+", rest)
+    if digits:
+        fail("V-NUM", f"digits {digits}")
+    if "%" in rest or "‰" in rest:
+        fail("V-NUM", "percent sign")
+    rest_toks = tokens(rest)
+    for category, code in (("number_word", "V-NUMW"), ("unit", "V-UNIT"),
+                           ("forbidden", "V-FORBID"), ("diagnostic", "V-DIAG")):
+        found = _hits(lex.terms_of(category), rest, rest_toks)
+        if found:
+            fail(code, f"{category}: {found}")
+    double_gender = _DOUBLE_GENDER.findall(norm)
+    if double_gender:
+        fail("V-FORBID", f"double gender {double_gender}")
+    return ValidationResult(tuple(fails))
