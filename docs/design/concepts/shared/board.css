@@ -1,0 +1,32 @@
+/* PYRAMID concepts · board scaffolding shared by the three directions (not part of any direction's look). */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { margin: 0; background: #DCDFE5; color: #0B0B0C; font-family: 'Roboto Flex', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.board { padding: 56px 64px 96px; display: flex; flex-direction: column; gap: 56px; min-width: 1900px; }
+.board-head { display: grid; grid-template-columns: 420px 1fr; gap: 48px; align-items: start; }
+.lockup-card { width: 300px; height: 148px; border-radius: 20px; background: #fff; overflow: hidden; display: grid; place-items: center; }
+.lockup-card img { width: 300px; height: auto; display: block; }
+.row { display: flex; flex-direction: column; gap: 20px; }
+.row-head { display: flex; align-items: baseline; gap: 16px; font: 700 15px/1.3 'Roboto Flex', sans-serif; letter-spacing: .02em; }
+.row-head b { font-size: 30px; letter-spacing: -.01em; }
+.row-head span { color: #4A4F59; font-weight: 500; }
+.phones { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+figure.shot { margin: 0; width: 390px; display: flex; flex-direction: column; gap: 12px; }
+figcaption { font: 600 15px/1.35 'Roboto Flex', sans-serif; min-height: 64px; }
+figcaption small { display: block; font-weight: 500; color: #4A4F59; font-size: 13px; }
+.tag-dec { display: inline-block; background: #0B0B0C; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; margin-left: 6px; vertical-align: 2px; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 46px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 24px 60px -20px rgba(16,24,40,.35); isolation: isolate; }
+.sb { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 26px 0 34px; font: 600 15px/1 'Roboto Flex', system-ui, sans-serif; position: relative; z-index: 5; }
+.sb-r { display: flex; gap: 6px; align-items: center; }
+.sb svg { fill: currentColor; }
+.sb-dark { color: #0B0B0C; } .sb-light { color: #FFFFFF; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: currentColor; opacity: .9; z-index: 20; }
+.spec { font: 400 14px/1.5 'Roboto Flex', sans-serif; color: #2A2E36; }
+.spec h3 { font: 800 12px/1 'Roboto Flex', sans-serif; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px; color: #0B0B0C; }
+.spec p { margin: 0 0 6px; }
+.spec ul { margin: 0; padding-left: 18px; }
+.spec-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 36px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chip-sw { display: flex; align-items: center; gap: 8px; font: 500 12.5px/1.2 'Roboto Flex', sans-serif; }
+.chip-sw i { width: 28px; height: 28px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); flex: none; }

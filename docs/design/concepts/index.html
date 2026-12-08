@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PYRAMID · τρεις κατευθύνσεις</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&family=Mansalva&family=Sofia+Sans+Extra+Condensed:ital,wght@1,900&family=Advent+Pro:wdth,wght@100..200,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a design review wall: calm, factual, the screens do the talking.
+   IDEA: the pinned-up crit board in a studio, three columns of phones under one strip of states.
+   PICTURE: the rendered phone screens themselves, large, at the top of each view.
+   COLOUR and TYPE: neutral wall, each direction named in its own display face; Roboto Flex for everything else.
+   LAYOUT: hash views (compare / one direction), screens in native scrollers that snap. */
+:root{color-scheme:light dark;--bg:light-dark(#EEF0F4,#121418);--panel:light-dark(#FFFFFF,#1B1E24);--ink:light-dark(#0D0F13,#F1F2F5);--muted:light-dark(#525A68,#A8AFBC);--line:light-dark(#D6DAE2,#2D323B);--accent:#F14711}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Roboto Flex',system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1400px;margin:0 auto}
+header.top{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+.logo{width:220px;border-radius:18px;background:#fff;padding:8px 10px;display:block}
+.logo img{width:100%;display:block}
+h1{margin:0;font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.015em;text-wrap:balance}
+.sub{margin:8px 0 0;color:var(--muted);max-width:70ch}
+nav.views{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+nav.views a{height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);text-decoration:none;font-weight:600;background:var(--panel)}
+nav.views a[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.dir{background:var(--panel);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+.dir .nm{font-size:38px;line-height:1}
+.dir p{margin:0;color:var(--muted);font-size:15px}
+.dir b{color:var(--ink)}
+.dir .kind{font-size:13px;font-weight:600;color:var(--muted)}
+.dir .sw{display:flex;gap:5px;margin-top:auto;padding-top:8px}
+.dir .sw i{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.n-a{font-family:Mansalva,cursive}.n-b{font-family:'Sofia Sans Extra Condensed',sans-serif;font-style:italic;font-weight:900;text-transform:uppercase}.n-c{font-family:'Advent Pro',sans-serif;font-weight:800;font-stretch:128%}
+.view{display:none}.view.on{display:block}
+.state{margin-top:36px}
+.state h2{margin:0 0 4px;font-size:20px;line-height:1.2}
+.state .note{margin:0 0 14px;color:var(--muted);font-size:14.5px;max-width:80ch}
+.scroll{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.scroll figure{flex:none;margin:0;scroll-snap-align:start;width:min(300px,78vw)}
+.scroll img{width:100%;height:auto;display:block;border-radius:28px;box-shadow:0 0 0 1px var(--line),0 18px 40px -24px rgba(10,14,24,.45);background:#fff}
+.scroll figcaption{font-size:13.5px;font-weight:600;margin-top:8px;color:var(--muted)}
+.scroll figcaption b{color:var(--ink)}
+.spec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 28px;background:var(--panel);border-radius:20px;padding:22px 24px;margin-top:24px}
+.spec h3{margin:0 0 6px;font-size:13px;letter-spacing:.02em}
+.spec p,.spec li{margin:0;font-size:14.5px;color:var(--muted)}
+.spec ul{margin:0;padding-left:18px}
+.boardlink{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;margin-top:18px}
+footer{color:var(--muted);font-size:14.5px}
+footer ul{margin:6px 0 0;padding-left:18px}
+@media(max-width:900px){.dirs,.spec{grid-template-columns:minmax(0,1fr)}header.top{grid-template-columns:minmax(0,1fr)}}
+figure.wide{margin:0}figure.wide img{width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 1px var(--line,rgba(0,0,0,.12));display:block}figure.wide figcaption{margin-top:8px}.dstack{display:flex;flex-direction:column;gap:28px}
+@media(prefers-reduced-motion:no-preference){.scroll{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+  <header class="top">
+    <span class="logo"><img src="assets/logo_full.png" alt="pyramid"></span>
+    <div><h1>Τρεις κατευθύνσεις για επιβεβαίωση, ιστορικό και κάρτες</h1>
+      <p class="sub">Concepts σε κινητό (390 × 844) για τα S08, S12, S14 με τις εναλλακτικές και κενές καταστάσεις τους, και σε desktop (1440 × 900) για την κύρια κατάσταση κάθε οθόνης. Κρατούν το λογότυπο, τους ρόλους χρωμάτων, τους κανόνες R1–R10 και τα ελληνικά. Ο κώδικας παραγωγής δεν άλλαξε· περιμένει έγκριση μίας κατεύθυνσης.</p></div>
+  </header>
+  <nav class="views" aria-label="Προβολές">
+    <a href="#sygkrisi">Σύγκριση ανά οθόνη</a><a href="#laiki">Α · Λαϊκή</a><a href="#album">Β · Άλμπουμ</a><a href="#tartan">Γ · Ταρτάν</a><a href="#desktop">Desktop σύγκριση</a>
+  </nav>
+  <section class="dirs" id="dirs"></section>
+  <section class="view" id="v-sygkrisi"></section>
+  <section class="view" id="v-laiki"></section>
+  <section class="view" id="v-album"></section>
+  <section class="view" id="v-tartan"></section>
+  <section class="view" id="v-desktop"></section>
+  <footer style="margin-top:48px">
+    <b style="color:var(--ink)">Νέα κείμενα που χρειάζονται έγκριση [*]</b>
+    <ul><li>«Διάλεξε μερίδα για τη σαλάτα» / «Διάλεξε τι ήταν τα κεφτεδάκια»: το «Σωστό» λέει τι λείπει αντί να είναι γκρι.</li><li>Κενή λίστα S08: «Η λίστα άδειασε. Αφαίρεσες όλα τα φαγητά. Πρόσθεσε αυτό που έφαγες ή γύρνα πίσω χωρίς να αποθηκεύσεις.»</li><li>S12 β: «Οι αλλαγές κρατιούνται για τη μελέτη.» αντί για «audit log».</li><li>Κενό ιστορικό, κουμπί «Δεν το έφαγα» (Β), «Στη συλλογή / Στο άλμπουμ», «Γύρνα την».</li></ul>
+    <p>Τα εκπαιδευτικά κείμενα καρτών μένουν placeholders μέχρι την έγκριση του διαιτολόγου. Οι εικόνες φαγητών είναι σχέδια concept, όχι τελικά assets.</p>
+  </footer>
+</div></main>
+<script>
+{
+const D = [
+  { id: 'laiki', k: 'a', name: 'Α · Λαϊκή', cls: 'n-a', kind: 'Η κατεύθυνση που έβγαλε το ζάρι', sw: ['#1F4FD8', '#F25314', '#B1318E', '#2A8238', '#FFC21A'],
+    thesis: 'Ο πάγκος της λαϊκής: τέντες σε γεμάτο χρώμα, χειρόγραφα ταμπελάκια, τελάρα. Κάθε πρόταση AI είναι ταμπελάκι με ματζέντα περίγραμμα μέχρι το «Σωστό».',
+    spec: [['Υπογραφή', 'Το χειρόγραφο ταμπελάκι και η τέντα με φεστόνι στα κεντρικά tabs. Κάθε ενότητα έχει τη δική της τέντα.'], ['Τυπογραφία', 'Mansalva (μαρκαδόρος) μόνο για ονόματα και τίτλους · Geologica για το UI.'], ['Κίνηση', 'Μερίδα 200ms ease-out · αφαίρεση με «Αναίρεση» 4s · τα ταμπελάκια ισιώνουν στο «Σωστό» · η κάρτα πέφτει στο σκοινί με spring.'], ['Ρίσκο', 'Η λιγότερο αθλητική. Τα χειρόγραφα θέλουν πειθαρχία, αλλιώς γίνεται παιδική.']] },
+  { id: 'album', k: 'b', name: 'Β · Άλμπουμ', cls: 'n-b', kind: 'IMPECCABLE’S PICK · η πιο οικεία', sw: ['#101C45', '#FF5A1F', '#B1318E', '#23843A', '#FFC629'],
+    thesis: 'Το άλμπουμ αυτοκόλλητων του περιπτέρου. Επιβεβαιώνεις ένα φαγητό τη φορά, το «Σωστό» κολλάει τα αυτοκόλλητα στη σελίδα της μέρας. Οι κάρτες βγαίνουν από φακελάκι σε foil.',
+    spec: [['Υπογραφή', 'Die-cut αυτοκόλλητα και η λωρίδα του γεύματος στο εξώφυλλο, με τελεία σε ό,τι θέλει μερίδα.'], ['Τυπογραφία', 'Sofia Sans Extra Condensed 900 italic για ονόματα · Sofia Sans για το UI.'], ['Κίνηση', 'Επόμενο φαγητό 240ms ease-out ή swipe · FLIP των αυτοκόλλητων στη σελίδα · σκίσιμο φακέλου με clip-path + spring.'], ['Λογότυπο', 'Κινητό: σήμα σε λευκό τετράγωνο πάνω αριστερά, όπως η Α. Desktop: νέα σκούρα εκδοχή του λογότυπου με λευκά γράμματα, χωρίς πλαίσιο, πάνω στο ναυτικό μπλε.'], ['Ρίσκο', 'Εκεί καταλήγουν τα περισσότερα gamified apps. Σπρώχνει στο «μάζεψέ τα όλα». Ένα πάτημα παραπάνω ανά φαγητό.']] },
+  { id: 'tartan', k: 'c', name: 'Γ · Ταρτάν', cls: 'n-c', kind: 'Νέα τρίτη · πορτοκαλί φόντο, θερμά ως κύρια', sw: ['#F4874A', '#FFF6EC', '#2B1209', '#F2541B', '#B1318E', '#2F7D3B', '#FFC21A'],
+    thesis: 'Ο στίβος της ακαδημίας: πορτοκαλί ταρτάν με λευκές γραμμές διαδρόμων, κρεμ «γήπεδο» για ό,τι διαβάζεται. Τα φαγητά τρέχουν στους διαδρόμους τους, οι κάρτες είναι νούμερα στήθους με παραμάνες.',
+    spec: [['Υπογραφή', 'Γραμμές διαδρόμων κάτω από κάθε κεφαλίδα, κάθε φαγητό στον δικό του διάδρομο, κάρτα = νούμερο στήθους με τέσσερις παραμάνες (χωρίς νούμερο).'], ['Τυπογραφία', 'Advent Pro 800 πλατύ για τίτλους και ονόματα · Commissioner για το UI. Πλήρη ελληνικά.'], ['Χρώμα', 'Ταρτάν #F4874A ως κέλυφος, κρεμ για ανάγνωση, ζεστό μελάνι #2B1209 για κείμενο. Το «Σωστό» μένει το πιο έντονο πορτοκαλί, με μαύρο περίγραμμα. Μικρό κείμενο στο ταρτάν μόνο σε μελάνι (7:1).'], ['Λογότυπο', 'Κινητό: σήμα σε λευκό τετράγωνο πάνω αριστερά, όπως η Α. Desktop: πλήρες λογότυπο με λευκά γράμματα στη σκούρα πλαϊνή στήλη.'], ['Κίνηση', 'Μερίδα 180ms ease-out · «Σωστό»: οι διάδρομοι φεύγουν δεξιά 240ms, stagger 40ms · νέα κάρτα: οι παραμάνες κουμπώνουν μία μία · reduced-motion: fade.'], ['Ρίσκο', 'Το πορτοκαλί παντού κουράζει, γι’ αυτό όλη η ανάγνωση γίνεται στο κρεμ. Το ταρτάν και το «Σωστό» είναι συγγενικά· τα χωρίζει το κρεμ πλαίσιο και το περίγραμμα. Ο στίβος δεν γίνεται αγώνας: χωρίς νικητή, χρόνο ή κατάταξη (R10).']] }
+];
+const S = [
+  ['s08-a', 'S08 α · Όλα αναγνωρίστηκαν, μία μερίδα λείπει', 'Χωρίς προεπιλογή μερίδας (mockups_delta §5). Το κουμπί λέει τι λείπει.'],
+  ['s08-b', 'S08 β · Όνομα χωρίς αντιστοίχιση', 'Έως 3 υποψήφια από τον server και «Ψάξ’ το».'],
+  ['s08-c', 'S08 στ · Σύνθετο πιάτο + δική σου προσθήκη · ΑΠΟΦΑΣΗ', '«Τι είχε μέσα» μόνο ανάγνωση. Όλα έτοιμα, «Σωστό» ενεργό.'],
+  ['s08-d', 'S08 · Κενή λίστα (νέα)', 'Όλα αφαιρέθηκαν. R6: ψάξε ή γράψε.'],
+  ['s12-a', 'S12 α · Εβδομάδα', 'Ολοκληρωμένη μέρα με ουδέτερη ένδειξη. Μέρα χωρίς καταγραφή ήσυχη, ποτέ κόκκινη.'],
+  ['s12-b', 'S12 β · Λεπτομέρεια γεύματος', '«Διόρθωσε» ΑΠΟΦΑΣΗ, διαγραφή δευτερεύουσα.'],
+  ['s12-c', 'S12 · Κενό ιστορικό (C26)', 'Μία ενέργεια, χωρίς ενοχή.'],
+  ['s14-a', 'S14 α · Συλλογή με νέα κάρτα', 'Κλειδωμένη = άδεια θέση, χωρίς όνομα, ομάδα ή σιλουέτα.'],
+  ['s14-b', 'S14 · Άνοιγμα κάρτας (M03)', 'POST /cards/{id}/open. Κείμενο μόνο εγκεκριμένο.'],
+  ['s14-c', 'S14 β · Κενή συλλογή', 'Οι κάρτες μοιράζονται μία φορά τη μέρα, το πρωί.']
+];
+const img = (d, s, cap) => `<figure><img loading="lazy" width="780" height="1688" src="png/${d.k}-${s}.png" alt="${d.name}: ${cap}"><figcaption><b>${d.name}</b></figcaption></figure>`;
+document.getElementById('dirs').innerHTML = D.map(d => `<a class="dir" href="#${d.id}" style="text-decoration:none"><span class="nm ${d.cls}">${d.name}</span><p>${d.thesis}</p><span class="kind">${d.kind}</span><span class="sw">${d.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span></a>`).join('');
+document.getElementById('v-sygkrisi').innerHTML = S.map(([s, t, n]) => `<section class="state"><h2>${t}</h2><p class="note">${n}</p><div class="scroll">${D.map(d => img(d, s, t)).join('')}</div></section>`).join('');
+for (const d of D) document.getElementById('v-' + d.id).innerHTML = `<div class="spec">${d.spec.map(([h, p]) => `<div><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>` +
+  ['S08', 'S12', 'S14'].map(g => `<section class="state"><h2>${g}</h2><div class="scroll">${S.filter(([s]) => s.startsWith(g.toLowerCase())).map(([s, t]) => `<figure><img loading="lazy" width="780" height="1688" src="png/${d.k}-${s}.png" alt="${d.name}: ${t}"><figcaption>${t}</figcaption></figure>`).join('')}</div></section>`).join('') +
+  `<a class="boardlink" href="png/${d.k}-${{ a: 'laiki', b: 'album', c: 'tartan' }[d.k]}-board.png">Ολόκληρο board (PNG)</a>`;
+const DS = [['s08', 'S08 · Επιβεβαίωση', 'Αριστερά τα φαγητά, δεξιά πάνελ αποθήκευσης με το τι λείπει (όπως το ConfirmView ≥ 1024).'],
+  ['s12', 'S12 · Ιστορικό, εβδομάδα', 'Ίδια εβδομάδα και στις τρεις: 7 στήλες, λεπτομέρεια δεξιά, Πέμπτη χωρίς καταγραφή ουδέτερη.'],
+  ['s14', 'S14 · Κάρτες', 'Συλλογή σε 5 στήλες, η επιλεγμένη κάρτα μεγάλη δεξιά, κλειδωμένες ως άδειες θέσεις.']];
+const wide = (d, s, t) => `<figure class="wide"><img loading="lazy" width="2880" height="1800" src="png/${d.k}-d-${s}.png" alt="${d.name}: ${t} σε desktop"><figcaption><b>${d.name}</b></figcaption></figure>`;
+document.getElementById('v-desktop').innerHTML = `<p class="note" style="margin:28px 0 8px">1440 × 900 · SideNav 240px στη θέση του BottomNav, όπως στο SideNav.vue. Ίδιο περιεχόμενο και κανόνες με το κινητό· η Βοήθεια πάντα πάνω δεξιά.</p>` + DS.map(([s, t, n]) => `<section class="state"><h2>${t}</h2><p class="note">${n}</p><div class="dstack">${D.map(d => wide(d, s, t)).join('')}</div></section>`).join('');
+for (const d of D) document.getElementById('v-' + d.id).insertAdjacentHTML('beforeend', `<section class="state"><h2>Desktop · 1440 × 900</h2><div class="dstack">${DS.map(([s, t]) => wide(d, s, t).replace(`<b>${d.name}</b>`, `<b>${t}</b>`)).join('')}</div></section>`);
+const show = () => {
+  const h = (location.hash || '#sygkrisi').slice(1), id = ['sygkrisi', 'laiki', 'album', 'tartan', 'desktop'].includes(h) ? h : 'sygkrisi';
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + id));
+  document.querySelectorAll('nav.views a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + id));
+};
+addEventListener('hashchange', show); show();
+}
+</script>
+</body>
+</html>
