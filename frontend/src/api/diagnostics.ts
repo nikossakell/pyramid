@@ -23,6 +23,7 @@ export type Diagnostics = {
     recognizer_model: string | null
   }
   llm: { status: 'ok' | 'unavailable' | 'not_configured'; model: string | null; timeout_s: number }
+  ask?: { state: 'disabled' | 'not_loaded' | 'ready' | 'failed'; failure?: string | null; allow_draft?: boolean; index_present?: boolean }
 }
 
 export const getDiagnostics = () => api.get<Diagnostics>('/diagnostics')

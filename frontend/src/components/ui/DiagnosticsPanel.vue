@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import BottomSheet from './BottomSheet.vue'
 import { gateStatus } from '@/ml/foodGate'
 import { faceStatus } from '@/ml/faceGate'
+import type { Diagnostics } from '@/api/diagnostics'
 import { llmReasonLabel, reasonLabel, stageLabel, detailLabel, useDiagnosticsStore } from '@/stores/diagnostics'
 
 const diag = useDiagnosticsStore()
@@ -34,9 +35,17 @@ const rows = computed<Row[]>(() => {
     { label: 'Φωτογραφία συνολικά', ok: p.available, note: p.available ? 'διαθέσιμη' : p.unavailable_reasons.map(reasonLabel).join('; ') },
     { label: `Krikri${d.llm.model ? ` (${d.llm.model})` : ''}`, ok: d.llm.status === 'ok' ? true : d.llm.status === 'not_configured' ? null : false,
       note: d.llm.status === 'ok' ? `απαντά · timeout ${d.llm.timeout_s}s` : d.llm.status === 'not_configured' ? 'δεν έχει ρυθμιστεί' : 'δεν απαντά' },
+    askRow(d.ask),
   ]
 })
 
+function askRow(a: Diagnostics['ask']): Row {
+  if (!a || a.state === 'disabled') return { label: 'Βοηθός (RAG)', ok: null, note: 'ASK_ENABLED=false' }
+  if (a.state === 'failed') return { label: 'Βοηθός (RAG)', ok: false, note: `δεν φόρτωσε: ${a.failure}` }
+  const draft = a.allow_draft ? ' · draft πηγές' : ''
+  if (!a.index_present) return { label: 'Βοηθός (RAG)', ok: false, note: 'λείπει το ευρετήριο (make rag)' }
+  return { label: 'Βοηθός (RAG)', ok: a.state === 'ready' ? true : null, note: (a.state === 'ready' ? 'φορτωμένος' : 'φορτώνει στην 1η ερώτηση') + draft }
+}
 const mark = (ok: boolean | null) => (ok === true ? '✓' : ok === false ? '✗' : '–')
 function open(): void { diag.panelOpen = true; diag.load() }
 </script>
@@ -63,6 +72,15 @@ function open(): void { diag.panelOpen = true; diag.load() }
           <span class="m">{{ mark(l.status === 'passed' || l.status === 'ok' ? true : l.status === 'skipped' ? null : false) }}</span>
           <span class="l">{{ stageLabel(l.stage, l.model) }} ({{ l.where }})</span>
           <span class="n">{{ l.status }}{{ l.detail ? ` · ${detailLabel(l.detail)}` : '' }}{{ l.ms ? ` · ${Math.round(l.ms)} ms` : '' }}</span>
+        </li>
+      </ul>
+      <h3>Τελευταία ερώτηση στον Βοηθό</h3>
+      <p v-if="!diag.lastAsk.length" class="muted">Καμία ακόμα.</p>
+      <ul v-else>
+        <li v-for="(l, i) in diag.lastAsk" :key="i" :class="l.status === 'passed' || l.status === 'ok' ? 'ok' : l.status === 'skipped' ? 'mid' : 'bad'">
+          <span class="m">{{ mark(l.status === 'passed' || l.status === 'ok' ? true : l.status === 'skipped' ? null : false) }}</span>
+          <span class="l">{{ stageLabel(l.stage) }}</span>
+          <span class="n">{{ l.status }}{{ l.detail ? ` · ${l.detail}` : '' }}{{ l.ms ? ` · ${Math.round(l.ms)} ms` : '' }}</span>
         </li>
       </ul>
       <h3>Τελευταίο feedback (Krikri)</h3>

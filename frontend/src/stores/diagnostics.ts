@@ -9,7 +9,7 @@ import { ApiError } from '@/api/client'
 import { getDiagnostics, type Diagnostics, type FeedbackDiagnostics, type Stage, type StageDiagnostics } from '@/api/diagnostics'
 import { useUiStore } from './ui'
 
-export type TraceLine = { where: 'συσκευή' | 'server'; stage: string; status: Stage['status']; detail?: string; ms?: number; model?: string | null }
+export type TraceLine = { where: 'συσκευή' | 'server' | 'Βοηθός'; stage: string; status: Stage['status']; detail?: string; ms?: number; model?: string | null }
 
 const STAGE_LABEL: Record<string, string> = {
   format: 'Μορφή εικόνας',
@@ -18,6 +18,11 @@ const STAGE_LABEL: Record<string, string> = {
   food_gate: 'Binary classifier φαγητού',
   recognizer: 'Αναγνώριση',
   pipeline: 'Pipeline',
+  risk: 'Λεξικό κινδύνου',
+  retrieval: 'Ανάκτηση (RAG)',
+  llm: 'Krikri',
+  validator: 'Validator απάντησης',
+  load: 'Φόρτωση Βοηθού',
 }
 const DETAIL_LABEL: Record<string, string> = {
   gate_only: 'gate-only, χωρίς μοντέλο αναγνώρισης',
@@ -49,6 +54,15 @@ const LLM_REASON: Record<string, string> = {
   safety: 'σταθερό κείμενο λόγω ασφάλειας',
   queue_full: 'η ουρά είναι γεμάτη',
 }
+const ASK_DETAIL: Record<string, string> = {
+  support: 'μήνυμα υποστήριξης, το μοντέλο δεν κλήθηκε',
+  sensitive: 'ευαίσθητο θέμα (F5), το μοντέλο δεν κλήθηκε',
+  timeout: 'timeout (ASK_TIMEOUT_SECONDS)',
+  error: 'σφάλμα κλήσης (Ollama κάτω;)',
+  busy: 'απασχολημένο',
+  not_configured: 'το LLM δεν έχει ρυθμιστεί',
+  llm_not_configured: 'το LLM δεν έχει ρυθμιστεί (LLM_BASE_URL / LLM_MODEL)',
+}
 
 export const stageLabel = (s: string, model?: string | null) =>
   (STAGE_LABEL[s] ?? s) + (s === 'recognizer' && model && model !== 'gate_only' ? ` ${model.split('@')[0]}` : '')
@@ -62,6 +76,7 @@ export const useDiagnosticsStore = defineStore('diagnostics', () => {
   const error = ref<string | null>(null)
   const lastPhoto = ref<TraceLine[]>([])
   const lastFeedback = ref<FeedbackDiagnostics | null>(null)
+  const lastAsk = ref<TraceLine[]>([])
   const panelOpen = ref(false)
   let lastFeedbackKey = ''
   let warned = false
@@ -124,6 +139,27 @@ export const useDiagnosticsStore = defineStore('diagnostics', () => {
     if (e instanceof ApiError && e.body && typeof e.body === 'object') server((e.body as { diagnostics?: StageDiagnostics }).diagnostics)
   }
 
+  /** Βοηθός: ένα toast ανά στάδιο (λεξικό κινδύνου, ανάκτηση, Krikri, validator). */
+  function ask(stages: Stage[] | undefined | null): void {
+    if (!enabled.value || !stages) return
+    lastAsk.value = stages.map((s) => ({ where: 'Βοηθός' as const, stage: s.stage, status: s.status, ms: s.ms,
+      detail: s.detail ? ASK_DETAIL[s.detail] ?? s.detail : undefined }))
+    // Ένα toast ανά ερώτηση (όχι ένα ανά στάδιο: θα σκέπαζαν τη συνομιλία)· η ανάλυση είναι στο πάνελ.
+    const ok = (st: string) => st === 'passed' || st === 'ok'
+    const bad = lastAsk.value.find((l) => !ok(l.status) && l.status !== 'skipped')
+    const parts = lastAsk.value.map((l) => `${stageLabel(l.stage)} ${ok(l.status) ? '✓' : '✗'}${l.detail ? ` (${l.detail})` : ''}${l.ms && l.ms > 1000 ? ` ${Math.round(l.ms / 1000)} s` : ''}`)
+    useUiStore().toast(`Βοηθός: ${parts.join(' · ')}`, bad ? (bad.stage === 'risk' || bad.stage === 'retrieval' ? 'info' : 'error') : 'success')
+  }
+  function askError(e: unknown): void {
+    if (!enabled.value) return
+    if (e instanceof ApiError && e.body && typeof e.body === 'object') {
+      const d = (e.body as { diagnostics?: { stages: Stage[] } }).diagnostics
+      if (d) { ask(d.stages); return }
+    }
+    const what = e instanceof ApiError ? (e.status === 0 ? `${e.detail} (λήξη χρόνου ή εκτός σύνδεσης)` : `${e.status} ${e.detail}`) : 'σφάλμα'
+    useUiStore().toast(`Βοηθός: ${what}`, 'error')
+  }
+
   /** Feedback: ένα toast όταν αλλάζει η κατάσταση του Krikri (όχι σε κάθε φόρτωση). */
   function feedback(diag: FeedbackDiagnostics | undefined | null): void {
     if (!enabled.value || !diag) return
@@ -141,5 +177,5 @@ export const useDiagnosticsStore = defineStore('diagnostics', () => {
     for (const r of new Set(failed.map((m) => m.reason))) ui.toast(`Krikri: σταθερό κείμενο, ${llmReasonLabel(r)}`, r === 'safety' ? 'info' : 'error')
   }
 
-  return { enabled, data, error, lastPhoto, lastFeedback, panelOpen, load, device, server, serverFromError, feedback }
+  return { enabled, data, error, lastPhoto, lastFeedback, lastAsk, panelOpen, load, device, server, serverFromError, feedback, ask, askError }
 })
