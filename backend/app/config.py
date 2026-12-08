@@ -107,6 +107,12 @@ class Settings(BaseSettings):
     # Επιλογή component ανά κομμάτι (Αποφάσεις 1-3 του 2026-11-16). none = δεν υπάρχει (φωτογραφία 503).
     PHOTO_RECOGNIZER: Literal["none", "gate_only", "olivegemma"] = "none"  # gate_only: μόνο τα gates, το παιδί γράφει τι είναι
     PHOTO_CONTENT_FILTER: Literal["none", "real"] = "none"   # real: NSFW + face + food gate #2 (αποτυχία = 503)
+    # Ρυθμισμένος recognizer που δεν δουλεύει (δεν φόρτωσε, timeout, σφάλμα): true = η φωτογραφία περνά τα gates και
+    # συνεχίζει όπως στο gate_only (recognized=false, το παιδί γράφει τι είναι)· false = 503 / απόρριψη όπως πριν.
+    PHOTO_RECOGNIZER_FALLBACK: bool = False
+    # Διαγνωστικά για την ανάπτυξη (ΟΧΙ σε production): ανάλυση ανά στάδιο στις απαντήσεις φωτογραφίας και feedback,
+    # GET /diagnostics. Μόνο κλειστές τιμές (κατάσταση, ms), ποτέ σκορ μοντέλων, URL ή μηνύματα σφαλμάτων.
+    DIAGNOSTICS: bool = False
 
     # --- NSFW + food gate #2 (ai_pipeline/vision/content_filter.py)· όλα ΠΡΟΣΧΕΔΙΟ (R7) ---
     # Κατώφλι, φράσεις και προεπεξεργασία του food gate: ΜΟΝΟ από το FOOD_GATE_METADATA.
@@ -172,6 +178,10 @@ class Settings(BaseSettings):
         return self.API_DOCS if self.API_DOCS is not None else self.ENVIRONMENT != "production"
 
     @property
+    def diagnostics_enabled(self) -> bool:
+        return self.DIAGNOSTICS and self.ENVIRONMENT != "production"
+
+    @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
@@ -207,6 +217,8 @@ class Settings(BaseSettings):
             problems.append('CORS_ORIGINS must not contain "*"')
         if self.API_DOCS:
             problems.append("API_DOCS must not be true (Swagger only outside production)")
+        if self.DIAGNOSTICS:
+            problems.append("DIAGNOSTICS must not be true (development only)")
         if problems:
             raise ValueError("refusing to start in production: " + "; ".join(problems))
         return self

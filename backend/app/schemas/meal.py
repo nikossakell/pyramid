@@ -98,4 +98,6 @@ class SuggestionsOut(BaseModel):
     # false μόνο στο /meals/photo με PHOTO_RECOGNIZER=gate_only: η φωτογραφία πέρασε τα gates (είναι φαγητό) αλλά δεν
     # υπάρχει μοντέλο αναγνώρισης· κενές προτάσεις, ο client ζητά από το παιδί να γράψει τι είναι.
     recognized: bool = True
+    # Μόνο με DIAGNOSTICS (ποτέ σε production): {"stages": [{stage, status, ms, detail?, model?}]}, χωρίς σκορ.
+    diagnostics: Optional[dict] = None
     needs_confirmation: Literal[True] = True     # τίποτα δεν αποθηκεύεται χωρίς /meals/confirm (R3)

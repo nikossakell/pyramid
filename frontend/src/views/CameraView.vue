@@ -19,12 +19,14 @@ import { gateStatus, loadFoodGate, mayBeFood } from '@/ml/foodGate'
 import { captureSquare, encodeSquare, frameBrightness, releaseCanvas } from '@/ml/imagePrep'
 import { useLogStore } from '@/stores/log'
 import { useUiStore } from '@/stores/ui'
+import { useDiagnosticsStore } from '@/stores/diagnostics'
 import { isDesktopPointer } from '@/composables/useBreakpoint'
 
 const route = useRoute()
 const router = useRouter()
 const log = useLogStore()
 const ui = useUiStore()
+const diag = useDiagnosticsStore()
 const desktop = isDesktopPointer()
 const mode = ref<'live' | 'file'>(desktop && (route.query.from === 'file' || log.upload !== null) ? 'file' : 'live')
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -80,15 +82,18 @@ async function check(source: HTMLVideoElement | Blob): Promise<void> {
   let square: HTMLCanvasElement | null = null
   try {
     square = await captureSquare(source)
-    if (await hasFace(square)) { faceRejected.value = true; return }       // ΠΡΙΝ το food gate· busy μένει true
-    if (!(await mayBeFood(square))) { rejected.value = true; return }       // busy μένει true μέχρι το «Δοκίμασε ξανά»
+    if (await hasFace(square)) { faceRejected.value = true; diag.device('face', 'rejected'); return }   // ΠΡΙΝ το food gate· busy μένει true
+    diag.device('face', 'passed')
+    if (!(await mayBeFood(square))) { rejected.value = true; diag.device('food_gate', 'rejected'); return }   // busy μένει true μέχρι το «Δοκίμασε ξανά»
+    diag.device('food_gate', 'passed')
     const blob = await encodeSquare(square)
     if (!active) return
     log.setImage(blob)
     stopCamera()
     router.replace({ name: 'analysis' })
-  } catch {
+  } catch (e) {
     busy.value = false
+    diag.device('pipeline', 'error', unavailable.value ? `gates συσκευής: food ${gateStatus.value}, face ${faceStatus.value}` : (e as Error)?.message)
     if (unavailable.value) stopCamera()
     else if (mode.value === 'file') ui.toast('Δεν άνοιξε αυτό το αρχείο. Διάλεξε μια φωτογραφία (JPG ή PNG).', 'info')
   } finally {
@@ -116,7 +121,7 @@ async function useFile(file: File): Promise<void> {
   setPreview(file)
   busy.value = true
   checking.value = true
-  try { await loadFoodGate(); await loadFaceGate() } catch { checking.value = false; return }   // → «δεν είναι διαθέσιμη»
+  try { await loadFoodGate(); await loadFaceGate() } catch { checking.value = false; diag.device('pipeline', 'error', `gates συσκευής: food ${gateStatus.value}, face ${faceStatus.value}`); return }   // → «δεν είναι διαθέσιμη»
   if (!active) return
   await check(file)
   checking.value = false

@@ -14,11 +14,14 @@ import ToastHost from '@/components/ui/ToastHost.vue'
 import SideNav, { type NavKey } from '@/components/ui/SideNav.vue'
 import HelpSheet from '@/components/modals/HelpSheet.vue'
 import SessionExpired from '@/components/modals/SessionExpired.vue'
+import DiagnosticsPanel from '@/components/ui/DiagnosticsPanel.vue'
+import { useDiagnosticsStore } from '@/stores/diagnostics'
 
 const ui = useUiStore()
 const auth = useAuthStore()
 const queue = useQueueStore()
 const route = useRoute()
+const diag = useDiagnosticsStore()
 const { isExpanded } = useBreakpoint()
 
 const NAV_BY_ROUTE: Record<string, NavKey> = {
@@ -36,6 +39,8 @@ async function flushQueue(): Promise<void> {
 
 onMounted(() => { ui.applyPreferences(); flushQueue() })
 watch(() => ui.online, (on) => { if (on) flushQueue() })
+// Διαγνωστικά ανάπτυξης: ενεργά μόνο αν ο server απαντά στο /diagnostics (DIAGNOSTICS=true)
+watch(() => auth.isLoggedIn, (on) => { if (on) diag.load() }, { immediate: true })
 </script>
 
 <template>
@@ -49,4 +54,5 @@ watch(() => ui.online, (on) => { if (on) flushQueue() })
   <ToastHost />
   <HelpSheet />
   <SessionExpired />
+  <DiagnosticsPanel />
 </template>

@@ -54,6 +54,7 @@ TAGS = [
     {"name": "cards", "description": "Κάρτες της νυχτερινής εργασίας (python -m app.jobs.daily_card_drops)."},
     {"name": "ask", "description": "Ερωτήσεις στη βάση γνώσης (5.2): δεν υπάρχει ακόμα (501)."},
     {"name": "admin", "description": "Για τον ερευνητή (X-Admin-Token, μόνο από το VPN). Χωρίς γεύματα ή κείμενα παιδιών."},
+    {"name": "diagnostics", "description": "Μόνο ανάπτυξη (DIAGNOSTICS=true, ποτέ σε production): κατάσταση ανά κομμάτι."},
 ]
 
 SWAGGER_UI_PARAMETERS = {

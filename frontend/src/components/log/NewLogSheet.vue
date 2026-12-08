@@ -5,6 +5,7 @@
 // Φωτογραφία (ανενεργή όταν photo_status ≠ available, mockups_delta §2), Γράψε, Ψάξε. Το tag «Προπόνηση» είναι
 // ΑΠΟΦΑΣΗ χωρίς πεδίο στο backend: δεν υλοποιείται. API: GET /me (photo_status) σε κάθε άνοιγμα.
 import { computed, onMounted, ref } from 'vue'
+import { reasonLabel, useDiagnosticsStore } from '@/stores/diagnostics'
 import { useRouter } from 'vue-router'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import Icon from '@/components/ui/Icon.vue'
@@ -23,6 +24,7 @@ const emit = defineEmits<{ close: []; camera: [] }>()
 const router = useRouter()
 const log = useLogStore()
 const me = useMeStore()
+const diag = useDiagnosticsStore()
 
 // Χωρίς κάμερα στη συσκευή (π.χ. υπολογιστής χωρίς webcam, ή browser χωρίς getUserMedia) η «Φωτογραφία» είναι ανενεργή με το
 // ίδιο ουδέτερο κείμενο (delta §2)· ποτέ επιλογή αρχείου ή γκαλερί (S06). Το enumerateDevices δεν ζητά άδεια.
@@ -64,8 +66,17 @@ function isOff(key: 'camera' | 'text' | 'search'): boolean {
   if (!ui.online) return key !== 'search'
   return key === 'camera' && !photoOk.value
 }
+/** Διαγνωστικά: γιατί η «Φωτογραφία» είναι ανενεργή (server, κάμερα ή food gate της συσκευής). */
+function explainPhotoOff(): void {
+  const why: string[] = []
+  if (!ui.online) why.push('εκτός σύνδεσης')
+  if (me.photoStatus !== 'available') why.push(`server: photo_status=${me.photoStatus}${diag.data?.photo.unavailable_reasons.length ? ` (${diag.data.photo.unavailable_reasons.map(reasonLabel).join('; ')})` : ''}`)
+  if (!desktop && !hasCamera.value) why.push('δεν βρέθηκε κάμερα')
+  if (gateStatus.value === 'failed') why.push('ο binary classifier της συσκευής απέτυχε (ακεραιότητα)')
+  ui.toast(`Φωτογραφία ανενεργή: ${why.join(' · ') || 'άγνωστο'}`, 'error')
+}
 function go(key: 'camera' | 'text' | 'search'): void {
-  if (isOff(key)) return
+  if (isOff(key)) { if (key === 'camera' && diag.enabled) { diag.load().then(explainPhotoOff) } return }
   if (key === 'camera') {
     loadFoodGate().catch(() => {})       // κατεβαίνει μόνο τώρα· την κατάσταση τη δείχνει το S06
     if (desktop) { fileInput.value?.click(); return }   // μέσα στο ίδιο κλικ, αλλιώς ο browser το μπλοκάρει

@@ -1,5 +1,6 @@
 // Γεύματα και ημέρες. Καμία απάντηση δεν έχει γραμμάρια ή θρεπτικά (R1). Η φωτογραφία πάει ως raw image/jpeg (Blob στη
 // μνήμη, ποτέ σε storage). Τίποτα δεν αποθηκεύεται στον server χωρίς /meals/confirm (R5).
+import type { StageDiagnostics } from './diagnostics'
 import { api, request } from './client'
 
 export type MealSlot = 'breakfast' | 'morning_snack' | 'lunch' | 'afternoon_snack' | 'dinner' | 'snack'
@@ -19,7 +20,7 @@ export type Suggestion = {
   portion: Portion | null                // πάντα null σήμερα
   components: null
 }
-export type Suggestions = { analysis_id: string; suggestions: Suggestion[]; recognized?: boolean; needs_confirmation: true }
+export type Suggestions = { analysis_id: string; suggestions: Suggestion[]; recognized?: boolean; needs_confirmation: true; diagnostics?: StageDiagnostics | null }
 
 export type ConfirmItem = { food_id: string; portion: Portion; ai_suggested: boolean }
 export type ConfirmBody = { client_meal_id: string; eaten_on: string; meal_slot: MealSlot; source: MealSource; items: ConfirmItem[]; analysis_id?: string }
