@@ -105,7 +105,7 @@ class Settings(BaseSettings):
     PHOTO_SUSPENSION_HOURS: int = Field(24, ge=1)                  # ΠΡΟΣΧΕΔΙΟ: διάρκεια αναστολής φωτογραφίας
     PHOTO_CONFIDENT_MIN: float = Field(0.80, gt=0, le=1)           # ΠΡΟΣΧΕΔΙΟ: από εδώ «σίγουρο», αλλιώς «ίσως»
     # Επιλογή component ανά κομμάτι (Αποφάσεις 1-3 του 2026-11-16). none = δεν υπάρχει (φωτογραφία 503).
-    PHOTO_RECOGNIZER: Literal["none", "olivegemma"] = "none"
+    PHOTO_RECOGNIZER: Literal["none", "gate_only", "olivegemma"] = "none"  # gate_only: μόνο τα gates, το παιδί γράφει τι είναι
     PHOTO_CONTENT_FILTER: Literal["none", "real"] = "none"   # real: NSFW + face + food gate #2 (αποτυχία = 503)
 
     # --- NSFW + food gate #2 (ai_pipeline/vision/content_filter.py)· όλα ΠΡΟΣΧΕΔΙΟ (R7) ---

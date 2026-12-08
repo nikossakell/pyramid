@@ -42,6 +42,7 @@ export const useLogStore = defineStore('log', () => {
   const text = ref('')                               // S09: «Το κείμενό σου κρατήθηκε» (μόνο μνήμη)
   const image = ref<Blob | null>(null)               // S06 → S07, μετά null
   const upload = ref<File | null>(null)
+  const photoPassed = ref(false)                     // gate_only: η φωτογραφία ήταν φαγητό → S09 με σχετικό μήνυμα              // desktop: αρχείο από S05 → S06 (περνά τα ίδια gates), μετά null
   let nextKey = 1
 
   const active = computed(() => items.value.filter((i) => !i.removed))
@@ -60,6 +61,7 @@ export const useLogStore = defineStore('log', () => {
     text.value = ''
     image.value = null
     upload.value = null
+    photoPassed.value = false
   }
 
   function setImage(blob: Blob | null): void { image.value = blob }
@@ -113,6 +115,6 @@ export const useLogStore = defineStore('log', () => {
     return b
   }
 
-  return { slot, eatenOn, source, analysisId, clientMealId, items, text, image, upload, active, unresolved, withoutPortion, canSave, isFull,
+  return { slot, eatenOn, source, analysisId, clientMealId, items, text, image, upload, photoPassed, active, unresolved, withoutPortion, canSave, isFull,
     start, setImage, setUpload, applySuggestions, addFood, hasFood, setPortion, remove, restore, chooseAlternative, body }
 })

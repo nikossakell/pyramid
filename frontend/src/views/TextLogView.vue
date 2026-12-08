@@ -50,6 +50,7 @@ async function go(): Promise<void> {
     <TopBar title="Γράψε τι έφαγες" back :avatar="false" back-to="/log" />
     <main class="screen__body body">
       <SlotPicker v-model="log.slot" />
+      <p v-if="log.photoPassed" class="t-body passed" role="status"><Icon name="info" :size="20" /><span>Τέλεια, φαίνεται για φαγητό! Γράψε μας τι είναι.</span></p>
       <label class="lbl" for="meal-text">Τι έφαγες;</label>
       <textarea id="meal-text" v-model="log.text" class="ta" :class="{ 'ta--err': nothing }" :maxlength="TEXT_MAX_LENGTH" rows="5"
                 placeholder="π.χ. τοστ με τυρί και ένα πορτοκάλι" autocomplete="off" :aria-describedby="nothing ? 'text-err' : undefined"
@@ -86,6 +87,7 @@ async function go(): Promise<void> {
 </template>
 
 <style scoped>
+.passed { display: flex; gap: 8px; align-items: center; }
 .body { gap: 12px; padding: 8px 16px 16px; }
 .lbl { font-weight: 700; font-size: calc(15px * var(--text-scale)); }
 .ta { width: 100%; min-height: 150px; border-radius: 18px; border: 2px solid var(--color-absent); padding: 14px 16px; font-size: calc(17px * var(--text-scale)); line-height: 1.45; resize: vertical; background: var(--color-bg); }

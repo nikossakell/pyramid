@@ -95,4 +95,7 @@ class SuggestionsOut(BaseModel):
     # προτάσεις. Δεν συνδέεται με το παιδί στον server μέχρι την επιβεβαίωση.
     analysis_id: uuid.UUID
     suggestions: list[SuggestionOut]
+    # false μόνο στο /meals/photo με PHOTO_RECOGNIZER=gate_only: η φωτογραφία πέρασε τα gates (είναι φαγητό) αλλά δεν
+    # υπάρχει μοντέλο αναγνώρισης· κενές προτάσεις, ο client ζητά από το παιδί να γράψει τι είναι.
+    recognized: bool = True
     needs_confirmation: Literal[True] = True     # τίποτα δεν αποθηκεύεται χωρίς /meals/confirm (R3)

@@ -42,6 +42,8 @@ async function run(): Promise<void> {
     log.setImage(null)
     result = res
     const s = res.suggestions
+    // gate_only: είναι φαγητό, αλλά δεν υπάρχει μοντέλο αναγνώρισης → «Γράψε τι είναι»
+    if (res.recognized === false) { log.photoPassed = true; router.replace({ name: 'text' }); return }
     if (s.length === 0) { state.value = 'rejected'; return }
     // Χαμηλή βεβαιότητα: μία πρόταση «ίσως» με εναλλακτικές → M06
     if (s.length === 1 && s[0].confidence_word === 'ίσως' && s[0].alternatives.length > 0) {

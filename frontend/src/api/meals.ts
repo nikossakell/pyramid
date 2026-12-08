@@ -19,7 +19,7 @@ export type Suggestion = {
   portion: Portion | null                // πάντα null σήμερα
   components: null
 }
-export type Suggestions = { analysis_id: string; suggestions: Suggestion[]; needs_confirmation: true }
+export type Suggestions = { analysis_id: string; suggestions: Suggestion[]; recognized?: boolean; needs_confirmation: true }
 
 export type ConfirmItem = { food_id: string; portion: Portion; ai_suggested: boolean }
 export type ConfirmBody = { client_meal_id: string; eaten_on: string; meal_slot: MealSlot; source: MealSource; items: ConfirmItem[]; analysis_id?: string }

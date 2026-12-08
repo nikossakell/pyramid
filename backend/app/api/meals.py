@@ -46,8 +46,8 @@ def _http(e: meal_service.MealError) -> HTTPException:
     return HTTPException(e.status_code, e.detail)
 
 
-def _suggestions(items: list[Suggestion], analysis_id: uuid.UUID) -> SuggestionsOut:
-    return SuggestionsOut(analysis_id=analysis_id, suggestions=[SuggestionOut(
+def _suggestions(items: list[Suggestion], analysis_id: uuid.UUID, recognized: bool = True) -> SuggestionsOut:
+    return SuggestionsOut(analysis_id=analysis_id, recognized=recognized, suggestions=[SuggestionOut(
         food_id=s.food_id, name_el=s.name_el, confidence_word=s.confidence_word,
         alternatives=[AlternativeOut(food_id=fid, name_el=name) for fid, name in s.alternatives],
         components=list(s.components) or None) for s in items])
@@ -142,7 +142,7 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
                                    pipeline="real",
                                    shown=analysis_audit.shown(items))
     await run_in_threadpool(db.commit)
-    return _suggestions(items, analysis_id)
+    return _suggestions(items, analysis_id, recognized=getattr(pipeline.recognizer, "recognizes", True))
 
 
 @router.post("/text", response_model=SuggestionsOut, summary="Προτάσεις τροφίμων από ελεύθερο κείμενο (τίποτα δεν αποθηκεύεται)")

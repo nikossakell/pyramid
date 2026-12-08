@@ -9,7 +9,7 @@ app/services/photo_pipeline.py — φωτογραφία γεύματος: ΜΟΝ
     -> αναγνώριση (FoodRecognizer)
 
 Εδώ ορίζονται τα interfaces (Protocol). Choice per component: PHOTO_CONTENT_FILTER (none | real) for NSFW + face
-gate + food gate #2, PHOTO_RECOGNIZER (none | olivegemma); there are no demo components (removed 2026-12-04; test
+gate + food gate #2, PHOTO_RECOGNIZER (none | gate_only | olivegemma; gate_only = χωρίς αναγνώριση, μετά τα gates το παιδί γράφει τι είναι); there are no demo components (removed 2026-12-04; test
 fakes live in backend/tests/fakes.py). real: NSFW, face gate και food gate #2
 φορτώνονται στην εκκίνηση (content_filter.py, face_gate.py)· αν αποτύχει οτιδήποτε, λείπουν και τα τρία. Χωρίς ρυθμισμένα και τα τρία, η φωτογραφία είναι «μη διαθέσιμη» (503), όχι απόρριψη: δεν
 επεξεργάζεται τίποτα και δεν μετρά στο όριο απορρίψεων. Το ίδιο 503 όταν ο πραγματικός recognizer δεν φόρτωσε
@@ -162,7 +162,19 @@ class PhotoPipeline:
         return found
 
 
+class GateOnlyRecognizer:
+    """PHOTO_RECOGNIZER=gate_only: χωρίς μοντέλο αναγνώρισης. Η φωτογραφία περνά NSFW -> face -> food gate και, αν
+    είναι φαγητό, δεν δίνει προτάσεις: το /meals/photo απαντά recognized=false και ο client πάει στο «Γράψε»."""
+    version = "gate_only"
+    recognizes = False
+
+    def recognize(self, jpeg: bytes) -> list[RecognizedFood]:
+        return []
+
+
 def build_recognizer(settings: Settings) -> Optional[FoodRecognizer]:
+    if settings.PHOTO_RECOGNIZER == "gate_only":
+        return GateOnlyRecognizer()
     if settings.PHOTO_RECOGNIZER == "olivegemma":
         from ai_pipeline.vision.olivegemma import OliveGemmaRecognizer   # torch φορτώνεται lazy, στο load()
         # Label map and foods arrive from the food catalog (CatalogStore.on_reload -> set_foods); empty until then.
