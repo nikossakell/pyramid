@@ -14,4 +14,4 @@ async def get_diagnostics(request: Request, participant: CurrentParticipant, db:
     if not settings.diagnostics_enabled:
         raise HTTPException(404, "not_found")
     return await run_in_threadpool(diagnostics, db, settings, catalog, request.app.state.photo_pipeline,
-                                   request.app.state.llm_probe)
+                                   request.app.state.llm_probe, getattr(request.app.state, "ask_service", None))

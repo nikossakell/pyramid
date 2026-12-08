@@ -46,7 +46,7 @@ def photo_section(settings: Settings, pipeline: PhotoPipeline) -> dict:
 
 
 def diagnostics(db: Session, settings: Settings, catalog: Optional[FoodCatalog], pipeline: PhotoPipeline,
-                probe: LlmProbe) -> dict:
+                probe: LlmProbe, ask_service=None) -> dict:
     return {
         "environment": settings.ENVIRONMENT,
         "env_overrides": env_overrides(settings),
@@ -55,4 +55,14 @@ def diagnostics(db: Session, settings: Settings, catalog: Optional[FoodCatalog],
         "photo": photo_section(settings, pipeline),
         "llm": {"status": _llm_status(settings, probe), "model": settings.LLM_MODEL,
                 "timeout_s": settings.PRESENTER_TIMEOUT_SECONDS},
+        "ask": ask_section(settings, ask_service),
     }
+
+
+def ask_section(settings: Settings, ask_service) -> dict:
+    """Βοηθός: disabled | not_loaded (φορτώνει στο 1ο αίτημα) | ready | failed (+ λόγος)."""
+    if ask_service is None:
+        return {"state": "disabled"}
+    return {"state": ask_service.state, "failure": ask_service.failure, "allow_draft": settings.RAG_ALLOW_DRAFT,
+            "index_present": (settings.RAG_DB_DIR / "index_manifest.json").is_file(),
+            "min_similarity": settings.ASK_MIN_SIMILARITY, "max_per_day": settings.ASK_MAX_PER_DAY}

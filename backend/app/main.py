@@ -29,6 +29,7 @@ from app.db.session import make_engine, make_sessionmaker
 from app.services.auth_service import LoginLimiter
 from app.services.food_catalog import CatalogStore, reference_files
 from app.services.photo_pipeline import build_photo_pipeline
+from app.services.ask_service import AskService, AskUnavailable
 from app.services.diagnostics import env_overrides
 from app.services.system_status import http_llm_probe
 
@@ -85,6 +86,15 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                                                     "timeout_s": settings.PRESENTER_TIMEOUT_SECONDS}})
     if settings.diagnostics_enabled:
         startup.warning("diagnostics_enabled", extra={"fields": {"effect": "per-stage details in API responses"}})
+    app.state.ask_service = AskService(settings)
+    if settings.ASK_ENABLED and settings.RAG_PRELOAD:
+        try:
+            app.state.ask_service.load()
+        except AskUnavailable:                  # ήδη WARNING στο log· το /ask δίνει 503
+            pass
+    startup.log(logging.INFO, "ask", extra={"fields": {"enabled": settings.ASK_ENABLED,
+                                                      "allow_draft": settings.RAG_ALLOW_DRAFT,
+                                                      "state": app.state.ask_service.state}})
     app.state.llm_probe = http_llm_probe        # έλεγχος του LLM για το /admin/system-status (τα tests το αλλάζουν)
     app.state.login_limiter = LoginLimiter(settings.LOGIN_MAX_FAILURES, timedelta(minutes=settings.LOGIN_WINDOW_MINUTES))
 

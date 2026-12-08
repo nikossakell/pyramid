@@ -52,7 +52,7 @@ TAGS = [
     {"name": "days", "description": "Πλήρεις ημέρες (μετρούν στη συνήθη πρόσληψη): δήλωση του παιδιού και λίστα ανά ημέρα."},
     {"name": "feedback", "description": "Rule engine + KrikriPresenter + ασφάλεια. Μόνο κείμενα, χωρίς αριθμούς."},
     {"name": "cards", "description": "Κάρτες της νυχτερινής εργασίας (python -m app.jobs.daily_card_drops)."},
-    {"name": "ask", "description": "Ερωτήσεις στη βάση γνώσης (5.2): δεν υπάρχει ακόμα (501)."},
+    {"name": "ask", "description": "Βοηθός (5.2): ερωτήσεις στη βάση γνώσης με το Krikri. 501 με ASK_ENABLED=false."},
     {"name": "admin", "description": "Για τον ερευνητή (X-Admin-Token, μόνο από το VPN). Χωρίς γεύματα ή κείμενα παιδιών."},
     {"name": "diagnostics", "description": "Μόνο ανάπτυξη (DIAGNOSTICS=true, ποτέ σε production): κατάσταση ανά κομμάτι."},
 ]
