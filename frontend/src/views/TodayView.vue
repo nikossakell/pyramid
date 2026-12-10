@@ -15,6 +15,8 @@ import CardTeaser from '@/components/today/CardTeaser.vue'
 import DayCompletePrompt from '@/components/today/DayCompletePrompt.vue'
 import NewLogSheet from '@/components/log/NewLogSheet.vue'
 import CameraPermission from '@/components/modals/CameraPermission.vue'
+import CenterDialog from '@/components/ui/CenterDialog.vue'
+import AppButton from '@/components/ui/AppButton.vue'
 import { ApiError } from '@/api/client'
 import { MEAL_SLOTS, type MealSlot } from '@/api/meals'
 import { greeting } from '@/lib/dates'
@@ -35,6 +37,12 @@ const M04_KEY = 'pyramid.camera_intro_seen'
 const logOpen = ref(props.openLog)
 const m04Open = ref(false)
 const failed = ref(false)
+// Καταγραφή στην ουρά offline που δεν στάλθηκε ποτέ: αφαιρείται μόνο από τη συσκευή, με επιβεβαίωση (M07).
+const queuedRemove = ref<{ ids: string[]; label: string } | null>(null)
+function removeQueued(): void {
+  for (const id of queuedRemove.value?.ids ?? []) queue.remove(id)
+  queuedRemove.value = null
+}
 
 const slotFromQuery = computed<MealSlot | null>(() => {
   const s = route.query.slot
@@ -100,7 +108,7 @@ watch(() => queue.sentCount, () => refresh())
           <h2 class="t-display">{{ greeting() }}</h2>
           <p v-if="firstDay" class="t-body muted">Η πρώτη σου μέρα. Ξεκίνα με ό,τι φας πρώτο σήμερα.</p>
         </div>
-        <MealSlotList class="g g--slots" :meals="meals.mealsToday" :pending="pendingToday" />
+        <MealSlotList class="g g--slots" :meals="meals.mealsToday" :pending="pendingToday" @remove-queued="(ids, label) => queuedRemove = { ids, label }" />
         <DayCompletePrompt v-if="showDayPrompt" class="g g--day" :completed="meals.todayCompleted" :meals="meals.mealsToday.length" @confirm="completeDay" />
       </div>
       <div class="col col--side">
@@ -113,12 +121,21 @@ watch(() => queue.sentCount, () => refresh())
     <BottomNav active="today" :badge="meals.unopenedCards > 0" />
 
     <NewLogSheet v-if="logOpen" :open="logOpen" :slot="slotFromQuery" :from-slot="slotFromQuery !== null" @close="closeLog" @camera="startCamera" />
+    <CenterDialog :open="queuedRemove !== null" labelled-by="m07q-title" described-by="m07q-desc">
+      <h2 id="m07q-title" class="t-title">Να φύγει το {{ queuedRemove?.label.toLowerCase() }};</h2>
+      <p id="m07q-desc" class="t-body">Δεν έχει σταλεί ακόμα. Θα φύγει μόνο από αυτή τη συσκευή.</p>
+      <div class="two">
+        <AppButton variant="secondary" @click="queuedRemove = null">Άκυρο</AppButton>
+        <AppButton variant="destructive" @click="removeQueued">Αφαίρεση</AppButton>
+      </div>
+    </CenterDialog>
     <CameraPermission :open="m04Open" @continue="acceptCamera" @text="m04Open = false; router.push({ name: 'text' })" @close="m04Open = false; router.replace({ name: 'today' })" />
   </div>
 </template>
 
 <style scoped>
 .body { gap: 16px; padding-bottom: 16px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 /* compact/medium: οι στήλες «διαλύονται» και το order δίνει την ίδια σειρά με πριν */
 .col { display: contents; }
 .g--greet { order: 1; } .g--teaser { order: 2; } .g--slots { order: 3; } .g--day { order: 4; }

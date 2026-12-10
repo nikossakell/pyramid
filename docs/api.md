@@ -27,15 +27,16 @@ JWT (bearer). Δεν υπάρχει εγγραφή μέσω API: οι συμμε
 | GET | `/foods/search?q=&group=` | `[{food_id, name_el, food_group}]`, χωρίς θρεπτικά. Με `group` και χωρίς `q`: τα τρόφιμα της ομάδας, αλφαβητικά (έως 50). Άγνωστη ομάδα: `422 unknown_group`. |
 | POST | `/meals/photo` | Raw `image/jpeg` (όχι multipart), ≤ 1 MB, πλευρά ≤ 448 px. Προτάσεις, **τίποτα δεν αποθηκεύεται**. Κάθε απόρριψη: `422 {"rejected": true}`. Αναστολή: `403`· χωρίς φίλτρα: `503 {"photo_unavailable": true}`. |
 | POST | `/meals/text` | `{text ≤ 300}` → ίδια μορφή προτάσεων. Τίποτα δεν αποθηκεύεται. |
-| POST | `/meals/confirm` | `{client_meal_id, eaten_on, meal_slot, source, items, analysis_id?}` → `{meal_id, eaten_on, meal_slot, food_groups, created}`. Idempotent (βλ. παρακάτω). Τα γραμμάρια από τη μερίδα (server). |
-| GET | `/meals?from=&to=` | Μόνο τα γεύματα του ίδιου παιδιού: `{meal_id, eaten_on, meal_slot, source, created_at, items:[{food_id, name_el, portion, food_group, ai_suggested}]}`. Χωρίς γραμμάρια. |
-| DELETE | `/meals/{meal_id}` | Soft delete (ενεργό από προεπιλογή, `ALLOW_MEAL_DELETE`)· ξένο γεύμα `404`. |
+| POST | `/meals/confirm` | `{client_meal_id, eaten_on, meal_slot, source, items:[{food_id, portion, ai_suggested}], analysis_id?}` → `{meal_id, eaten_on, meal_slot, food_groups, created}`. Idempotent (βλ. παρακάτω). `portion`: `small` / `medium` / `large`, η επιλογή του παιδιού στο S08 (προεπιλογή του PWA `medium`). Τα γραμμάρια από τη μερίδα (server). **Η μερίδα δεν αλλάζει ποτέ μετά** (Απόφαση 2026-12-10): δεν υπάρχει `PATCH`/`PUT` σε γεύματα. |
+| GET | `/meals?from=&to=` | Μόνο τα γεύματα του ίδιου παιδιού: `{meal_id, eaten_on, meal_slot, source, created_at, items:[{item_id, food_id, name_el, portion, food_group, ai_suggested}]}`. Χωρίς γραμμάρια. Τα διαγραμμένα τρόφιμα και γεύματα δεν εμφανίζονται. |
+| DELETE | `/meals/{meal_id}` | Soft delete όλου του γεύματος → `204`. **Μόνο αν `eaten_on` == σήμερα** (`APP_TIMEZONE`, ρολόι του server), αλλιώς `409 {"detail": "meal_locked"}`· και για backdated γεύμα (καταγράφηκε σήμερα για χθες). Ξένο, ανύπαρκτο ή ήδη διαγραμμένο: `404 not_found`. Audit `meal_deleted`. Αν η ημέρα ήταν πλήρης και μένει με < 2 τρόφιμα, γίνεται μη πλήρης (βλ. `/days/{day}/complete`). Χωρίς ρύθμιση (το `ALLOW_MEAL_DELETE` αφαιρέθηκε). |
+| DELETE | `/meals/{meal_id}/items/{item_id}` | Soft delete ενός τροφίμου → `200 {"meal_deleted": bool}` (`true`: ήταν το τελευταίο, διαγράφηκε και το γεύμα). Ίδιοι κανόνες: σήμερα μόνο (`409 meal_locked`), αλλιώς `404`· ήδη διαγραμμένο τρόφιμο `404` (όχι `200`). Audit `meal_item_deleted` (`meal_id`, `food_id`, `eaten_on`, `at`, χωρίς κείμενο). Το διαγραμμένο τρόφιμο φεύγει από `/meals`, `/feedback/today`, rule engine και κάρτες· οι γραμμές μένουν στη βάση (`meal_items.deleted_at`, μετάβαση 006). |
 | GET | `/days?from=&to=` | `[{day, completed}]` για κάθε ημέρα του εύρους (έως 31, προεπιλογή σήμερα). |
-| POST | `/days/{day}/complete` | Δήλωση «πλήρης ημέρα» (με τουλάχιστον δύο γεύματα, αλλιώς `422 day_has_too_few_meals`). Διαθέσιμη και με `COMPLETE_DAY_MODE=auto`· υπερισχύει. |
+| POST | `/days/{day}/complete` | Δήλωση «πλήρης ημέρα» (με τουλάχιστον δύο γεύματα, αλλιώς `422 day_has_too_few_meals`). Διαθέσιμη και με `COMPLETE_DAY_MODE=auto`· υπερισχύει. Πλήρης ημέρα που μετά από διαγραφή (τροφίμου ή γεύματος) μένει με λιγότερα από 2 τρόφιμα γίνεται ξανά μη πλήρης (`GET /days` → `completed: false`, audit `day_reopened {day, n_foods, was, reason}`)· μπορεί να δηλωθεί ξανά. Με ≥ 2 τρόφιμα μένει πλήρης, ακόμα κι αν έμεινε ένα γεύμα. |
 | GET | `/feedback/today` | `{messages:[{id, text}], food_groups_today}`· rule engine 7 ημερών + presenter + ασφάλεια. Δεν περιμένει ποτέ το LLM: αν δεν υπάρχει έτοιμο κείμενο Krikri, δίνει το σταθερό κείμενο και η παραγωγή γίνεται στο παρασκήνιο (φαίνεται σε επόμενο GET). Με ανοιχτό safety alert: κανένα μήνυμα. `food_groups_today`: μόνο ομάδες με `shown=true`, στη σειρά εμφάνισης. |
 | GET | `/cards` | `[{id, tier, day, opened}]`. |
 | POST | `/cards/{id}/open` | Ξένη κάρτα `404`. |
-| POST | `/ask` | `501 {"not_implemented": "5.2"}` (RAG Q&A μετά το backend). |
+| POST | `/ask` | Βοηθός (S13), `{question ≤ 300}` → `{kind, text, sources?, helplines?, suggestions?}`. Με `ASK_ENABLED=false`: `501`. `429 ask_limit` μετά το ημερήσιο όριο· `503 {"ask_busy": true}` / `503 {"ask_unavailable": true}`. |
 
 ### Προτάσεις (`/meals/photo`, `/meals/text`)
 
@@ -67,7 +68,19 @@ offline).
 |---|---|
 | Νέο `client_meal_id` | `201`, `created: true` |
 | Ίδιο `client_meal_id`, ίδιο σώμα | `200`, το υπάρχον γεύμα, `created: false` (και αν πέρασε το παράθυρο ημερομηνίας) |
-| Ίδιο `client_meal_id`, άλλο σώμα, ή το γεύμα διαγράφηκε | `409 {"detail": "client_meal_id_conflict"}` |
+| Ίδιο `client_meal_id`, άλλο σώμα, ή το γεύμα (ή τρόφιμό του) διαγράφηκε | `409 {"detail": "client_meal_id_conflict"}` |
+
+### `503` και τι δείχνει το PWA
+
+Το `api/client.ts` κανονικοποιεί κάθε `503` σε ένα `detail` και το `lib/serviceMessages.ts` δίνει ένα ουδέτερο κείμενο:
+
+| Σώμα του server | `detail` στον client | Κείμενο (`lib/copy.ts`, προς έγκριση) |
+|---|---|---|
+| `{"photo_unavailable": true}` | `photo_unavailable` | «Η φωτογραφία δεν είναι διαθέσιμη τώρα. Γράψε ή ψάξε τι έφαγες.» |
+| `{"photo_busy": true}` | `photo_busy` | «Η φωτογραφία αργεί λίγο τώρα…» |
+| `{"foods_unavailable": true}` | `foods_unavailable` | «Η καταγραφή δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.» |
+| `{"ask_busy": true}` | `ask_busy` | «Ο βοηθός απαντά σε κάποιον άλλον…» |
+| οτιδήποτε άλλο (π.χ. `{"ask_unavailable": true}`) | `service_unavailable` | γενικό· στον Βοηθό «Ο βοηθός δεν είναι διαθέσιμος…» |
 
 ## Admin (`X-Admin-Token`, μόνο από το VPN του ΑΠΘ μέσω Nginx)
 
@@ -126,5 +139,6 @@ There is no demo mode (removed 2026-12-04). The label map (label → `food_id`) 
 
 Logout (το token λήγει μόνο του· ανάκληση με το admin deactivate), `/game/*` (decks, μάχες: the game will be a
 JavaScript framework later; no API is designed). Κατάλογος καρτών (`/cards/catalog`,
-περιεχόμενο κάρτας): μόνο πρόταση, `docs/card_catalog_proposal.md`. Επίσης εκτός: `/ask` (5.2), Αποστολές,
-επεξεργασία γεύματος, αποτελέσματα παιχνιδιού.
+περιεχόμενο κάρτας): μόνο πρόταση, `docs/card_catalog_proposal.md`. Επίσης εκτός: Αποστολές, αποτελέσματα παιχνιδιού.
+**Επεξεργασία γεύματος δεν θα υπάρξει** (Απόφαση 2026-12-10): διόρθωση = διαγραφή τροφίμου/γεύματος σήμερα και νέα
+καταγραφή.

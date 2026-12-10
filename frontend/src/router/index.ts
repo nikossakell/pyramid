@@ -4,13 +4,13 @@
  */
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { installApiHandlers } from '@/api/client'
+import { authGuard } from './guard'
 import { useAuthStore } from '@/stores/auth'
 import { useMeStore } from '@/stores/me'
 
 declare module 'vue-router' {
   interface RouteMeta {
     public?: boolean          // χωρίς token
-    title?: string
     offlineText?: string      // κείμενο της C28 OfflineBanner για τη συγκεκριμένη οθόνη (S01δ, S02δ)
   }
 }
@@ -33,7 +33,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/history', name: 'history', component: () => import('@/views/HistoryView.vue') },
   { path: '/history/meal/:id', name: 'meal', component: () => import('@/views/MealDetailView.vue') },
   { path: '/chat', name: 'chat', component: () => import('@/views/ChatView.vue') },
-  { path: '/cards', name: 'cards', component: () => import('@/views/PlaceholderView.vue'), props: { tab: 'cards' } },
+  { path: '/cards', name: 'cards', component: () => import('@/views/PlaceholderView.vue') },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue') },
   { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },
   { path: '/study-ended', name: 'study-ended', component: () => import('@/views/StudyEndView.vue'), meta: { public: true } },
@@ -48,14 +48,7 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach((to) => {
-  const auth = useAuthStore()
-  if (to.name === 'login' && auth.isLoggedIn) return { name: auth.onboarded ? 'today' : 'onboarding' }
-  if (to.meta.public) return true
-  if (!auth.isLoggedIn) return { name: 'login' }
-  if (!auth.onboarded && to.name !== 'onboarding') return { name: 'onboarding' }
-  return true
-})
+router.beforeEach((to) => authGuard(to, useAuthStore()))
 
 // S20β: αποτυχία φόρτωσης chunk ή απρόβλεπτο σφάλμα πλοήγησης → γενικό σφάλμα («Δεν φταις εσύ»).
 router.onError(() => { router.replace({ name: 'error' }).catch(() => {}) })

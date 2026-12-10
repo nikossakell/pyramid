@@ -68,6 +68,7 @@ def test_examples_use_today_and_valid_foods(app, client, openapi, child):
 def test_every_endpoint_is_documented(openapi):
     expected = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/me", "/api/v1/foods/search", "/api/v1/food-groups", "/api/v1/meals/photo",
                 "/api/v1/meals/text", "/api/v1/meals/confirm", "/api/v1/meals", "/api/v1/meals/{meal_id}",
+                "/api/v1/meals/{meal_id}/items/{item_id}",
                 "/api/v1/days", "/api/v1/days/{day}/complete", "/api/v1/feedback/today", "/api/v1/cards", "/api/v1/cards/{card_id}/open",
                 "/api/v1/ask", "/api/v1/admin/alerts", "/api/v1/admin/alerts/{alert_id}", "/api/v1/admin/alerts/{alert_id}/status",
                 "/api/v1/admin/participants", "/api/v1/admin/system-status",

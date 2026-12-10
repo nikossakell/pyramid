@@ -6,7 +6,8 @@
    Το όνομα του cache αλλάζει σε κάθε build (το γράφει το vite.config.ts στη σταθερά VERSION· πηγή: src/sw/sw.js). */
 const VERSION = '__SW_VERSION__';
 const SHELL = `pyramid-shell-${VERSION}`;
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/fonts/fonts.css', '/icons/icon-192.png', '/icons/icon-512.png', '/logo-mark.svg'];
+// App shell: /app (start_url του manifest) και /index.html. ΟΧΙ το / (εκεί είναι η σελίδα υποδοχής, public/landing).
+const PRECACHE = ['/app', '/index.html', '/manifest.json', '/fonts/fonts.css', '/icons/icon-192.png', '/icons/icon-512.png', '/logo-mark.svg'];
 const MODEL_SHA256 = '__FOOD_GATE_SHA256__';            // '' σε build χωρίς μοντέλο: το MODELS δεν γράφεται ούτε σβήνεται
 const MODELS_PREFIX = 'pyramid-food-gate-';
 const FACE_SHA256 = '__FACE_GATE_SHA256__';             // face gate (face_gate_params.json)· '' σε build χωρίς μοντέλο
@@ -51,7 +52,8 @@ self.addEventListener('fetch', (event) => {
     return; // δίκτυο μόνο: ποτέ cache για το API
   }
   if (req.mode === 'navigate') {
-    // App shell: δίκτυο πρώτα, αλλιώς το αποθηκευμένο index.html (S04δ, S01δ)
+    // App shell: δίκτυο πρώτα, αλλιώς το αποθηκευμένο index.html (S04δ, S01δ). Εκτός σύνδεσης κάθε πλοήγηση (και στο /)
+    // ανοίγει την εφαρμογή· ο router στέλνει το / στο /app.
     event.respondWith(fetch(req).catch(() => caches.match('/index.html')));
     return;
   }

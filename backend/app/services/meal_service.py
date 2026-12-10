@@ -1,12 +1,20 @@
 """
-app/services/meal_service.py — επιβεβαίωση, λίστα και (προαιρετικά) διαγραφή γευμάτων· δήλωση «πλήρης ημέρα».
+app/services/meal_service.py — επιβεβαίωση, λίστα και διαγραφή γευμάτων / τροφίμων· δήλωση «πλήρης ημέρα».
 
 R3 (Κανόνας 3): αποθηκεύεται ΜΟΝΟ ό,τι στέλνει το παιδί στο /meals/confirm. Τα grams τα υπολογίζει ο server από τη
 μερίδα του τροφίμου· ο client δεν στέλνει ποτέ γραμμάρια και δεν τα παίρνει πίσω (R1).
 Ημερομηνίες: «σήμερα» στη ζώνη APP_TIMEZONE· γεύμα και «πλήρης ημέρα» από σήμερα έως MEAL_BACKDATE_DAYS πριν.
 Idempotency: το client_meal_id είναι μοναδικό ανά συμμετέχοντα. Ίδιο κλειδί με ίδιο περιεχόμενο -> το υπάρχον γεύμα
 (created=False), χωρίς νέα γραμμή και ΠΡΙΝ από τον έλεγχο ημερομηνίας (η ουρά offline μπορεί να ξαναστείλει μετά από
-ημέρες). Ίδιο κλειδί με άλλο περιεχόμενο, ή για γεύμα που διαγράφηκε -> 409.
+ημέρες). Ίδιο κλειδί με άλλο περιεχόμενο, ή για γεύμα που διαγράφηκε (ή που του διαγράφηκε τρόφιμο) -> 409.
+Μερίδα (Απόφαση 2026-12-10): γράφεται μία φορά στο confirm και δεν αλλάζει ποτέ· δεν υπάρχει λειτουργία επεξεργασίας.
+Διαγραφή (Απόφαση 2026-12-10): τρόφιμο ή ολόκληρο γεύμα, soft delete, ΜΟΝΟ αν το γεύμα είναι του παιδιού και
+eaten_on == σήμερα (APP_TIMEZONE, ρολόι του server). Αλλιώς 409 meal_locked· γεύμα άλλου παιδιού ή ήδη διαγραμμένο: 404.
+Άρα γεύμα που καταγράφηκε σήμερα για χθες (backdated) ΔΕΝ διαγράφεται: τα δεδομένα των προηγούμενων ημερών δεν
+αλλάζουν ποτέ. Η διαγραφή του τελευταίου τροφίμου διαγράφει και το γεύμα. Audit: meal_item_deleted / meal_deleted.
+Πλήρης ημέρα και διαγραφή: αν μετά από διαγραφή (τροφίμου ή γεύματος) η ημέρα έχει λιγότερα από
+MIN_FOODS_FOR_COMPLETE_DAY τρόφιμα, παύει να είναι πλήρης (completed=False, audit day_reopened). Με ≥ 2 τρόφιμα
+μένει πλήρης, ακόμα κι αν έμεινε ένα γεύμα (το όριο των δύο γευμάτων ελέγχεται μόνο στη δήλωση).
 Πλήρης ημέρα (ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ): δήλωση του παιδιού (complete_day, ≥ 1 γεύμα, completed_by=child) και, μόνο με
 COMPLETE_DAY_MODE=auto, η νυχτερινή εργασία (auto_complete_day, ≥ AUTO_COMPLETE_MIN_MEALS γεύματα, completed_by=auto).
 Η δήλωση υπερισχύει: ημέρα «auto» που τη δηλώνει το παιδί γίνεται «child»· το αντίστροφο δεν γίνεται ποτέ.
@@ -16,7 +24,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -32,6 +40,8 @@ MAX_LIST_RANGE_DAYS = 31      # ΠΡΟΣΧΕΔΙΟ: μέγιστο εύρος τ
 # «Πλήρης ημέρα» μόνο με τουλάχιστον δύο γεύματα (ίδιο όριο με το κουμπί «Κατέγραψες όλα τα σημερινά;» του PWA). Μια
 # ημέρα «πλήρης» με ελάχιστα γεύματα θα μετρούσε στον rule engine ως πολύ χαμηλή πρόσληψη χωρίς λόγο.
 MIN_MEALS_FOR_COMPLETE_DAY = 2
+# Πλήρης ημέρα που της διαγράφονται τρόφιμα και μένει με λιγότερα από τόσα παύει να είναι πλήρης (Απόφαση 2026-12-10).
+MIN_FOODS_FOR_COMPLETE_DAY = 2
 
 
 class MealError(Exception):
@@ -114,15 +124,69 @@ def list_meals(db: Session, participant: Participant, start: date, end: date) ->
         .order_by(Meal.eaten_on, Meal.created_at)))
 
 
-def delete_meal(db: Session, participant: Participant, meal_id: uuid.UUID, settings: Settings, now: datetime) -> None:
-    if not settings.ALLOW_MEAL_DELETE:
-        raise MealError(403, "meal_delete_disabled")
+def _deletable_meal(db: Session, participant: Participant, meal_id: uuid.UUID, settings: Settings,
+                    now: datetime) -> Meal:
+    """Το γεύμα, αν το παιδί μπορεί να το αλλάξει τώρα. 404: δεν υπάρχει, είναι άλλου παιδιού ή ήδη διαγραμμένο.
+    409 meal_locked: eaten_on ≠ σήμερα (και για backdated γεύμα που καταγράφηκε σήμερα)."""
     meal: Optional[Meal] = db.get(Meal, meal_id)
     if meal is None or meal.participant_id != participant.id or meal.deleted_at is not None:
         raise MealError(404, "not_found")          # και για γεύμα άλλου παιδιού: 404, όχι 403
+    if meal.eaten_on != local_today(settings.tz, now):
+        raise MealError(409, "meal_locked")
+    return meal
+
+
+def delete_meal(db: Session, participant: Participant, meal_id: uuid.UUID, settings: Settings, now: datetime) -> None:
+    meal = _deletable_meal(db, participant, meal_id, settings, now)
     meal.deleted_at = now
-    audit.record(db, "meal_deleted", participant.id, meal_id=str(meal.id))
+    audit.record(db, "meal_deleted", participant.id, meal_id=str(meal.id), eaten_on=meal.eaten_on.isoformat(),
+                 food_ids=[i.food_id for i in meal.items], at=now.isoformat())
+    _reopen_if_too_few_foods(db, participant, meal.eaten_on)
     db.commit()
+
+
+def delete_meal_item(db: Session, participant: Participant, meal_id: uuid.UUID, item_id: uuid.UUID,
+                     settings: Settings, now: datetime) -> bool:
+    """Soft delete ενός τροφίμου. True αν ήταν το τελευταίο, οπότε διαγράφηκε και το γεύμα. Ήδη διαγραμμένο: 404."""
+    meal = _deletable_meal(db, participant, meal_id, settings, now)
+    item = next((i for i in meal.items if i.id == item_id), None)
+    if item is None:
+        raise MealError(404, "not_found")
+    item.deleted_at = now
+    audit.record(db, "meal_item_deleted", participant.id, meal_id=str(meal.id), food_id=item.food_id,
+                 eaten_on=meal.eaten_on.isoformat(), at=now.isoformat())
+    last = all(i is item for i in meal.items)
+    if last:
+        meal.deleted_at = now
+        audit.record(db, "meal_deleted", participant.id, meal_id=str(meal.id), eaten_on=meal.eaten_on.isoformat(),
+                     food_ids=[item.food_id], at=now.isoformat(), reason="last_item")
+    _reopen_if_too_few_foods(db, participant, meal.eaten_on)
+    db.commit()
+    return last
+
+
+def _count_foods(db: Session, participant: Participant, day: date) -> int:
+    """Τρόφιμα της ημέρας που δεν έχουν διαγραφεί, σε γεύματα που δεν έχουν διαγραφεί."""
+    db.flush()                             # τα deleted_at της τρέχουσας διαγραφής μετράνε
+    return db.scalar(select(func.count(MealItem.id)).join(Meal, Meal.id == MealItem.meal_id).where(
+        Meal.participant_id == participant.id, Meal.eaten_on == day, Meal.deleted_at.is_(None),
+        MealItem.deleted_at.is_(None))) or 0
+
+
+def _reopen_if_too_few_foods(db: Session, participant: Participant, day: date) -> bool:
+    """Μετά από διαγραφή: πλήρης ημέρα με < MIN_FOODS_FOR_COMPLETE_DAY τρόφιμα γίνεται ξανά μη πλήρης. True αν άλλαξε.
+    Δεν κάνει commit (το κάνει η διαγραφή, ώστε διαγραφή και αλλαγή ημέρας να γράφονται μαζί)."""
+    status = _day_status(db, participant, day)
+    if status is None or not status.completed:
+        return False
+    n_foods = _count_foods(db, participant, day)
+    if n_foods >= MIN_FOODS_FOR_COMPLETE_DAY:
+        return False
+    was = status.completed_by
+    status.completed, status.completed_at, status.completed_by = False, None, None
+    audit.record(db, "day_reopened", participant.id, day=day.isoformat(), n_foods=n_foods, was=was,
+                 reason="too_few_foods")
+    return True
 
 
 def _count_meals(db: Session, participant: Participant, day: date) -> int:

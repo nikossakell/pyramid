@@ -8,6 +8,7 @@ import pytest
 
 from app.core.clock import local_today, utcnow
 from app.db.models import AuditLog, DayStatus, Meal, MealItem
+from app.services import meal_service
 
 from .conftest import add_participant, assert_no_numbers, login
 
@@ -90,7 +91,7 @@ def test_list_only_own_meals_without_grams(app, client, child):
                                      "to": today().isoformat()}, headers=a_headers).json()
     assert len(week) == 2 and {m["meal_slot"] for m in week} == {"lunch", "dinner"}
     assert all(set(m) == {"meal_id", "eaten_on", "meal_slot", "source", "created_at", "items"} for m in week)
-    assert all(set(i) == {"food_id", "name_el", "portion", "food_group", "ai_suggested"} for m in week for i in m["items"])
+    assert all(set(i) == {"item_id", "food_id", "name_el", "portion", "food_group", "ai_suggested"} for m in week for i in m["items"])
     assert [(i["food_id"], i["name_el"], i["portion"], i["food_group"], i["ai_suggested"]) for i in mine[0]["items"]] == [
         ("lentils", "Φακές", "medium", "legumes", False),
         ("wholegrain_bread", "Ψωμί ολικής άλεσης", "small", "whole_grains", True)]
@@ -107,16 +108,6 @@ def test_list_bad_range(client, child, params):
     assert client.get(MEALS, params=params, headers=headers).status_code == 422
 
 
-@pytest.mark.parametrize("settings_overrides", [{"ALLOW_MEAL_DELETE": False}])
-def test_delete_can_be_switched_off(client, child, db):
-    _, _, headers = child
-    meal_id = client.post(CONFIRM, json=meal_body(), headers=headers).json()["meal_id"]
-    r = client.delete(f"{MEALS}/{meal_id}", headers=headers)
-    assert r.status_code == 403 and r.json() == {"detail": "meal_delete_disabled"}
-    assert db.query(Meal).one().deleted_at is None
-
-
-@pytest.mark.parametrize("settings_overrides", [{"ALLOW_MEAL_DELETE": True}])     # η προεπιλογή, ρητά: όχι από το env
 def test_delete_only_own_and_soft(app, client, child, db):
     _, _, a_headers = child
     _, b_key = add_participant(app)
@@ -232,7 +223,6 @@ def test_replay_after_the_backdate_window_still_returns_the_meal(app, client, ch
     assert db.query(Meal).count() == 1
 
 
-@pytest.mark.parametrize("settings_overrides", [{"ALLOW_MEAL_DELETE": True}])
 def test_client_meal_id_of_a_deleted_meal_is_a_conflict(client, child, db):
     _, _, headers = child
     body = meal_body()
@@ -340,8 +330,7 @@ def test_auto_mode_completes_days_with_enough_meals(app, client, child, db):
     assert {s.completed_by for s in db.query(DayStatus)} == {"child"}
 
 
-@pytest.mark.parametrize("settings_overrides", [{"COMPLETE_DAY_MODE": "auto", "AUTO_COMPLETE_MIN_MEALS": 3,
-                                                 "ALLOW_MEAL_DELETE": True}])
+@pytest.mark.parametrize("settings_overrides", [{"COMPLETE_DAY_MODE": "auto", "AUTO_COMPLETE_MIN_MEALS": 3}])
 def test_auto_mode_threshold_is_a_setting_and_ignores_deleted_meals(app, client, child, db):
     _, _, headers = child
     ids = [client.post(CONFIRM, json=meal_body(meal_slot=s), headers=headers).json()["meal_id"]
@@ -350,3 +339,218 @@ def test_auto_mode_threshold_is_a_setting_and_ignores_deleted_meals(app, client,
     assert _job(app, db, today())["auto_completed"] == 0                         # 2 ενεργά < 3
     client.post(CONFIRM, json=meal_body(meal_slot="snack"), headers=headers)
     assert _job(app, db, today())["auto_completed"] == 1
+
+
+# ---------- Μερίδα: μόνο στο /meals/confirm, ποτέ αλλαγή μετά (Απόφαση 2026-12-10) ----------
+
+def test_saved_portion_cannot_be_edited(app, client, child, db):
+    """Κανένα PATCH/PUT κάτω από το /meals: η μερίδα γράφεται μία φορά στο confirm και δεν αλλάζει ποτέ."""
+    _, _, headers = child
+    meal_id = client.post(CONFIRM, json=meal_body(), headers=headers).json()["meal_id"]
+    paths = {p: ops for p, ops in client.get("/openapi.json").json()["paths"].items() if "/meals" in p}
+    assert paths and not any({"patch", "put"} & set(ops) for ops in paths.values())
+    for method in ("patch", "put"):
+        r = getattr(client, method)(f"{MEALS}/{meal_id}", json={"items": [{"food_id": "apple", "portion": "large"}]},
+                                    headers=headers)
+        assert r.status_code == 405
+    db.expire_all()
+    assert {i.portion for i in db.query(Meal).one().items} == {i["portion"] for i in meal_body()["items"]}
+
+
+
+# ---------- Διαγραφή τροφίμου ή γεύματος: ΜΟΝΟ σήμερα (Απόφαση 2026-12-10) ----------
+
+def _item_ids(client, headers, meal_id):
+    meal = next(m for m in client.get(MEALS, headers=headers).json() if m["meal_id"] == meal_id)
+    return [i["item_id"] for i in meal["items"]]
+
+
+def test_delete_item_today_soft_with_audit(client, child, db):
+    p, _, headers = child
+    meal_id = client.post(CONFIRM, json=meal_body(), headers=headers).json()["meal_id"]
+    first, second = _item_ids(client, headers, meal_id)
+    r = client.delete(f"{MEALS}/{meal_id}/items/{first}", headers=headers)
+    assert r.status_code == 200 and r.json() == {"meal_deleted": False}
+    assert [i["food_id"] for m in client.get(MEALS, headers=headers).json() for i in m["items"]] == ["wholegrain_bread"]
+    assert client.delete(f"{MEALS}/{meal_id}/items/{first}", headers=headers).status_code == 404       # ήδη διαγραμμένο
+    db.expire_all()
+    meal = db.query(Meal).one()
+    assert meal.deleted_at is None and len(meal.all_items) == 2 and [i.food_id for i in meal.items] == ["wholegrain_bread"]
+    row = db.query(AuditLog).filter_by(event="meal_item_deleted").one()
+    assert row.participant_id == p.id
+    assert row.payload["meal_id"] == meal_id and row.payload["food_id"] == "lentils"
+    assert row.payload["eaten_on"] == today().isoformat() and "at" in row.payload
+    assert set(row.payload) == {"meal_id", "food_id", "eaten_on", "at"}                                # κανένα ελεύθερο κείμενο
+
+
+def test_deleting_the_last_item_deletes_the_meal(client, child, db):
+    _, _, headers = child
+    meal_id = client.post(CONFIRM, json=meal_body(), headers=headers).json()["meal_id"]
+    first, second = _item_ids(client, headers, meal_id)
+    assert client.delete(f"{MEALS}/{meal_id}/items/{first}", headers=headers).json() == {"meal_deleted": False}
+    assert client.delete(f"{MEALS}/{meal_id}/items/{second}", headers=headers).json() == {"meal_deleted": True}
+    assert client.get(MEALS, headers=headers).json() == []
+    assert client.delete(f"{MEALS}/{meal_id}", headers=headers).status_code == 404
+    db.expire_all()
+    assert db.query(Meal).one().deleted_at is not None and db.query(MealItem).count() == 2              # γραμμές μένουν
+    assert db.query(AuditLog).filter_by(event="meal_deleted").one().payload["reason"] == "last_item"
+
+
+def test_backdated_meal_is_locked(client, child, db):
+    """Καταγράφηκε σήμερα για χθες: eaten_on ≠ σήμερα, άρα δεν διαγράφεται (ούτε τρόφιμο ούτε γεύμα)."""
+    _, _, headers = child
+    meal_id = client.post(CONFIRM, json=meal_body(day=today() - timedelta(days=1)), headers=headers).json()["meal_id"]
+    meal = next(m for m in client.get(MEALS, params={"from": (today() - timedelta(days=1)).isoformat()},
+                                      headers=headers).json() if m["meal_id"] == meal_id)
+    item = meal["items"][0]["item_id"]
+    for url in (f"{MEALS}/{meal_id}", f"{MEALS}/{meal_id}/items/{item}"):
+        r = client.delete(url, headers=headers)
+        assert r.status_code == 409 and r.json() == {"detail": "meal_locked"}
+    db.expire_all()
+    assert db.query(Meal).one().deleted_at is None and all(i.deleted_at is None for i in db.query(MealItem))
+    assert db.query(AuditLog).filter(AuditLog.event.in_(["meal_deleted", "meal_item_deleted"])).count() == 0
+
+
+def test_yesterdays_meal_is_locked_the_next_day(app, client, child, db):
+    p, _, headers = child
+    meal_id = uuid.UUID(client.post(CONFIRM, json=meal_body(), headers=headers).json()["meal_id"])
+    item_id = db.query(MealItem).first().id
+    settings, tomorrow = app.state.settings, utcnow() + timedelta(days=1)
+    for call in (lambda: meal_service.delete_meal(db, p, meal_id, settings, tomorrow),
+                 lambda: meal_service.delete_meal_item(db, p, meal_id, item_id, settings, tomorrow)):
+        with pytest.raises(meal_service.MealError) as e:
+            call()
+        assert (e.value.status_code, e.value.detail) == (409, "meal_locked")
+
+
+def test_other_childs_meal_and_item_are_404(app, client, child):
+    _, _, a_headers = child
+    _, b_key = add_participant(app)
+    b_headers = login(client, b_key)
+    meal_id = client.post(CONFIRM, json=meal_body(), headers=a_headers).json()["meal_id"]
+    item = _item_ids(client, a_headers, meal_id)[0]
+    assert client.delete(f"{MEALS}/{meal_id}/items/{item}", headers=b_headers).status_code == 404
+    assert client.delete(f"{MEALS}/{meal_id}/items/{uuid.uuid4()}", headers=a_headers).status_code == 404
+    other = client.post(CONFIRM, json=meal_body(meal_slot="dinner"), headers=a_headers).json()["meal_id"]
+    assert client.delete(f"{MEALS}/{other}/items/{item}", headers=a_headers).status_code == 404     # τρόφιμο άλλου γεύματος
+
+
+@pytest.mark.parametrize("utc_hour, local, allowed", [
+    (21, "23:59 την ίδια ημέρα", True),          # 21:59 UTC = 23:59 Αθήνα (χειμώνας, UTC+2)
+    (22, "00:01 την επόμενη", False),            # 22:01 UTC = 00:01 Αθήνα: νέα ημέρα, το γεύμα κλείδωσε
+])
+def test_midnight_in_athens(app, client, child, db, utc_hour, local, allowed):
+    from datetime import date, datetime, timezone
+    p, _, _ = child
+    eaten = date(2026, 12, 10)
+    logged_at = datetime(2026, 12, 10, 10, 0, tzinfo=timezone.utc)
+    catalog, settings = app.state.catalog_store.current(), app.state.settings
+    meal, _ = meal_service.confirm_meal(db, catalog, p, client_meal_id=uuid.uuid4(), eaten_on=eaten, meal_slot="dinner",
+                                        source="manual", items=[{"food_id": "apple", "portion": "medium",
+                                                                 "ai_suggested": False}], settings=settings, now=logged_at)
+    now = datetime(2026, 12, 10, utc_hour, 59 if allowed else 1, tzinfo=timezone.utc)
+    if allowed:
+        meal_service.delete_meal(db, p, meal.id, settings, now)
+        assert meal.deleted_at is not None, local
+    else:
+        with pytest.raises(meal_service.MealError) as e:
+            meal_service.delete_meal(db, p, meal.id, settings, now)
+        assert e.value.detail == "meal_locked", local
+
+
+def test_deleted_item_is_left_out_of_days_feedback_and_cards(app, client, child, db):
+    from app.services.card_service import _activities
+    p, _, headers = child
+    items = [{"food_id": "apple", "portion": "medium"}, {"food_id": "milk", "portion": "medium"}]
+    meal_id = client.post(CONFIRM, json=meal_body(items=items), headers=headers).json()["meal_id"]
+    second = client.post(CONFIRM, json=meal_body(meal_slot="dinner", items=items[:1]), headers=headers).json()["meal_id"]
+    groups = client.get("/api/v1/feedback/today", headers=headers).json()["food_groups_today"]
+    assert {"fruit", "dairy"} <= set(groups)
+    milk = _item_ids(client, headers, meal_id)[1]
+    assert client.delete(f"{MEALS}/{meal_id}/items/{milk}", headers=headers).status_code == 200
+    assert "dairy" not in client.get("/api/v1/feedback/today", headers=headers).json()["food_groups_today"]
+    db.expire_all()
+    acts = _activities(db, app.state.catalog_store.current(), p, today())
+    assert acts[today()].confirmed_meals == 2 and "dairy" not in acts[today()].food_groups
+    assert client.delete(f"{MEALS}/{second}", headers=headers).status_code == 204
+    r = client.post(f"/api/v1/days/{today().isoformat()}/complete", headers=headers)
+    assert r.status_code == 422 and r.json() == {"detail": "day_has_too_few_meals"}                  # 1 ενεργό γεύμα
+    db.expire_all()
+    assert _activities(db, app.state.catalog_store.current(), p, today())[today()].confirmed_meals == 1
+
+
+# ---- Πλήρης ημέρα και διαγραφή: < 2 τρόφιμα → μη πλήρης (Απόφαση 2026-12-10)
+
+def _complete_today_with(client, headers, *meals_items):
+    ids = [client.post(CONFIRM, json=meal_body(meal_slot=slot, items=items), headers=headers).json()["meal_id"]
+           for slot, items in zip(("breakfast", "lunch", "dinner"), meals_items)]
+    assert client.post(f"/api/v1/days/{today().isoformat()}/complete", headers=headers).status_code == 200
+    return ids
+
+
+def _today_completed(client, headers):
+    return client.get(DAYS, headers=headers).json()[-1]["completed"]
+
+
+APPLE = {"food_id": "apple", "portion": "medium"}
+MILK = {"food_id": "milk", "portion": "medium"}
+
+
+def test_completed_day_reopens_when_foods_drop_below_two(client, child, db):
+    _, _, headers = child
+    breakfast, lunch = _complete_today_with(client, headers, [APPLE], [MILK])
+    assert _today_completed(client, headers)
+    item = _item_ids(client, headers, lunch)[0]
+    assert client.delete(f"{MEALS}/{lunch}/items/{item}", headers=headers).json() == {"meal_deleted": True}
+    assert _today_completed(client, headers) is False                                       # 1 τρόφιμο έμεινε
+    db.expire_all()
+    status = db.query(DayStatus).one()
+    assert (status.completed, status.completed_at, status.completed_by) == (False, None, None)
+    event = db.query(AuditLog).filter_by(event="day_reopened").one()
+    assert event.payload == {"day": today().isoformat(), "n_foods": 1, "was": "child", "reason": "too_few_foods"}
+    # μπορεί να δηλωθεί ξανά πλήρης όταν έχει πάλι δύο γεύματα
+    client.post(CONFIRM, json=meal_body(meal_slot="dinner", items=[MILK]), headers=headers)
+    assert client.post(f"/api/v1/days/{today().isoformat()}/complete", headers=headers).status_code == 200
+    assert _today_completed(client, headers)
+
+
+def test_completed_day_stays_complete_with_two_foods_left(client, child, db):
+    _, _, headers = child
+    breakfast, lunch = _complete_today_with(client, headers, [APPLE, MILK], [APPLE])
+    item = _item_ids(client, headers, breakfast)[1]
+    assert client.delete(f"{MEALS}/{breakfast}/items/{item}", headers=headers).status_code == 200    # 3 → 2
+    assert _today_completed(client, headers)
+    db.expire_all()
+    assert db.query(AuditLog).filter_by(event="day_reopened").count() == 0
+
+
+def test_deleting_a_whole_meal_also_reopens_the_day(client, child, db):
+    _, _, headers = child
+    breakfast, lunch = _complete_today_with(client, headers, [APPLE, MILK], [APPLE])
+    assert client.delete(f"{MEALS}/{breakfast}", headers=headers).status_code == 204          # 3 → 1
+    assert _today_completed(client, headers) is False
+    db.expire_all()
+    assert db.query(AuditLog).filter_by(event="day_reopened").one().payload["n_foods"] == 1
+
+
+def test_one_meal_with_two_foods_keeps_the_day_complete(client, child):
+    """Το όριο είναι τρόφιμα, όχι γεύματα: έμεινε ένα γεύμα με δύο τρόφιμα → η ημέρα μένει πλήρης."""
+    _, _, headers = child
+    breakfast, lunch = _complete_today_with(client, headers, [APPLE, MILK], [APPLE])
+    assert client.delete(f"{MEALS}/{lunch}", headers=headers).status_code == 204              # 3 → 2, 1 γεύμα
+    assert _today_completed(client, headers)
+
+
+def test_reopening_and_deletion_are_one_transaction(app, client, child, db, monkeypatch):
+    """Αν αποτύχει η αλλαγή της ημέρας, δεν γράφεται ούτε η διαγραφή."""
+    p, _, headers = child
+    breakfast, lunch = _complete_today_with(client, headers, [APPLE], [MILK])
+
+    def boom(*a, **k):
+        raise RuntimeError("audit down")
+    monkeypatch.setattr(meal_service, "_reopen_if_too_few_foods", boom)
+    with pytest.raises(RuntimeError):
+        meal_service.delete_meal(db, p, uuid.UUID(lunch), app.state.settings, utcnow())
+    db.rollback()
+    db.expire_all()
+    assert db.get(Meal, uuid.UUID(lunch)).deleted_at is None and db.query(DayStatus).one().completed

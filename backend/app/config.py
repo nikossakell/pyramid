@@ -80,7 +80,6 @@ class Settings(BaseSettings):
     CANDIDATE_PREFIX_MIN: int = Field(4, ge=2, le=20)
     CANDIDATE_MIN_RATIO: float = Field(0.75, gt=0, le=1)
     MEAL_BACKDATE_DAYS: int = Field(1, ge=0, le=7)    # ΠΡΟΣΧΕΔΙΟ: γεύμα από σήμερα έως τόσες ημέρες πριν
-    ALLOW_MEAL_DELETE: bool = True                    # M07: το παιδί διαγράφει γεύμα από το ιστορικό (soft delete + audit)
     # «Πλήρης ημέρα» (ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ #3). declared: τη δηλώνει το παιδί (POST /days/{day}/complete). auto: επιπλέον, η
     # νυχτερινή εργασία σημειώνει πλήρη τη χθεσινή ημέρα με ≥ AUTO_COMPLETE_MIN_MEALS επιβεβαιωμένα γεύματα.
     COMPLETE_DAY_MODE: Literal["declared", "auto"] = "declared"   # ΠΡΟΣΧΕΔΙΟ

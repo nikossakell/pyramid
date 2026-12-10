@@ -52,7 +52,7 @@ from rule_engine.safety_rules import RiskLevel, SafetySignals
 from app.config import Settings
 from app.core import audit
 from app.core.clock import aware, local_today
-from app.db.models import Alert, AuditLog, DayStatus, FeedbackRecord, Meal, Participant
+from app.db.models import Alert, AuditLog, DayStatus, FeedbackRecord, Meal, MealItem, Participant
 from app.db.models.enums import AlertKind, AlertStatus
 from app.db.session import make_sessionmaker
 from app.services.food_catalog import FoodCatalog
@@ -97,6 +97,7 @@ def _last_change(db: Session, participant_id: uuid.UUID, start: date, end: date)
     candidates = [
         db.scalar(select(func.max(Meal.created_at)).where(*in_window)),
         db.scalar(select(func.max(Meal.deleted_at)).where(*in_window)),
+        db.scalar(select(func.max(MealItem.deleted_at)).join(Meal, MealItem.meal_id == Meal.id).where(*in_window)),
         db.scalar(select(func.max(DayStatus.completed_at)).where(
             DayStatus.participant_id == participant_id, DayStatus.day >= start, DayStatus.day <= end)),
         db.scalar(select(func.max(Alert.updated_at)).where(Alert.participant_id == participant_id)),

@@ -1,0 +1,64 @@
+DECISION: PORTION CHOSEN ONCE; DELETION ONLY TODAY; FRONTEND FIXES
+Date: 10/12/2026
+Status: decided by the team (portion, deletion); texts marked [*προς έγκριση] wait for approval
+Context: docs/frontend_structure.md §10 (gaps found on 10/12/2026); docs/api.md; branch frontend-optimizations.
+
+Decision 1: Portion is chosen only when logging, never edited afterwards.
+  - S08 (ConfirmView) shows a small / medium / large choice per food (components/log/PortionChoice.vue, radiogroup,
+    44 px targets, no grams shown: R1). Default medium (DEFAULT_PORTION); a suggestion that carries a portion keeps it.
+  - The choice goes into the POST /meals/confirm body and into the offline queue unchanged.
+  - A saved item's portion can never be changed. There is no PATCH/PUT on meals (tested in backend and frontend).
+    S12β shows the portion read-only. Correcting a portion = delete the food (Decision 2, today only) and log it again.
+  - The audit value suggestion_outcome = portion_changed stays: it records a choice made in S08 before saving, not an
+    edit of saved data.
+  - Removed edit paths: none existed in code on 10/12/2026 (PortionPicker / PortionSelector / FoodItemRow / PortionHeap
+    were already deleted in 2cf3633; the backend never had PATCH/PUT on meals). Removed the stale "Διόρθωσε είναι
+    ΑΠΟΦΑΣΗ" mention in MealDetail.vue and "επεξεργασία γεύματος" from the "not yet" list in docs/api.md.
+
+Decision 2: A food or a whole meal can be deleted only while its eaten_on is today.
+  - "Today" = server clock in APP_TIMEZONE (Europe/Athens). From the next day on nothing can be deleted, so past data
+    used in the measurements never changes.
+  - Enforced in the service layer (meal_service._deletable_meal), not only in the API:
+      own meal, eaten_on == today            -> allowed
+      own meal, eaten_on != today             -> 409 {"detail": "meal_locked"}
+      another child's / missing / deleted     -> 404 {"detail": "not_found"}
+    A backdated meal (logged today for yesterday) has eaten_on = yesterday, so it is NOT deletable.
+  - Endpoints: DELETE /api/v1/meals/{meal_id} (204) and new DELETE /api/v1/meals/{meal_id}/items/{item_id}
+    (200 {"meal_deleted": bool}). GET /meals items now carry item_id.
+  - Soft delete only: meals.deleted_at (existing) and meal_items.deleted_at (migration 006). Deleting the last food
+    soft-deletes the meal. Meal.items holds only non-deleted foods, so /meals, /days (meal counts), /feedback/today,
+    the rule engine, cards and idempotency all ignore deleted rows; Meal.all_items keeps every row (read-only).
+  - Idempotency: deleting an already deleted food or meal returns 404 (chosen over 200 {"deleted": false}). Re-sending
+    the client_meal_id of a meal that was deleted, or that lost a food, returns 409 client_meal_id_conflict.
+  - Audit (append-only): meal_item_deleted {meal_id, food_id, eaten_on, at} and meal_deleted {meal_id, eaten_on,
+    food_ids, at[, reason=last_item]}, linked to the participant; no free text.
+  - ALLOW_MEAL_DELETE is removed (config, .env.example, README, docs): M07 is resolved by this decision. An old
+    ALLOW_MEAL_DELETE line in a local .env is ignored (Settings extra="ignore").
+  - Frontend: delete controls (with M07 confirmation) on each food and on the whole meal only for today's meals, in
+    S12β (page and expanded panel); S04 rows of today lead there. Past days are read-only, with a neutral line.
+    409 meal_locked -> neutral text [*προς έγκριση] and refresh. A queued meal that was never sent is removed only from
+    the device (S04, trash on the "σε αναμονή αποστολής" row). Deleting a sent meal needs a connection: there is no
+    offline delete queue.
+  - A completed day reopens: if, after deleting a food or a whole meal, the day has fewer than 2 foods left
+    (MIN_FOODS_FOR_COMPLETE_DAY, non-deleted foods in non-deleted meals), it is no longer complete (completed=False,
+    completed_at and completed_by cleared), in the same transaction as the deletion, with audit day_reopened {day,
+    n_foods, was, reason=too_few_foods}. It applies to declared and auto days (in practice only today's, since only
+    today's meals can be deleted). The child can declare it complete again (the 2-meal rule applies then). The limit is
+    foods, not meals: one meal with 2 foods left keeps the day complete. M07 warns before such a deletion
+    (DAY_REOPENS_COPY [*προς έγκριση]); /days gives the new state.
+
+Decision 3: Unified 503 handling in the PWA.
+  api/client.ts turns every 503 body into one ApiError.detail: photo_unavailable, photo_busy, foods_unavailable,
+  ask_busy, otherwise service_unavailable. lib/serviceMessages.ts maps each to one neutral text in lib/copy.ts
+  [*προς έγκριση]; used by AnalysisView, chat store, SearchView, TextLogView, ConfirmView.
+
+Decision 4: Local data on the device.
+  - Token expiry (401, M09) clears the Today cache (pyramid.cache.v1) like logout. The offline queue is kept, tagged
+    with the participant (JWT sub, read without verification, only to match the device queue), and flushed after the
+    next login of the same participant; if a different participant logs in, the queue is discarded with a toast
+    [*προς έγκριση]. Explicit logout clears everything.
+  - Cached feedback is shown only on the day it was fetched (feedbackOn == today); older feedback is never shown, also
+    offline. The open-safety-alert check runs only on the server, so it does not apply offline (DPIA §7 item 8).
+
+Decision 5: Service worker precaches the app shell (/app, /index.html), not the landing page at /. Offline start
+  (on /app or /) opens the app.

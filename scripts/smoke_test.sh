@@ -8,6 +8,7 @@
 #
 # Path: health -> login -> /me -> /food-groups -> /foods/search?q=ψωμί -> /meals/text («φακές με ψωμί και φέτα»)
 # -> /meals/photo (503 here) -> /meals/confirm (and the same body again: idempotent) -> /days -> /feedback/today
+# -> DELETE /meals/{id}/items/{item_id} (today only)
 # -> /admin/system-status -> negative checks (wrong key, wrong admin token: 401, nothing written) -> exactly one meal.
 # Exits non-zero on any unexpected HTTP status or content. Needs curl, the project venv and the dev PostgreSQL.
 #
@@ -170,5 +171,13 @@ call GET /admin/system-status 401 "" -H "X-Admin-Token: wrong-admin-token"
 call GET "/meals?from=$TODAY&to=$TODAY" 200 "" "${AUTH[@]}"
 check 'len(d) == 1' "exactly one meal expected (replay and negative checks write nothing)"
 echo "     meals today: $(py 'len(d)')"
+
+# ---------------------------------------------------------------- deletion of one food, today only (decision 2026-12-10)
+MEAL_ID="$(py 'd[0]["meal_id"]')"; ITEM_ID="$(py 'd[0]["items"][0]["item_id"]')"; N_ITEMS="$(py 'len(d[0]["items"])')"
+call DELETE "/meals/$MEAL_ID/items/$ITEM_ID" 200 "" "${AUTH[@]}"
+check 'd == {"meal_deleted": False}' "DELETE item: the meal keeps its other foods"
+call DELETE "/meals/$MEAL_ID/items/$ITEM_ID" 404 "" "${AUTH[@]}"
+call GET "/meals?from=$TODAY&to=$TODAY" 200 "" "${AUTH[@]}"
+check 'len(d) == 1 and len(d[0]["items"]) == '"$((N_ITEMS - 1))" "the deleted food is left out of /meals"
 
 echo "SMOKE TEST PASSED"

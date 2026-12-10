@@ -1,6 +1,7 @@
 # Δομή του frontend του PYRAMID
 
-Περιγραφή του `frontend/` όπως είναι σήμερα (κλάδος `cleanup-real-data`, 2026-12-10). Ο κώδικας είναι η πηγή αλήθειας·
+Περιγραφή του `frontend/` όπως είναι σήμερα (κλάδος `frontend-optimizations`, 2026-12-10, μετά τις διορθώσεις της
+`docs/decisions/2026-12-10_portion_and_deletion.txt`). Ο κώδικας είναι η πηγή αλήθειας·
 όπου υπάρχει απόκλιση από άλλα docs, βλ. §10.
 
 ## 1. Stack και εκδόσεις
@@ -31,12 +32,14 @@
 src/
 ├── main.ts                 createApp + Pinia + router, CSS, καταχώρηση SW (μόνο PROD)
 ├── App.vue                 κέλυφος: SideNav (expanded), OfflineBanner, RouterView, Toast, HelpSheet, M09, Diagnostics· flush ουράς
-├── router/index.ts         διαδρομές, beforeEach (token / onboarding), onError → S20β, installApiHandlers
+├── router/index.ts         διαδρομές, beforeEach → authGuard, onError → S20β, installApiHandlers
+├── router/guard.ts         authGuard (token / onboarding), χωρίς router και browser, ώστε να ελέγχεται σε tests
 ├── api/                    λεπτά modules ανά resource πάνω από τον client
-│   ├── client.ts           fetch wrapper: /api/v1, Bearer, ApiError, 401/403/429, timeout
+│   ├── client.ts           fetch wrapper: /api/v1, Bearer, ApiError, 401/403/429, 503 → ένα detail, timeout
 │   ├── auth.ts             POST /auth/login
 │   ├── me.ts               GET/PATCH /me
-│   ├── meals.ts            /meals, /days, /meals/photo, /meals/text, /meals/confirm, DELETE· τύποι και MEAL_SLOTS
+│   ├── meals.ts            /meals, /days, /meals/photo, /meals/text, /meals/confirm, DELETE γεύματος/τροφίμου·
+│   │                       τύποι, MEAL_SLOTS, PORTIONS, canDeleteMeal
 │   ├── foods.ts            /food-groups, /foods/search
 │   ├── feedback.ts         GET /feedback/today
 │   ├── cards.ts            GET /cards (μόνο λίστα)
@@ -47,7 +50,7 @@ src/
 ├── components/
 │   ├── album/FoodSticker.vue      «αυτοκόλλητο» τροφίμου (εικονίδιο ομάδας ή αρχικό)
 │   ├── history/MealDetail.vue     S12β περιεχόμενο + M07 διαγραφή (σελίδα και πάνελ)
-│   ├── log/                       NewLogSheet (S05), SlotChips, SlotPicker
+│   ├── log/                       NewLogSheet (S05), SlotChips, SlotPicker, PortionChoice (μερίδα στο S08)
 │   ├── modals/                    M01 HelpSheet, M04 CameraPermission, M05 NotFoodDetected, M06 LowConfidence,
 │   │                              M08 AIDisclosure, M09 SessionExpired, M10 LeaveStudyInfo
 │   ├── today/                     C11 MealSlotList, C12 FoodGroupSummary, C13 WeekDots, C14 FeedbackMessage,
@@ -55,7 +58,9 @@ src/
 │   └── ui/                        βασικά δομικά (βλ. §6), avatars.ts (8 avatars → avatar_01…08)
 ├── composables/useBreakpoint.ts   compact <600 · medium 600–1023 · expanded ≥1024 (matchMedia, κοινό state)
 ├── lib/
-│   ├── copy.ts             κείμενα προς έγκριση (PRIVACY_PHOTO_COPY, PHOTO_UNAVAILABLE_COPY, FACE_REJECT_COPY …)
+│   ├── copy.ts             κείμενα προς έγκριση (PRIVACY_PHOTO_COPY, PHOTO_UNAVAILABLE_COPY, κείμενα 503, MEAL_LOCKED_COPY …)
+│   ├── serviceMessages.ts  detail ενός 503 → ουδέτερο κείμενο (serviceMessage, isServiceUnavailable)
+│   ├── jwt.ts              subjectOf: το `sub` του JWT χωρίς επαλήθευση (ιδιοκτήτης της ουράς offline)
 │   ├── dates.ts            ISO ημερομηνίες τοπικής ζώνης, addDays, weekStart
 │   └── uuid.ts             UUID v4 για client_meal_id
 ├── ml/
@@ -71,7 +76,7 @@ src/
 ```
 
 Εκτός `src/`: `public/` (landing στο `/`, `models/` για τα δύο .onnx + metadata, fonts, icons, manifest),
-`tests/` (vitest), `scripts/screenshots.mjs` (Playwright σε 4 πλάτη), `Dockerfile` (build → nginx), `vite.config.ts`.
+`tests/` (vitest· `tests/helpers/browser.ts`: localStorage / window στη μνήμη· `tests/helpers/dom.ts` για jsdom), `scripts/screenshots.mjs` (Playwright σε 4 πλάτη), `Dockerfile` (build → nginx), `vite.config.ts`.
 
 ## 3. Routing
 
@@ -95,7 +100,7 @@ OfflineBanner.
 | `/history` | history | HistoryView | S12 | |
 | `/history/meal/:id` | meal | MealDetailView | S12β | |
 | `/chat` | chat | ChatView | S13 | |
-| `/cards` | cards | PlaceholderView `{tab:'cards'}` | S14 (placeholder) | |
+| `/cards` | cards | PlaceholderView (μόνο Κάρτες) | S14 (placeholder) | |
 | `/profile` | profile | ProfileView | S17 | |
 | `/privacy` | privacy | PrivacyView | S18 | |
 | `/study-ended` | study-ended | StudyEndView | S19 | ✓ |
@@ -104,7 +109,7 @@ OfflineBanner.
 | `/:pathMatch(.*)*` | — | redirect → `/app` | | |
 
 **Guards.**
-- `router.beforeEach`: συνδεδεμένος στο `/login` → `today` ή `onboarding`· public → περνά· χωρίς έγκυρο token
+- `router.beforeEach` → `authGuard` (`router/guard.ts`): συνδεδεμένος στο `/login` → `today` ή `onboarding`· public → περνά· χωρίς έγκυρο token
   (`auth.isLoggedIn`: token και `expiresAt` στο μέλλον) → `login`· χωρίς `onboarded` → `onboarding`.
 - `study_ended` και ομάδα ελέγχου **δεν** ελέγχονται στον router. Τα χειρίζεται ο API client σε οποιαδήποτε απάντηση:
   403 `{"study_ended": true}` → logout + `me.clear()` + `/study-ended`· 403 `not_yet_available` → `/not-yet` (ο server
@@ -147,9 +152,9 @@ view βάζει μόνο του `TopBar` και `BottomNav`.
 | `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/markOnboarded` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
 | `me` | `/me` (`arm`, `avatar_id`, `photo_status`)· `favouriteFood` | `me` στη μνήμη· `pyramid.favourite_food` σε localStorage (δεν στέλνεται στον server) |
 | `meals` | γεύματα εβδομάδας (+ εύρη του S12), ημέρες, ομάδες, feedback, κάρτες | μνήμη + cache `pyramid.cache.v1` σε localStorage για offline S04δ· σβήνει στο logout |
-| `log` | πρόχειρη καταγραφή: slot, ημέρα, source, `analysis_id`, `client_meal_id`, items, κείμενο, `image` (Blob) | **μόνο μνήμη**· η εικόνα μηδενίζεται μετά το S07 |
-| `queue` | ουρά offline επιβεβαιώσεων | localStorage `pyramid.queue.v1` |
-| `ui` | θέμα, `online`, toasts, `helpOpen`, `reduceMotion` | `pyramid.prefs` (μόνο `theme`) σε localStorage |
+| `log` | πρόχειρη καταγραφή: slot, ημέρα, source, `analysis_id`, `client_meal_id`, items (με `portion`), κείμενο, `image` (Blob) | **μόνο μνήμη**· η εικόνα μηδενίζεται πάντα μέσα στο `analyzeImage()` (S07) |
+| `queue` | ουρά offline επιβεβαιώσεων και ιδιοκτήτης (`sub` του JWT) | localStorage `pyramid.queue.v1`, `pyramid.queue.owner` |
+| `ui` | θέμα, `online`, toasts, `helpOpen`, `reduceMotion` | `pyramid.prefs` (μόνο `theme`· παλιά πεδία σβήνονται μία φορά) |
 | `chat` | μηνύματα Βοηθού, suggestions, `pending`, `timedOut`, `disabled` | μόνο μνήμη (χάνεται στην ανανέωση) |
 | `diagnostics` | `/diagnostics`, ίχνος τελευταίας φωτογραφίας / ερώτησης / feedback | μόνο μνήμη |
 
@@ -158,9 +163,15 @@ view βάζει μόνο του `TopBar` και `BottomNav`.
 
 **Ουρά offline (`stores/queue.ts`).** Μόνο καταγραφές από αναζήτηση (`source = 'manual'`)· κείμενο και φωτογραφία θέλουν
 server. Το `ConfirmView` καλεί `queue.enqueue({body, names, groups})` όταν η αποστολή αποτύχει offline. Το `App.vue`
-καλεί `queue.flush()` στο mount και σε κάθε `online`. Το flush στέλνει με τη σειρά `POST /meals/confirm` με το ίδιο
-`client_meal_id` (idempotent): 422/409 → αφαιρείται + toast «Αυτή η καταγραφή δεν στάλθηκε…»· οποιοδήποτε άλλο σφάλμα
-σταματά το flush και κρατά την εγγραφή. Το `MealSlotList` δείχνει τις εκκρεμείς ως «σε αναμονή αποστολής».
+καλεί `queue.flush()` στο mount, σε κάθε `online` και μετά από κάθε νέα είσοδο. Το flush στέλνει με τη σειρά
+`POST /meals/confirm` με το ίδιο `client_meal_id` (idempotent): 422/409 → αφαιρείται + toast «Αυτή η καταγραφή δεν
+στάλθηκε…» (από το ίδιο το store)· οποιοδήποτε άλλο σφάλμα σταματά το flush και κρατά την εγγραφή. Το `MealSlotList`
+δείχνει τις εκκρεμείς ως «σε αναμονή αποστολής», με κουμπί που τις αφαιρεί μόνο από τη συσκευή (`queue.remove`).
+
+**Συνεδρία και δεδομένα στη συσκευή.** Έξοδος: σβήνει token, cache (`pyramid.cache.v1`) και ουρά. Λήξη σύνδεσης (401,
+M09): σβήνει token και cache, **κρατά** την ουρά. Στην είσοδο `queue.claim(sub)`: ίδιος συμμετέχων → η ουρά μένει και
+στέλνεται· άλλος → σβήνεται με toast. Η ανατροφοδότηση της cache δείχνεται μόνο την ίδια ημέρα (`feedbackOn`)· χθεσινή
+ποτέ, ούτε εκτός σύνδεσης, γιατί ο έλεγχος ανοιχτού safety alert γίνεται μόνο στον server (DPIA §7.8).
 
 ## 5. API layer
 
@@ -174,8 +185,10 @@ server. Το `ConfirmView` καλεί `queue.enqueue({body, names, groups})` ό�
   `offline` ή `aborted`). Το `detail` κανονικοποιείται: `study_ended`, `rejected`, `photo_unavailable`, string `detail`,
   `validation_error`.
 - 401 με token → `onUnauthorized` · 403 `study_ended` → `onStudyEnded` · 403 `not_yet_available` → `onNotYetAvailable`
-  · 429 → `retryAfter` (LoginView: κλείδωμα). Τα 503 δεν έχουν κεντρικό χειρισμό: `AnalysisView` (503
-  `photo_unavailable` → ουδέτερο κείμενο), `chat` store (503 `ask_busy` ή μη διαθέσιμος), αλλιώς γενικό μήνυμα της view.
+  · 429 → `retryAfter` (LoginView: κλείδωμα).
+- 503 → ένα `detail`: `photo_unavailable`, `photo_busy`, `foods_unavailable`, `ask_busy`, αλλιώς `service_unavailable`.
+  Το `lib/serviceMessages.ts` δίνει ένα ουδέτερο κείμενο ανά detail (πίνακας στο `docs/api.md`)· το χρησιμοποιούν
+  `AnalysisView`, `chat` store, `SearchView`, `TextLogView`, `ConfirmView`.
 - Οι handlers εγκαθίστανται στο `router/index.ts` (`installApiHandlers`).
 
 | Endpoint | Συνάρτηση | Καλείται από |
@@ -183,13 +196,14 @@ server. Το `ConfirmView` καλεί `queue.enqueue({body, names, groups})` ό�
 | `POST /auth/login` | `auth.login` | `stores/auth` ← `LoginView` |
 | `GET /me` | `getMe` | `stores/me.load` ← Splash, Login, Onboarding, Today, NewLogSheet, Analysis, Profile |
 | `PATCH /me` | `updateMe` | `stores/me.setAvatar` ← Onboarding, Profile |
-| `GET /meals` | `listMeals` | `stores/meals.loadToday/loadRange` ← Today, Search, Confirm, History, MealDetailView |
+| `GET /meals` | `listMeals` | `stores/meals.loadToday/loadRange` ← Today, Search, Confirm, History, MealDetailView (items με `item_id`) |
 | `GET /days` | `listDays` | `stores/meals` (ίδιοι) |
 | `POST /days/{day}/complete` | `completeDay` | `stores/meals.completeToday` ← TodayView (C30) |
-| `POST /meals/photo` | `analyzePhoto` | `AnalysisView` |
+| `POST /meals/photo` | `analyzePhoto` | `stores/log.analyzeImage` ← `AnalysisView` |
 | `POST /meals/text` | `analyzeText` | `TextLogView` |
 | `POST /meals/confirm` | `confirmMeal` | `ConfirmView`, `stores/queue.flush` |
-| `DELETE /meals/{id}` | `deleteMeal` | `components/history/MealDetail` (M07) |
+| `DELETE /meals/{id}` | `deleteMeal` | `stores/meals.deleteFromMeal` ← `components/history/MealDetail` (M07, μόνο σήμερα) |
+| `DELETE /meals/{id}/items/{item_id}` | `deleteMealItem` | `stores/meals.deleteFromMeal` ← `MealDetail` (ανά τρόφιμο, μόνο σήμερα) |
 | `GET /food-groups` | `getFoodGroups` | `stores/meals` |
 | `GET /foods/search` | `searchFoods` | `SearchView` |
 | `GET /feedback/today` | `getFeedbackToday` | `stores/meals.loadToday` |
@@ -206,7 +220,7 @@ server. Το `ConfirmView` καλεί `queue.enqueue({body, names, groups})` ό�
 |---|---|---|---|
 | `ui/AppButton` | `variant` (primary/secondary/ghost/destructive), `loading`, `disabled` | (native click) | παντού |
 | `ui/TopBar` | `title`, `back`, `avatar`, `tone` (cover/dark/light), `backTo`· slots `row`, default | | 23 views/components |
-| `ui/BottomNav` | `active`, `badge` | | Today, History, Chat, Profile, Placeholder |
+| `ui/BottomNav` | `active`, `badge` | | Today, History, Chat, Profile, Placeholder (Κάρτες) |
 | `ui/SideNav` | `active: NavKey` | | `App.vue` (expanded) |
 | `ui/BottomSheet` | `open`, `title`, `dismissible`, `tone` (default/help), `closeButton`, `labelledBy` | `close` | S05, M01, M04–M06, M08, M10 |
 | `ui/CenterDialog` | `open`, `labelledBy`, `describedBy` | | M07, M09 |
@@ -217,9 +231,10 @@ server. Το `ConfirmView` καλεί `queue.enqueue({body, names, groups})` ό�
 | `ui/OfflineBanner`, `ToastHost`, `ProfileMenu`, `DiagnosticsPanel` | (stores) | | App.vue / TopBar |
 | `log/NewLogSheet` | `open`, `slot`, `fromSlot` | `close`, `camera` | TodayView |
 | `log/SlotChips`, `log/SlotPicker` | `modelValue`, (`onCover`) | `update:modelValue` | S05 / S08, S09 |
+| `log/PortionChoice` | `modelValue: Portion`, `label` | `update:modelValue` | ConfirmView (S08, ανά τρόφιμο) |
 | `album/FoodSticker` | `name`, `group`, `size`, `tilt`, `empty` | | Confirm, History, MealDetail |
-| `history/MealDetail` | `meal`, `heading` | `deleted` | MealDetailView, HistoryView (πάνελ) |
-| `today/*` | π.χ. `MealSlotList {meals, pending}`, `DayCompletePrompt {completed, meals}` | `confirm` (C30) | TodayView |
+| `history/MealDetail` | `meal`, `heading`· expose `openDelete`, `canDelete` | `deleted` | MealDetailView, HistoryView (πάνελ) |
+| `today/*` | π.χ. `MealSlotList {meals, pending}`, `DayCompletePrompt {completed, meals}` | `removeQueued` (C11), `confirm` (C30) | TodayView |
 | `modals/LowConfidence` | `open`, `options` | `pick`, `none` | AnalysisView |
 | `modals/NotFoodDetected` | `open`, `face` | `retry`, `text` | Camera, Analysis |
 | `modals/CameraPermission` | `open` | `close`, `continue`, `text` | TodayView |
@@ -227,7 +242,8 @@ server. Το `ConfirmView` καλεί `queue.enqueue({body, names, groups})` ό�
 **Styles.** `styles/tokens.css`: CSS custom properties της κατεύθυνσης Β «Άλμπουμ» (`--color-primary #ff5a1f`,
 `--color-navy #101c45`, `--color-secondary #b1318e`, `--color-positive #23843a`, χωρίς κόκκινο σφάλματος), τυπογραφία,
 radius, breakpoints και dark θέμα μέσω `html[data-theme]`· `html[data-motion]` για reduced motion. `styles/base.css`:
-reset και γραμματοσειρές (`public/fonts`). Τα components έχουν `<style scoped>` που διαβάζει μόνο tokens.
+reset και γραμματοσειρές (`public/fonts`). Τα components έχουν `<style scoped>` που διαβάζει μόνο tokens· και τα
+χρώματα των avatars (`avatars.ts`) είναι `var(--color-…)`.
 
 ## 7. Ροή φωτογραφίας στον browser
 
@@ -240,10 +256,11 @@ reset και γραμματοσειρές (`public/fonts`). Τα components έχ
    - `foodGate.mayBeFood` → όχι φαγητό: M05, τίποτα δεν στέλνεται.
    - `imagePrep.encodeSquare` → JPEG ≤ 1 MB → `log.setImage(blob)` → `/log/analysis`. Το canvas μηδενίζεται
      (`releaseCanvas`).
-3. **S07 `AnalysisView`**: `analyzePhoto(blob)` (raw `image/jpeg`, timeout 25 s) και αμέσως `log.setImage(null)`.
-   Επιτυχία → `log.applySuggestions` → S08 · `recognized === false` (gate-only) → S09 με `photoPassed` · χαμηλή
-   βεβαιότητα → M06 · 422 → M05 · 403/503 `photo_unavailable` → ουδέτερο κείμενο · timeout → «Άργησε πολύ».
-4. **S08 `ConfirmView`** → `POST /meals/confirm` → S11.
+3. **S07 `AnalysisView`**: `log.analyzeImage()` → `analyzePhoto(blob)` (raw `image/jpeg`, timeout 25 s)· η εικόνα
+   μηδενίζεται στο `finally` (επιτυχία, σφάλμα, ακύρωση). Επιτυχία → `log.applySuggestions` → S08 · `recognized ===
+   false` (gate-only) → S09 με `photoPassed` · χαμηλή βεβαιότητα → M06 · 422 → M05 · 403 `photo_unavailable` και κάθε
+   503 → ουδέτερο κείμενο (`serviceMessage`) · timeout → «Άργησε πολύ».
+4. **S08 `ConfirmView`**: μερίδα ανά τρόφιμο (`PortionChoice`, προεπιλογή μεσαία) → `POST /meals/confirm` → S11.
 
 ```mermaid
 flowchart LR
@@ -279,7 +296,7 @@ flowchart LR
   - `DIAGNOSTICS` → 200/404 στο `/diagnostics`.
   - Διαθεσιμότητα φωτογραφίας → `GET /me` `photo_status` (`available`/`suspended`/`unavailable`) και 403/503
     `photo_unavailable`.
-  - `ALLOW_MEAL_DELETE` → αποτέλεσμα του `DELETE /meals/{id}`.
+  - Διαγραφή: χωρίς ρύθμιση (το `ALLOW_MEAL_DELETE` αφαιρέθηκε)· μόνο σημερινά γεύματα, ο server απαντά `409 meal_locked`.
 - **Env του frontend**: καμία `VITE_*` μεταβλητή. Χρησιμοποιείται μόνο το `import.meta.env.PROD` (καταχώρηση SW). Ό,τι
   διαφέρει ανά περιβάλλον έρχεται από το build: sha256 μοντέλων, έκδοση SW, έκδοση ORT (`vite.config.ts`).
 
@@ -298,18 +315,34 @@ PYRAMID_KEY=<κλειδί> node scripts/screenshots.mjs   # Playwright, 360/768/
 
 Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
 
-**Tests** (`frontend/tests/`, 5 αρχεία, 95 tests, όλα περνούν στις 2026-12-10):
-- `chatStore.test.ts` (5): χαιρετισμός, απάντηση με πηγή, suggestions, 501/429/503, timeout και offline.
+**Tests** (`frontend/tests/`, 14 αρχεία, 175 tests, όλα περνούν στις 2026-12-10). Οι περισσότερες τρέχουν σε Node με
+`tests/helpers/browser.ts` (localStorage, `navigator.onLine`, `window` στη μνήμη)· οι δοκιμές mount δηλώνουν
+`// @vitest-environment jsdom` και χρησιμοποιούν `@vue/test-utils` και `tests/helpers/dom.ts` (`matchMedia`):
+- `components.test.ts` (mount): PortionChoice (radio, βελάκια, ετικέτα)· MealDetail (διαγραφή μόνο σήμερα, M07,
+  Άκυρο, προειδοποίηση όταν η πλήρης ημέρα θα μείνει με < 2 τρόφιμα, μερίδα μόνο κείμενο).
+- `guard.test.ts`: δημόσιες, χωρίς token, ληγμένο token, χωρίς onboarding, συνδεδεμένος στο `/login`.
+- `client.test.ts`: Bearer, JSON / raw JPEG, 401 → M09, 403 study_ended / not_yet_available, 429 Retry-After,
+  timeout / offline → status 0, 204.
+- `stores.test.ts`: auth (login, logout, expire), meals (cache, offline, clear), log (εικόνα ξεχνιέται), queue (σειρά,
+  ίδιο κλειδί, 422/409 με toast, άλλο σφάλμα σταματά, offline).
+- `portion.test.ts`: προεπιλογή medium, μερίδα πρότασης, σώμα, ουρά· κανένας δρόμος αλλαγής μερίδας μετά την αποθήκευση.
+- `mealDelete.test.ts`: διαγραφή μόνο σήμερα, τρόφιμο / τελευταίο τρόφιμο, 409 meal_locked, 404, offline, ουρά,
+  πλήρης ημέρα που ξαναγίνεται μη πλήρης (από το `/days`).
+- `serviceMessages.test.ts`: 503 → detail → κείμενο.
+- `localData.test.ts`: M09 σβήνει cache και κρατά ουρά, ίδιος / άλλος συμμετέχων, χθεσινή ανατροφοδότηση κρυφή.
+- `cleanups.test.ts`: χρώματα avatars από tokens, παλιές προτιμήσεις.
+- `chatStore.test.ts` (5): χαιρετισμός, απάντηση με πηγή, suggestions, 501/429/503 (busy / μη διαθέσιμος), timeout και offline.
 - `faceGate.test.ts`: κοινές παράμετροι με τον server, δύο κλίμακες, φόρτωση μία φορά μετά το food gate, fail-closed
   (sha256, offline → retry), μηδενισμός εισόδων, `pillowBilinear` = Pillow.
 - `foodGate.test.ts`: `preprocess`, φόρτωση/sha256/timeout/session failure, pin = αντίγραφο git, χωρίς console,
   ανοχή σκορ σε σχέση με τον server.
 - `yunet.test.ts` (27): decode σε γνωστές απαντήσεις, fail-closed, `makeInput`, ονόματα εξόδων· golden tests με
   `~/datasets/face_gate_golden` (ίδια απόφαση με cv2/server).
-- `sw.test.ts`: διάρκεια ζωής caches, sha256 μοντέλων, έκδοση ORT, metadata μόνο στο SHELL, `/api/` ποτέ.
+- `sw.test.ts`: precache του app shell (`/app`, όχι `/`), εκκίνηση εκτός σύνδεσης, διάρκεια ζωής caches, sha256
+  μοντέλων, έκδοση ORT, metadata μόνο στο SHELL, `/api/` ποτέ.
 
-**Δεν καλύπτονται**: views και components (καμία δοκιμή mount), router guards, `client.ts`, stores `auth`, `meals`,
-`log`, `queue`. Τα golden tests εξαρτώνται από τοπικό dataset εκτός repo.
+**Δεν καλύπτονται**: οι views και τα υπόλοιπα components (υπάρχουν πια `@vue/test-utils` και jsdom, δοκιμές mount
+μόνο για PortionChoice και MealDetail), stores `me`, `diagnostics`. Τα golden tests εξαρτώνται από τοπικό dataset εκτός repo.
 
 ## 10. Κενά, placeholders, ασυνέπειες
 
@@ -318,21 +351,16 @@ Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
   badge· άνοιγμα κάρτας (M03) και κατάλογος δεν υπάρχουν.
 - **Παιχνίδι**: δεν υπάρχει κώδικας (καμία διαδρομή, component ή store).
 - Κείμενα `[*προς έγκριση]` στο `lib/copy.ts`, HelpSheet, TextLogView («Συνηθισμένα»), PrivacyView (D1/D8/D10),
-  AIDisclosure (D10), NotYetOpenView (χωρίς ημερομηνία). «Διόρθωσε» στο S12β και tag «Προπόνηση» στο S05 δεν
-  υλοποιούνται. Μερίδα: πάντα `DEFAULT_PORTION = 'medium'`.
+  AIDisclosure (D10), NotYetOpenView (χωρίς ημερομηνία), κείμενα 503 και `meal_locked`. Tag «Προπόνηση» στο S05 δεν
+  υλοποιείται. Επεξεργασία γεύματος δεν θα υπάρξει (Απόφαση 2026-12-10): μερίδα μόνο στο S08, διόρθωση = διαγραφή
+  σήμερα και νέα καταγραφή.
 - S01 κατάσταση β (λήψη food gate στο splash) εκτός φάσης· το gate φορτώνει στο S06.
 
-**Ασυνέπειες που παρατήρησα**
+**Ασυνέπειες**
 1. `Me.arm` υπάρχει στον τύπο αλλά δεν διαβάζεται πουθενά. Η ομάδα ελέγχου φαίνεται μόνο μέσω 403
-   `not_yet_available`· μετά το `CONTROL_ACCESS_FROM` το frontend δεν διαφοροποιεί καθόλου τα arms.
-2. `PlaceholderView` δέχεται ακόμα `tab: 'chat'` και αναφέρει M08 για τον Βοηθό, ενώ το `/chat` πάει πλέον στην
-   `ChatView`.
-3. `RouteMeta.title` δηλώνεται αλλά δεν χρησιμοποιείται.
-4. Ο SW κάνει precache το `/`, που στην παραγωγή είναι η landing (`public/landing`), όχι το app shell.
-5. `avatars.ts` χρησιμοποιεί τα παλιά χρώματα (`#F14711`, `#418A4A`) αντί για τα tokens της κατεύθυνσης Β
-   (`#ff5a1f`, `#23843a`).
-6. `stores/log.ts`: το σχόλιο του `upload` έχει κολλήσει στη γραμμή του `photoPassed`· το `active` είναι απλώς ίσο με
-   `items` (κατάλοιπο).
-7. Το σχόλιο στο `main.ts` λέει `public/sw.js`, ενώ η πηγή είναι `src/sw/sw.js`.
-8. `ui.prefs` αγνοεί σιωπηλά παλιά `textSize`/`reduceMotion` στο localStorage χωρίς να τα σβήνει.
-9. Τα 503 δεν έχουν ενιαίο χειρισμό στον client· κάθε view αποφασίζει μόνη της.
+   `not_yet_available`· μετά το `CONTROL_ACCESS_FROM` το frontend δεν διαφοροποιεί καθόλου τα arms. (ανοιχτό)
+
+Διορθώθηκαν στις 10/12/2026 (ήταν τα σημεία 2–9 της πρώτης έκδοσης): `PlaceholderView` μόνο για Κάρτες·
+`RouteMeta.title` αφαιρέθηκε· ο SW κάνει precache το `/app`· avatars από tokens· σχόλια `main.ts` / `stores/log.ts` και
+το κατάλοιπο `active`· `ui.prefs` σβήνει τα παλιά πεδία· ενιαίος χειρισμός 503.
+

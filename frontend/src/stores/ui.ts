@@ -14,8 +14,13 @@ type Prefs = { theme: Theme }
 const DEFAULTS: Prefs = { theme: 'auto' }
 
 function loadPrefs(): Prefs {
-  // Παλιές αποθηκευμένες τιμές (textSize, reduceMotion) αγνοούνται
-  try { const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}'); return { theme: saved.theme ?? DEFAULTS.theme } } catch { return { ...DEFAULTS } }
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Record<string, unknown>
+    const prefs: Prefs = { theme: saved.theme === 'light' || saved.theme === 'dark' || saved.theme === 'auto' ? saved.theme : DEFAULTS.theme }
+    // Παλιές τιμές (textSize, reduceMotion) σβήνονται μία φορά: ξαναγράφεται μόνο ό,τι υπάρχει πια
+    if (Object.keys(saved).some((k) => k !== 'theme')) localStorage.setItem(PREFS_KEY, JSON.stringify(prefs))
+    return prefs
+  } catch { return { ...DEFAULTS } }
 }
 
 export const useUiStore = defineStore('ui', () => {

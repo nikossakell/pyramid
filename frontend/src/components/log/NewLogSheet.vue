@@ -47,7 +47,7 @@ async function detectCamera(): Promise<void> {
 onMounted(() => {
   // Πρόχειρο σε εξέλιξη (π.χ. «Πίσω» από το S08) δεν χάνεται· καθαρίζει μόνο με «Ακύρωση» ή μετά το S11.
   // Το γεύμα που διάλεξε το παιδί πριν λίγο (και γύρισε πίσω χωρίς φαγητό) δεν ξαναρωτιέται.
-  if (log.active.length === 0 && !log.text) log.start(props.slot ?? undefined, { keepSlot: true })
+  if (log.items.length === 0 && !log.text) log.start(props.slot ?? undefined, { keepSlot: true })
   else if (props.slot) log.chooseSlot(props.slot)
   me.load(true).catch(() => {})
   detectCamera()

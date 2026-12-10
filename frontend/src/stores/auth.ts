@@ -1,12 +1,15 @@
 /**
  * Συνεδρία: JWT σε localStorage (η PWA δεν πρέπει να ζητά το κλειδί σε κάθε άνοιγμα· ο server το ακυρώνει με
  * token_version). Το κλειδί πρόσβασης ΔΕΝ αποθηκεύεται ποτέ. Ακολουθεί και ένα σημάδι «έγινε onboarding».
+ * Έξοδος: σβήνει token, cache και ουρά. Λήξη (401, M09): σβήνει token και cache, ΚΡΑΤΑ την ουρά για την επόμενη
+ * είσοδο του ίδιου συμμετέχοντα (queue.claim). Ο συμμετέχων αναγνωρίζεται από το `sub` του JWT (lib/jwt.ts).
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as authApi from '@/api/auth'
 import { useMealsStore } from '@/stores/meals'
 import { useQueueStore } from '@/stores/queue'
+import { subjectOf } from '@/lib/jwt'
 
 const TOKEN_KEY = 'pyramid.token'
 const EXPIRES_KEY = 'pyramid.token_expires_at'
@@ -26,6 +29,7 @@ export const useAuthStore = defineStore('auth', () => {
   const sessionExpired = ref(false)         // M09
 
   const isLoggedIn = computed(() => !!token.value && (expiresAt.value === null || expiresAt.value > Date.now()))
+  if (token.value) useQueueStore().claim(subjectOf(token.value))      // συνεδρία από πριν: η ουρά είναι δική της
 
   async function login(accessKey: string): Promise<void> {
     const res = await authApi.login(accessKey.trim())
@@ -34,21 +38,26 @@ export const useAuthStore = defineStore('auth', () => {
     sessionExpired.value = false
     write(TOKEN_KEY, token.value)
     write(EXPIRES_KEY, String(expiresAt.value))
+    useQueueStore().claim(subjectOf(token.value))       // άλλος συμμετέχων: η ουρά του προηγούμενου σβήνεται
   }
 
-  function logout(): void {
+  function dropSession(): void {
     token.value = null
     expiresAt.value = null
     write(TOKEN_KEY, null)
     write(EXPIRES_KEY, null)
     useMealsStore().clear()                 // τα αποθηκευμένα του S04δ φεύγουν μαζί με τη συνεδρία
+  }
+
+  function logout(): void {
+    dropSession()
     useQueueStore().clear()
   }
 
-  /** 401 με token: η σύνδεση έληξε ή ανακλήθηκε → M09, μετά είσοδος. */
+  /** 401 με token: η σύνδεση έληξε ή ανακλήθηκε → M09, μετά είσοδος. Η ουρά μένει (βλ. πάνω). */
   function expire(): void {
     if (!token.value) return
-    logout()
+    dropSession()
     sessionExpired.value = true
   }
 

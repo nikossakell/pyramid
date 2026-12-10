@@ -5,6 +5,11 @@ app/db/models/meal.py — γεύματα που ΕΠΙΒΕΒΑΙΩΣΕ το πα
 στο /meals/confirm. Το ai_suggested λέει μόνο αν το επιβεβαιωμένο τρόφιμο είχε προταθεί, για την έρευνα.
 Τα grams τα υπολογίζει ο server από τη μερίδα (ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: μερίδες σε γραμμάρια). Δεν υπάρχει πουθενά
 πίνακας ή στήλη εικόνας (Κανόνας 7).
+
+Διαγραφή (Απόφαση 2026-12-10): ΜΟΝΟ soft delete (deleted_at) γεύματος ή τροφίμου, και μόνο όσο eaten_on == σήμερα
+(meal_service). Το Meal.items περιέχει ΜΟΝΟ τα μη διαγραμμένα τρόφιμα, άρα κάθε χρήση (/meals, feedback, rule engine,
+κάρτες, idempotency) τα αγνοεί χωρίς δικό της φίλτρο· όλες οι γραμμές μένουν στη βάση (all_items, μόνο ανάγνωση).
+Η μερίδα δεν αλλάζει ποτέ μετά το /meals/confirm.
 """
 import uuid
 from datetime import date, datetime
@@ -31,10 +36,14 @@ class Meal(Base):
     # σε γεύματα που δεν ήρθαν από το API (seed, γραμμές πριν τη μετάβαση 002).
     client_meal_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))   # soft delete (ALLOW_MEAL_DELETE)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))   # soft delete (μόνο σήμερα)
 
-    items: Mapped[list["MealItem"]] = relationship(back_populates="meal", cascade="all, delete-orphan",
-                                                   order_by="MealItem.position")
+    # Μόνο τα ενεργά τρόφιμα (deleted_at IS NULL). Η εγγραφή γίνεται από εδώ (confirm)· η διαγραφή είναι soft.
+    items: Mapped[list["MealItem"]] = relationship(
+        primaryjoin="and_(Meal.id == MealItem.meal_id, MealItem.deleted_at.is_(None))",
+        cascade="all, delete-orphan", order_by="MealItem.position", overlaps="all_items,meal")
+    # Όλα τα τρόφιμα, και τα διαγραμμένα (έλεγχος, εξαγωγή). Μόνο ανάγνωση.
+    all_items: Mapped[list["MealItem"]] = relationship(viewonly=True, order_by="MealItem.position")
 
     __table_args__ = (
         CheckConstraint(check_in("meal_slot", MealSlot), name="meal_slot"),
@@ -54,8 +63,9 @@ class MealItem(Base):
     portion: Mapped[str] = mapped_column(String(8))
     grams: Mapped[float] = mapped_column(Float)
     ai_suggested: Mapped[bool] = mapped_column(default=False)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))   # soft delete (μόνο σήμερα)
 
-    meal: Mapped[Meal] = relationship(back_populates="items")
+    meal: Mapped[Meal] = relationship(viewonly=True, overlaps="items,all_items")
 
     __table_args__ = (
         CheckConstraint(check_in("portion", Portion), name="portion"),

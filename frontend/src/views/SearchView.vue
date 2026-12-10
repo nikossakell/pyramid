@@ -8,6 +8,7 @@ import TopBar from '@/components/ui/TopBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import { ApiError, OFFLINE } from '@/api/client'
+import { isServiceUnavailable, serviceMessage } from '@/lib/serviceMessages'
 import { searchFoods, type Food } from '@/api/foods'
 import { useLogStore } from '@/stores/log'
 import { useMealsStore } from '@/stores/meals'
@@ -66,6 +67,7 @@ async function run(): Promise<void> {
     if (my !== seq) return
     results.value = []
     if (e instanceof ApiError && e.status === OFFLINE) offline.value = true
+    else if (isServiceUnavailable(e)) ui.toast(serviceMessage(e.detail), 'info')
     else if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) ui.toast('Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.', 'error')
   } finally {
     if (my === seq) searching.value = false
@@ -155,7 +157,7 @@ onMounted(() => { if (!meals.groups.length) meals.loadToday().catch(() => {}) })
         </div>
       </aside>
     </main>
-    <footer v-if="log.active.length" class="screen__footer">
+    <footer v-if="log.items.length" class="screen__footer">
       <AppButton @click="router.replace({ name: 'confirm' })">{{ fromConfirm ? 'Πίσω στην επιβεβαίωση' : 'Συνέχεια' }}</AppButton>
     </footer>
   </div>

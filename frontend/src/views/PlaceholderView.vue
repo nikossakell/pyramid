@@ -1,56 +1,35 @@
 <script setup lang="ts">
-// Tabs «Βοηθός» (S13, Βήμα 5.2) και «Κάρτες» (S14, εκτός φάσης): ουδέτερη οθόνη. Κείμενο placeholder.
-// Στο πρώτο άνοιγμα του Βοηθού εμφανίζεται το M08 AIDisclosure (σημάδι στη συσκευή).
+// Tab «Κάρτες» (S14, εκτός φάσης): ουδέτερη οθόνη, κείμενο placeholder. Ο Βοηθός (S13) είναι η ChatView.
 // Κάρτες (Άλμπουμ, ΜΟΝΟ στυλ): άδειες βαθουλωτές θέσεις με λουκέτο (χωρίς όνομα ή σιλουέτα) και «Πώς κερδίζω κάρτες».
 // Καμία ψεύτικη κάρτα: η συλλογή περιμένει τον εγκεκριμένο κατάλογο καρτών.
-import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '@/components/ui/Icon.vue'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
-import AIDisclosure from '@/components/modals/AIDisclosure.vue'
 
-const props = defineProps<{ tab: 'chat' | 'cards' }>()
 const router = useRouter()
-const title = computed(() => (props.tab === 'chat' ? 'Βοηθός' : 'Κάρτες'))
-const M08_KEY = 'pyramid.ai_disclosure_seen'
-const m08 = ref(false)
-
-onMounted(() => {
-  if (props.tab !== 'chat') return
-  try { m08.value = localStorage.getItem(M08_KEY) !== '1' } catch { m08.value = true }
-})
-function ack(): void {
-  m08.value = false
-  try { localStorage.setItem(M08_KEY, '1') } catch { /* ignore */ }
-}
 </script>
 
 <template>
   <div class="screen">
-    <TopBar :title="title" />
-    <main class="screen__body" :class="tab === 'cards' ? 'album' : 'plain'">
-      <template v-if="tab === 'cards'">
-        <ul class="deck" aria-label="Θέσεις καρτών">
-          <li v-for="n in 5" :key="n" class="recess"><Icon name="lock" :size="22" :stroke="2" /><span class="visually-hidden">Κλειδωμένη κάρτα</span></li>
+    <TopBar title="Κάρτες" />
+    <main class="screen__body album">
+      <ul class="deck" aria-label="Θέσεις καρτών">
+        <li v-for="n in 5" :key="n" class="recess"><Icon name="lock" :size="22" :stroke="2" /><span class="visually-hidden">Κλειδωμένη κάρτα</span></li>
+      </ul>
+      <p class="t-body lead">[*Αυτή η ενότητα δεν είναι διαθέσιμη ακόμα.]</p>
+      <section class="howto" aria-labelledby="howto-h">
+        <h2 id="howto-h" class="t-title">Πώς κερδίζω κάρτες</h2>
+        <ul>
+          <li><i><Icon name="camera" :size="16" :stroke="2" /></i>Καταγράφεις τα γεύματά σου</li>
+          <li><i><Icon name="fruit" :size="16" :stroke="2" /></i>Δοκιμάζεις ποικιλία</li>
+          <li><i><Icon name="check" :size="16" :stroke="2.6" /></i>Ολοκληρώνεις αποστολές</li>
         </ul>
-        <p class="t-body lead">[*Αυτή η ενότητα δεν είναι διαθέσιμη ακόμα.]</p>
-        <section class="howto" aria-labelledby="howto-h">
-          <h2 id="howto-h" class="t-title">Πώς κερδίζω κάρτες</h2>
-          <ul>
-            <li><i><Icon name="camera" :size="16" :stroke="2" /></i>Καταγράφεις τα γεύματά σου</li>
-            <li><i><Icon name="fruit" :size="16" :stroke="2" /></i>Δοκιμάζεις ποικιλία</li>
-            <li><i><Icon name="check" :size="16" :stroke="2.6" /></i>Ολοκληρώνεις αποστολές</li>
-          </ul>
-          <small>[*κριτήρια από τους κανόνες καρτών]</small>
-        </section>
-        <button type="button" class="cta pressable" @click="router.push('/log')"><Icon name="plus" :size="22" :stroke="3" />Κατέγραψε ένα γεύμα</button>
-      </template>
-      <EmptyState v-else icon="chat" text="[*Αυτή η ενότητα δεν είναι διαθέσιμη ακόμα.]" />
+        <small>[*κριτήρια από τους κανόνες καρτών]</small>
+      </section>
+      <button type="button" class="cta pressable" @click="router.push('/log')"><Icon name="plus" :size="22" :stroke="3" />Κατέγραψε ένα γεύμα</button>
     </main>
-    <BottomNav :active="tab" />
-    <AIDisclosure :open="m08" @close="ack" />
+    <BottomNav active="cards" />
   </div>
 </template>
 

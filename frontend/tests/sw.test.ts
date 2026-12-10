@@ -23,7 +23,10 @@ function worker(version: string, sha: string, stores: Stores, reply: () => Respo
   const open = async (name: string) => {
     if (!stores.has(name)) stores.set(name, new Map())
     const store = stores.get(name)!
-    return { addAll: async () => undefined, put: async (r: Request, res: Response) => { store.set(url(r), res) } }
+    return {
+      addAll: async (paths: string[]) => { for (const p of paths) store.set(p, new Response(`shell:${p}`)) },
+      put: async (r: Request, res: Response) => { store.set(url(r), res) },
+    }
   }
   const caches = {
     open,
@@ -46,12 +49,31 @@ function worker(version: string, sha: string, stores: Stores, reply: () => Respo
     await Promise.all(waits)
     return res
   }
-  return { activate: () => fire('activate'), get: (path: string) => fire('fetch', { request: new Request(ORIGIN + path) }), fetched: () => fetched }
+  const navigate = (path: string) => fire('fetch', { request: { url: ORIGIN + path, method: 'GET', mode: 'navigate' } })
+  return { install: () => fire('install'), activate: () => fire('activate'), navigate,
+    get: (path: string) => fire('fetch', { request: new Request(ORIGIN + path) }), fetched: () => fetched }
 }
 const res = (body: BodyInit, type: string) => () => new Response(body, { headers: { 'content-type': type } })
 const gateCache = `pyramid-food-gate-${SHA}-face${FACE_SHA}-ort1.0.0`
 
 describe('service worker', () => {
+  it('precache: το app shell (/app, /index.html), όχι η σελίδα υποδοχής στο /', async () => {
+    const stores: Stores = new Map()
+    await worker('1', SHA, stores, res('', 'text/plain')).install()
+    const shell = [...stores.get('pyramid-shell-1')!.keys()]
+    expect(shell).toEqual(expect.arrayContaining(['/app', '/index.html', '/manifest.json']))
+    expect(shell).not.toContain('/')
+  })
+
+  it('εκτός σύνδεσης η εκκίνηση (/app ή /) ανοίγει την εφαρμογή από το cache', async () => {
+    const stores: Stores = new Map()
+    const offline = () => { throw new TypeError('Failed to fetch') }
+    const w = worker('1', SHA, stores, offline)
+    await w.install()
+    expect(await (await w.navigate('/app'))!.text()).toBe('shell:/index.html')
+    expect(await (await w.navigate('/'))!.text()).toBe('shell:/index.html')
+  })
+
   it('το cache του μοντέλου μένει σε νέα έκδοση και σβήνεται μόνο αν αλλάξει το sha256', async () => {
     const stores: Stores = new Map([['pyramid-shell-1', new Map()], [gateCache, new Map()]])
     await worker('2', SHA, stores, res('', 'text/plain')).activate()

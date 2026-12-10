@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // S08 Επιβεβαίωση και διόρθωση (ΚΡΑΤΑ · ΚΡΙΣΙΜΗ) · κατεύθυνση Β «Άλμπουμ»: ένα φαγητό τη φορά, σαν να κολλάς αυτοκόλλητα.
-// R5: τίποτα δεν αποθηκεύεται χωρίς «Σωστό, αποθήκευσε». Χωρίς γραμμάρια και χωρίς ερώτηση μερίδας.
+// R5: τίποτα δεν αποθηκεύεται χωρίς «Σωστό, αποθήκευσε». Χωρίς γραμμάρια. Μερίδα ανά φαγητό (PortionChoice: μικρή /
+// μεσαία / μεγάλη, προεπιλογή μεσαία): διαλέγεται ΜΟΝΟ εδώ· μετά την αποθήκευση δεν αλλάζει (Απόφαση 2026-12-10).
 // «Δεν το έφαγα» βγάζει το φαγητό από τη λίστα εντελώς (χωρίς αναίρεση· αν το θέλει, το ξαναψάχνει).
 // Γραμμή χωρίς αντιστοίχιση: έως 3 εναλλακτικές ή αναζήτηση (R6). Έως 10 τρόφιμα. POST /meals/confirm με client_meal_id
 // (idempotent) και analysis_id. Εκτός σύνδεσης: μόνο καταγραφή από αναζήτηση (source=manual) μπαίνει στην ουρά.
@@ -12,13 +13,15 @@ import TopBar from '@/components/ui/TopBar.vue'
 import Icon from '@/components/ui/Icon.vue'
 import SlotPicker from '@/components/log/SlotPicker.vue'
 import FoodSticker from '@/components/album/FoodSticker.vue'
+import PortionChoice from '@/components/log/PortionChoice.vue'
 import { ApiError, OFFLINE } from '@/api/client'
-import { confirmMeal } from '@/api/meals'
+import { confirmMeal, portionLabel } from '@/api/meals'
 import { useLogStore, type DraftItem } from '@/stores/log'
 import { useMealsStore } from '@/stores/meals'
 import { useQueueStore } from '@/stores/queue'
 import { useUiStore } from '@/stores/ui'
 import { useBreakpoint } from '@/composables/useBreakpoint'
+import { isServiceUnavailable, serviceMessage } from '@/lib/serviceMessages'
 
 const router = useRouter()
 const log = useLogStore()
@@ -75,7 +78,7 @@ function searchFor(it?: DraftItem): void {
 }
 
 const hint = computed(() => {
-  if (log.active.length === 0) return 'Πρόσθεσε τουλάχιστον ένα φαγητό για να αποθηκευτεί'
+  if (log.items.length === 0) return 'Πρόσθεσε τουλάχιστον ένα φαγητό για να αποθηκευτεί'
   if (log.unresolved.length) return `Διάλεξε ή αφαίρεσε το «${log.unresolved[0].name_el}» για να αποθηκευτεί`
   return ''
 })
@@ -88,7 +91,7 @@ const showYou = (it: DraftItem) => !it.ai_suggested && log.source !== 'manual'
 /* ---------- αποθήκευση ---------- */
 function groupsOf(): string[] {
   const set = new Set<string>()
-  for (const i of log.active) if (i.food_group) set.add(i.food_group)
+  for (const i of log.items) if (i.food_group) set.add(i.food_group)
   return meals.shownGroups.filter((g) => set.has(g.code)).map((g) => g.code)
 }
 
@@ -107,10 +110,12 @@ async function onCta(): Promise<void> {
     router.replace({ name: 'saved', query: { slot: res.meal_slot, groups: res.food_groups.join(',') } })
   } catch (e) {
     if (e instanceof ApiError && e.status === OFFLINE && body.source === 'manual') {
-      queue.enqueue({ body, names: log.active.map((i) => i.name_el), groups: groupsOf() })
+      queue.enqueue({ body, names: log.items.map((i) => i.name_el), groups: groupsOf() })
       router.replace({ name: 'saved', query: { slot: body.meal_slot, groups: groupsOf().join(','), queued: '1' } })
     } else if (e instanceof ApiError && e.status === OFFLINE) {
       ui.toast('Δεν στάλθηκε. Έλεγξε τη σύνδεση και πάτα ξανά «Σωστό, αποθήκευσε».', 'error')
+    } else if (isServiceUnavailable(e)) {
+      ui.toast(serviceMessage(e.detail), 'info')           // το πρόχειρο μένει· «Σωστό, αποθήκευσε» ξανά αργότερα
     } else if (e instanceof ApiError && e.status === 409) {
       ui.toast('Αυτή η καταγραφή δεν στάλθηκε. Γράψ’ τη ξανά.', 'error')
       cancel()
@@ -161,7 +166,7 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
     <TopBar :title="isExpanded ? 'Βρήκα αυτά. Είναι σωστά;' : ''" back :avatar="false" back-to="/log">
       <template v-if="!isExpanded" #row><SlotPicker :model-value="log.slot" on-cover @update:model-value="log.chooseSlot" /></template>
       <template v-if="!isExpanded">
-        <h2 class="headline">{{ log.active.length ? 'Βρήκα αυτά. Είναι σωστά;' : 'Η λίστα άδειασε' }}</h2>
+        <h2 class="headline">{{ log.items.length ? 'Βρήκα αυτά. Είναι σωστά;' : 'Η λίστα άδειασε' }}</h2>
         <ul class="strip" aria-label="Φαγητά αυτού του γεύματος">
           <li v-for="(it, i) in log.items" :key="it.key">
             <button type="button" class="mini pressable" :class="{ 'mini--cur': i === cur }"
@@ -182,7 +187,7 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
 
     <main class="screen__body page">
       <!-- κενή λίστα: R6, ψάξε ή γράψε -->
-      <section v-if="!log.active.length" class="emptylist">
+      <section v-if="!log.items.length" class="emptylist">
         <span class="hole" aria-hidden="true"><Icon name="plus" :size="40" :stroke="2" /></span>
         <p class="t-body">Η λίστα είναι άδεια. Πρόσθεσε αυτό που έφαγες ή γύρνα πίσω χωρίς να αποθηκεύσεις.</p>
         <div class="two">
@@ -223,6 +228,7 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
                     <span v-else class="you-chip">πρόσθεσες εσύ</span>
                     <span v-if="current.ai_suggested">{{ log.source === 'text' ? 'από το κείμενό σου' : current.confidence_word }}</span>
                   </p>
+                  <PortionChoice :model-value="current.portion" @update:model-value="(p) => log.setPortion(current!.key, p)" />
                   <p v-if="isExpanded && log.items.length > 1" class="keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> φαγητό</p>
                 </template>
               </div>
@@ -243,7 +249,7 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
             <button type="button" class="r pressable" :class="{ 'r--cur': i === cur }" :aria-current="i === cur ? 'true' : undefined" @click="go(i)">
               <span v-if="it.food_id === null" class="r-q"><Icon name="search" :size="18" :stroke="2.4" /></span>
               <FoodSticker v-else :name="it.name_el" :group="it.food_group" :size="38" :tilt="i % 2 ? 4 : -4" />
-              <span class="r-t"><b>{{ it.name_el }}</b><small>{{ status(it) }}</small></span>
+              <span class="r-t"><b>{{ it.name_el }}</b><small>{{ status(it) }}<template v-if="it.food_id !== null"> · {{ portionLabel(it.portion).toLowerCase() }} μερίδα</template></small></span>
               <Icon v-if="it.food_id !== null" name="check" :size="18" :stroke="3" class="r-ok" />
               <span v-else class="r-need" aria-hidden="true" />
             </button>
@@ -260,14 +266,14 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
     </main>
 
     <footer v-if="!isExpanded" class="screen__footer foot">
-      <button v-if="log.active.length" type="button" class="cta pressable" :class="{ 'cta--wait': !log.canSave }" :aria-busy="saving || undefined" @click="onCta">
+      <button v-if="log.items.length" type="button" class="cta pressable" :class="{ 'cta--wait': !log.canSave }" :aria-busy="saving || undefined" @click="onCta">
         <span v-if="saving" class="spin" aria-hidden="true" />
         <template v-else-if="log.canSave"><Icon name="check" :size="22" :stroke="3" />Σωστό, αποθήκευσε</template>
         <template v-else><span class="dot" aria-hidden="true" />{{ hint }}</template>
       </button>
       <button type="button" class="link" @click="cancel">Ακύρωση</button>
     </footer>
-    <p class="visually-hidden" aria-live="polite">{{ hint || (log.active.length ? '[*Όλα έτοιμα. Πάτα «Σωστό, αποθήκευσε».]' : '') }}</p>
+    <p class="visually-hidden" aria-live="polite">{{ hint || (log.items.length ? '[*Όλα έτοιμα. Πάτα «Σωστό, αποθήκευσε».]' : '') }}</p>
   </div>
 </template>
 

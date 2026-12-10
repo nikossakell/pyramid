@@ -1,5 +1,6 @@
 """
-/meals — φωτογραφία και κείμενο (προτάσεις, ΔΕΝ αποθηκεύονται), επιβεβαίωση (/meals/confirm), λίστα, διαγραφή.
+/meals — φωτογραφία και κείμενο (προτάσεις, ΔΕΝ αποθηκεύονται), επιβεβαίωση (/meals/confirm), λίστα, διαγραφή
+γεύματος ή τροφίμου (μόνο σήμερα, Απόφαση 2026-12-10). Καμία PATCH/PUT: η μερίδα δεν αλλάζει μετά το confirm.
 Κάθε παιδί βλέπει και αγγίζει μόνο τα δικά του γεύματα· για ξένο γεύμα η απάντηση είναι 404, όχι 403.
 
 /meals/photo (R4, Κανόνες 7-8): raw σώμα image/jpeg (ΟΧΙ multipart/UploadFile, που γράφει σε δίσκο πάνω από ~1 MB).
@@ -23,7 +24,7 @@ from fastapi.responses import JSONResponse
 from app.db.models import Meal
 from app.dependencies import CatalogDep, CurrentParticipant, DbDep, NowDep, SettingsDep
 from app.core.clock import local_today
-from app.schemas.meal import (AlternativeOut, ConfirmMeal, ConfirmOut, MealItemOut, MealOut, SuggestionOut,
+from app.schemas.meal import (AlternativeOut, ConfirmMeal, ConfirmOut, DeleteItemOut, MealItemOut, MealOut, SuggestionOut,
                               SuggestionsOut, TextRequest)
 from app.services import analysis_audit, meal_service
 from app.services.food_catalog import FoodCatalog
@@ -57,7 +58,7 @@ def _photo_json(body: dict, status_code: int, settings, trace: list[dict], **dia
 def meal_out(meal: Meal, catalog: FoodCatalog) -> MealOut:
     return MealOut(meal_id=meal.id, eaten_on=meal.eaten_on, meal_slot=meal.meal_slot, source=meal.source,
                    created_at=meal.created_at,
-                   items=[MealItemOut(food_id=i.food_id, portion=i.portion, ai_suggested=i.ai_suggested,
+                   items=[MealItemOut(item_id=i.id, food_id=i.food_id, portion=i.portion, ai_suggested=i.ai_suggested,
                                       name_el=f.name_el if (f := catalog.get(i.food_id)) else i.food_id,
                                       food_group=f.food_group if f else None)
                           for i in meal.items])
@@ -258,10 +259,31 @@ def list_meals(participant: CurrentParticipant, db: DbDep, catalog: CatalogDep, 
     return [meal_out(m, catalog) for m in meals]
 
 
-@router.delete("/{meal_id}", status_code=204, summary="Διαγραφή γεύματος (μόνο αν ALLOW_MEAL_DELETE=true)")
+DELETE_RESPONSES = {
+    404: {"description": "Δεν υπάρχει, είναι άλλου παιδιού ή έχει ήδη διαγραφεί",
+          "content": {"application/json": {"example": {"detail": "not_found"}}}},
+    409: {"description": "Το γεύμα δεν είναι της σημερινής ημέρας (eaten_on ≠ σήμερα, και για backdated γεύμα): "
+                         "δεν αλλάζει πια",
+          "content": {"application/json": {"example": {"detail": "meal_locked"}}}},
+}
+
+
+@router.delete("/{meal_id}", status_code=204, responses=DELETE_RESPONSES,
+               summary="Διαγραφή γεύματος (soft delete, μόνο αν eaten_on == σήμερα)")
 def delete(meal_id: uuid.UUID, participant: CurrentParticipant, db: DbDep, settings: SettingsDep, now: NowDep):
     try:
         meal_service.delete_meal(db, participant, meal_id, settings, now)
     except meal_service.MealError as e:
         raise _http(e) from None
     return Response(status_code=204)
+
+
+@router.delete("/{meal_id}/items/{item_id}", response_model=DeleteItemOut, responses=DELETE_RESPONSES,
+               summary="Διαγραφή ενός τροφίμου (soft delete, μόνο αν eaten_on == σήμερα· το τελευταίο διαγράφει το γεύμα)")
+def delete_item(meal_id: uuid.UUID, item_id: uuid.UUID, participant: CurrentParticipant, db: DbDep,
+                settings: SettingsDep, now: NowDep):
+    try:
+        meal_deleted = meal_service.delete_meal_item(db, participant, meal_id, item_id, settings, now)
+    except meal_service.MealError as e:
+        raise _http(e) from None
+    return DeleteItemOut(meal_deleted=meal_deleted)

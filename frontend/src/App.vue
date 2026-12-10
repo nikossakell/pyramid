@@ -33,14 +33,15 @@ const navActive = computed<NavKey>(() => NAV_BY_ROUTE[String(route.name ?? '')] 
 
 async function flushQueue(): Promise<void> {
   if (!auth.isLoggedIn || !queue.entries.length) return
-  const { rejected } = await queue.flush()
-  for (let i = 0; i < rejected; i++) ui.toast('Αυτή η καταγραφή δεν στάλθηκε. Γράψ’ τη ξανά.', 'info')
+  await queue.flush()                                   // τα toasts για όσα απορρίφθηκαν τα δίνει το ίδιο το store
 }
 
 onMounted(() => { ui.applyPreferences(); flushQueue() })
 watch(() => ui.online, (on) => { if (on) flushQueue() })
 // Διαγνωστικά ανάπτυξης: ενεργά μόνο αν ο server απαντά στο /diagnostics (DIAGNOSTICS=true)
 watch(() => auth.isLoggedIn, (on) => { if (on) diag.load() }, { immediate: true })
+// Μετά από νέα είσοδο (π.χ. μετά το M09) στέλνεται ό,τι έμεινε στην ουρά του ίδιου συμμετέχοντα
+watch(() => auth.isLoggedIn, (on, was) => { if (on && !was) flushQueue() })
 </script>
 
 <template>
