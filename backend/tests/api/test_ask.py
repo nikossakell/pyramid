@@ -1,0 +1,117 @@
+"""POST /ask (Βοηθός) με ψεύτικο retriever και ScriptedClient: 501 χωρίς ASK_ENABLED, απαντήσεις, όριο, 503, audit."""
+import json
+import threading
+
+import pytest
+from fastapi.testclient import TestClient
+
+from ai_pipeline.rag.rag_qa import F5_SENSITIVE, RagQA
+from ai_pipeline.text.krikri_client import ScriptedClient
+from app.db.models import AuditLog
+from app.services.ask_service import AskService, AskUnavailable
+from tests.fakes_rag import FakeRetriever
+
+from .conftest import add_participant, build_app, login
+
+ASK = "/api/v1/ask"
+GOOD = json.dumps({"answer": "Στην εφηβεία το σώμα μεγαλώνει, γι' αυτό χρειάζεται περισσότερο σίδηρο.",
+                   "evidence_ids": ["E1"], "no_info": False}, ensure_ascii=False)
+
+
+def make(replies=None, factory=None, **overrides):
+    app = build_app(ASK_ENABLED=True, **overrides)
+    client = ScriptedClient(replies if replies is not None else [GOOD] * 10)
+    app.state.ask_service = AskService(app.state.settings,
+                                       qa_factory=factory or (lambda: RagQA(FakeRetriever(), client)))
+    return app, client
+
+
+@pytest.fixture
+def ask_app():
+    app, llm = make()
+    with TestClient(app) as c:
+        _, key = add_participant(app)
+        yield app, c, login(c, key), llm
+
+
+def test_disabled_is_501(client, child):
+    _, _, h = child
+    assert client.post(ASK, headers=h, json={"question": "Γιατί σίδηρο;"}).status_code == 501
+
+
+def test_answer_with_source_and_audit_without_text(ask_app):
+    app, c, h, _ = ask_app
+    r = c.post(ASK, headers=h, json={"question": "Γιατί χρειάζομαι σίδηρο;"})
+    body = r.json()
+    assert r.status_code == 200 and body["kind"] == "answer" and "σίδηρο" in body["text"]
+    assert body["sources"][0]["organization"] == "EFSA NDA Panel" and "diagnostics" not in body
+    with app.state.sessionmaker() as db:
+        row = db.query(AuditLog).filter_by(event="ask").one()
+    assert row.participant_id is not None and row.payload["outcome"] == "answer"
+    assert row.payload["question_chars"] == len("Γιατί χρειάζομαι σίδηρο;")
+    assert "σίδηρο" not in json.dumps(row.payload, ensure_ascii=False)
+
+
+def test_sensitive_question_is_answered_without_model(ask_app):
+    app, c, h, llm = ask_app
+    body = c.post(ASK, headers=h, json={"question": "Πώς να χάσω κιλά;"}).json()
+    assert (body["kind"], body["text"]) == ("sensitive", F5_SENSITIVE) and llm.calls == []
+
+
+def test_support_message_has_helplines(ask_app):
+    app, c, h, llm = ask_app
+    body = c.post(ASK, headers=h, json={"question": "Κάνω εμετό μετά το φαγητό"}).json()
+    assert body["kind"] == "support" and {x["number"] for x in body["helplines"]} >= {"112", "1056"}
+
+
+def test_bad_requests(ask_app):
+    app, c, h, _ = ask_app
+    assert c.post(ASK, headers=h, json={"question": ""}).status_code == 422
+    assert c.post(ASK, headers=h, json={"question": "α" * 301}).status_code == 422
+    assert c.post(ASK, headers=h).status_code == 422
+    assert c.post(ASK, json={"question": "x"}).status_code == 401
+
+
+def test_daily_limit():
+    app, _ = make(ASK_MAX_PER_DAY=2)
+    with TestClient(app) as c:
+        _, key = add_participant(app)
+        h = login(c, key)
+        assert [c.post(ASK, headers=h, json={"question": "Γιατί σίδηρο;"}).status_code for _ in range(3)] == \
+            [200, 200, 429]
+
+
+def test_unavailable_and_diagnostics():
+    def broken():
+        raise AskUnavailable("llm_not_configured")
+    app, _ = make(factory=broken, DIAGNOSTICS=True)
+    with TestClient(app) as c:
+        _, key = add_participant(app)
+        h = login(c, key)
+        r = c.post(ASK, headers=h, json={"question": "Γιατί σίδηρο;"})
+        assert r.status_code == 503 and r.json()["ask_unavailable"] is True
+        assert r.json()["diagnostics"]["stages"][0]["detail"] == "llm_not_configured"
+        d = c.get("/api/v1/diagnostics", headers=h).json()["ask"]
+        assert d["state"] == "failed" and d["failure"] == "llm_not_configured"
+
+
+def test_diagnostics_stages_on_answer():
+    app, _ = make(DIAGNOSTICS=True)
+    with TestClient(app) as c:
+        _, key = add_participant(app)
+        h = login(c, key)
+        stages = c.post(ASK, headers=h, json={"question": "Γιατί σίδηρο;"}).json()["diagnostics"]["stages"]
+        assert [(s["stage"], s["status"]) for s in stages] == [("risk", "passed"), ("retrieval", "passed"),
+                                                              ("llm", "ok"), ("validator", "passed")]
+
+
+def test_busy_is_503(ask_app):
+    app, c, h, _ = ask_app
+    service = app.state.ask_service
+    service.load()
+    assert service._busy.acquire(blocking=False)
+    try:
+        r = c.post(ASK, headers=h, json={"question": "Γιατί σίδηρο;"})
+        assert r.status_code == 503 and r.json() == {"ask_busy": True}
+    finally:
+        service._busy.release()

@@ -8,6 +8,8 @@
 η ίδια: 422 {"rejected": true}· ο λόγος γράφεται μόνο στο audit (photo_rejected, stored_bytes: 0). Για NSFW / face / food gate
 το photo_rejected γράφει μόνο "content"· stage και σκορ πάνε στο screening_rejected, χωρίς κωδικό παιδιού.
 """
+import logging
+import time
 import uuid
 from datetime import date
 from typing import Optional
@@ -25,12 +27,31 @@ from app.schemas.meal import (AlternativeOut, ConfirmMeal, ConfirmOut, MealItemO
                               SuggestionsOut, TextRequest)
 from app.services import analysis_audit, meal_service
 from app.services.food_catalog import FoodCatalog
-from app.services.photo_pipeline import PhotoRejected, RecognizerBusy, RecognizerUnavailable
+from app.services.photo_pipeline import PhotoRejected, RecognizerBusy, RecognizerUnavailable, elapsed_ms
 from app.services.suggestion_service import (DeterministicTextExtractor, Suggestion, model_output_for_audit,
                                              photo_suspended, record_rejection, suggestions_from_photo,
                                              suggestions_from_segments, text_segments)
 
 router = APIRouter(prefix="/meals", tags=["meals"])
+photo_log = logging.getLogger("pyramid.photo")
+
+
+def _client_trace(trace: list[dict]) -> list[dict]:
+    """Το ίχνος για τον client (μόνο με DIAGNOSTICS): χωρίς σκορ (R1)."""
+    return [{k: v for k, v in e.items() if k != "scores"} for e in trace]
+
+
+def _log_stages(outcome: str, trace: list[dict], **extra) -> None:
+    """Μία γραμμή ανά φωτογραφία, ΧΩΡΙΣ κωδικό παιδιού και χωρίς τίποτα από την εικόνα: στάδια, χρόνοι, σκορ."""
+    level = logging.WARNING if any(e["status"] == "error" for e in trace) or outcome in ("unavailable", "error") \
+        else logging.INFO
+    photo_log.log(level, "photo_stages", extra={"fields": {"outcome": outcome, "stages": trace, **extra}})
+
+
+def _photo_json(body: dict, status_code: int, settings, trace: list[dict], **diag) -> JSONResponse:
+    if settings.diagnostics_enabled:
+        body = {**body, "diagnostics": {"stages": _client_trace(trace), **diag}}
+    return JSONResponse(body, status_code=status_code)
 
 
 def meal_out(meal: Meal, catalog: FoodCatalog) -> MealOut:
@@ -46,8 +67,8 @@ def _http(e: meal_service.MealError) -> HTTPException:
     return HTTPException(e.status_code, e.detail)
 
 
-def _suggestions(items: list[Suggestion], analysis_id: uuid.UUID) -> SuggestionsOut:
-    return SuggestionsOut(analysis_id=analysis_id, suggestions=[SuggestionOut(
+def _suggestions(items: list[Suggestion], analysis_id: uuid.UUID, recognized: bool = True) -> SuggestionsOut:
+    return SuggestionsOut(analysis_id=analysis_id, recognized=recognized, suggestions=[SuggestionOut(
         food_id=s.food_id, name_el=s.name_el, confidence_word=s.confidence_word,
         alternatives=[AlternativeOut(food_id=fid, name_el=name) for fid, name in s.alternatives],
         components=list(s.components) or None) for s in items])
@@ -91,16 +112,18 @@ async def _read_limited(request: Request, limit: int) -> Optional[bytes]:
 async def photo(request: Request, participant: CurrentParticipant, db: DbDep, catalog: CatalogDep,
                 settings: SettingsDep, now: NowDep):
     pipeline = request.app.state.photo_pipeline
+    trace: list[dict] = []
     if not pipeline.available:
-        return JSONResponse(PHOTO_UNAVAILABLE, status_code=503)
+        reasons = pipeline.unavailable_reasons
+        _log_stages("unavailable", trace, reasons=reasons)
+        return _photo_json(PHOTO_UNAVAILABLE, 503, settings, trace, unavailable=reasons)
     if photo_suspended(participant, now):
-        return JSONResponse(PHOTO_UNAVAILABLE, status_code=403)
-
-    def reject(reason: str) -> JSONResponse:
-        return JSONResponse(REJECTED, status_code=422)
+        _log_stages("suspended", trace)
+        return _photo_json(PHOTO_UNAVAILABLE, 403, settings, trace, unavailable=["suspended"])
 
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     reason, raw, screening = None, None, None
+    found, recognized = [], True
     if content_type != "image/jpeg":
         reason = "content_type"
     else:
@@ -109,27 +132,39 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
             reason = "too_large"
     if reason is None:
         def process():
-            jpeg = pipeline.prepare(raw)
-            pipeline.screen(jpeg)
-            return pipeline.recognize(jpeg)
+            t0 = time.perf_counter()
+            try:
+                jpeg = pipeline.prepare(raw)
+            except PhotoRejected as e:
+                trace.append({"stage": "format", "status": "rejected", "ms": elapsed_ms(t0), "detail": e.reason})
+                raise
+            trace.append({"stage": "format", "status": "passed", "ms": elapsed_ms(t0)})
+            pipeline.screen(jpeg, trace)
+            return pipeline.recognize_traced(jpeg, trace)
         try:
-            found = await run_in_threadpool(process)
+            found, recognized = await run_in_threadpool(process)
         except PhotoRejected as e:
             reason, screening = e.reason, e.screening       # όχι το ίδιο το e: το traceback κρατά τα bytes
         except RecognizerUnavailable:                       # το μοντέλο δεν φόρτωσε: όπως «μη ρυθμισμένη», όχι απόρριψη
-            return JSONResponse(PHOTO_UNAVAILABLE, status_code=503)
+            _log_stages("unavailable", trace, reasons=["recognizer_unavailable"])
+            return _photo_json(PHOTO_UNAVAILABLE, 503, settings, trace, unavailable=["recognizer_unavailable"])
         except RecognizerBusy:                              # ουρά γεμάτη: όχι απόρριψη, δεν μετρά στην αναστολή
-            return JSONResponse(PHOTO_BUSY, status_code=503)
-        except Exception:                                   # fail-closed
+            _log_stages("busy", trace)
+            return _photo_json(PHOTO_BUSY, 503, settings, trace)
+        except Exception as e:                              # fail-closed
             reason = "error"
+            trace.append({"stage": "pipeline", "status": "error", "ms": 0.0, "detail": type(e).__name__})
         finally:
             raw = None                                      # καμία αναφορά στα bytes μετά την επεξεργασία
+    else:
+        trace.append({"stage": "format", "status": "rejected", "ms": 0.0, "detail": reason})
     if reason is not None:
         if screening is not None:
             analysis_audit.record_screening(db, screening, pipeline.versions, now)
             reason = "content"                              # με κωδικό παιδιού: ούτε stage ούτε σκορ
         await run_in_threadpool(record_rejection, db, participant, reason, settings, now)
-        return reject(reason)
+        _log_stages("rejected", trace)
+        return _photo_json(REJECTED, 422, settings, trace)
 
     items = suggestions_from_photo(catalog, found, settings.PHOTO_CONFIDENT_MIN)
     # Έξοδος του μοντέλου για την αξιολόγησή του, ΧΩΡΙΣ κωδικό παιδιού (app/services/analysis_audit.py): ετικέτες χωρίς
@@ -142,7 +177,11 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
                                    pipeline="real",
                                    shown=analysis_audit.shown(items))
     await run_in_threadpool(db.commit)
-    return _suggestions(items, analysis_id)
+    _log_stages("recognized" if recognized else "gates_only", trace, n_suggestions=len(items))
+    out = _suggestions(items, analysis_id, recognized=recognized)
+    if settings.diagnostics_enabled:
+        out.diagnostics = {"stages": _client_trace(trace)}
+    return out
 
 
 @router.post("/text", response_model=SuggestionsOut, summary="Προτάσεις τροφίμων από ελεύθερο κείμενο (τίποτα δεν αποθηκεύεται)")

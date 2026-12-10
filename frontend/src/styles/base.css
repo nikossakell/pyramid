@@ -1,7 +1,8 @@
 @import './tokens.css';
 
 *, *::before, *::after { box-sizing: border-box; }
-html { font-synthesis: none; -webkit-text-size-adjust: 100%; }
+html { font-synthesis: none; -webkit-text-size-adjust: 100%; accent-color: var(--color-primary); caret-color: var(--color-primary); scrollbar-color: var(--color-absent) transparent; }
+::selection { background: var(--color-secondary); color: #fff; }
 body {
   margin: 0;
   background: var(--color-bg);
@@ -19,10 +20,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 h1, h2, h3, p { margin: 0; }
 img, svg { display: block; }
 
-/* Τυπογραφική κλίμακα (Main: Display 32/38, Title 26/32, Heading 18/24, Body 16/24, Label 14/20, Caption 13/18) */
-.t-display { font-family: var(--font-display); font-weight: 600; font-size: calc(32px * var(--text-scale)); line-height: 1.19; }
-.t-title { font-family: var(--font-display); font-weight: 600; font-size: calc(26px * var(--text-scale)); line-height: 1.23; }
-.t-heading { font-weight: 700; font-size: calc(18px * var(--text-scale)); line-height: 1.33; }
+/* Τυπογραφική κλίμακα (Άλμπουμ). Display/Title: Extra Condensed 900 italic, κεφαλαία (με lang="el" τα κεφαλαία χάνουν τόνους,
+   όπως πρέπει). Heading 18/24, Body 16/24, Label 14/20, Caption 13/18 σε Sofia Sans. */
+.t-display, .t-title, .caps { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0.005em; text-wrap: balance; }
+.t-display { font-size: calc(36px * var(--text-scale)); line-height: 0.95; }
+.t-title { font-size: calc(28px * var(--text-scale)); line-height: 1; }
+.t-heading { font-weight: 800; font-size: calc(18px * var(--text-scale)); line-height: 1.33; }
 .t-body { font-size: calc(16px * var(--text-scale)); line-height: 1.5; }
 .t-label { font-weight: 500; font-size: calc(14px * var(--text-scale)); line-height: 1.43; }
 .t-caption { font-weight: 500; font-size: calc(13px * var(--text-scale)); line-height: 1.38; }
@@ -41,24 +44,25 @@ img, svg { display: block; }
 .card { border: 1px solid var(--color-line); border-radius: 18px; padding: 14px 16px; }
 .card--surface { background: var(--color-surface); border-color: transparent; }
 .chip { min-height: var(--touch); border-radius: var(--radius-pill); border: 1.5px solid var(--color-absent); background: var(--color-bg); padding: 0 14px; font-weight: 500; font-size: calc(14px * var(--text-scale)); display: inline-flex; align-items: center; gap: 6px; }
-.chip[aria-checked='true'], .chip--selected { background: var(--color-ink); color: var(--color-on-ink); border: 2px solid var(--color-ink); font-weight: 700; }
+.chip[aria-checked='true'], .chip--selected { background: var(--color-navy); color: #fff; border: 2px solid var(--color-navy); font-weight: 800; }
 .chip--outline { border-color: var(--color-ink); font-weight: 600; }
 
 /* Πεδία */
 .field { display: flex; flex-direction: column; gap: 8px; }
-.field__label { font-weight: 600; font-size: calc(14px * var(--text-scale)); }
+.field__label { font-weight: 700; font-size: calc(14px * var(--text-scale)); }
 .input { min-height: 56px; border-radius: 14px; border: 2px solid var(--color-absent); padding: 0 16px; font-size: calc(18px * var(--text-scale)); background: var(--color-bg); width: 100%; }
-.input:focus { outline: none; border-color: var(--color-ink); }
+.input:focus { outline: none; border-color: var(--color-navy); box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.35); }
 .input[disabled] { background: var(--color-surface); color: var(--color-text-muted); border-color: var(--color-line); }
 .input--error { background: var(--color-surface); border-color: var(--color-ink); }
 
-:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
 /* Μαύρη λωρίδα κατάστασης (offline, status) */
 .banner { background: var(--color-ink); color: var(--color-on-ink); font-size: calc(14px * var(--text-scale)); line-height: 1.43; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
 
-.pressable { transition: background-color var(--motion), transform var(--motion), filter var(--motion); }
-.pressable:active { transform: scale(0.98); }
+.pressable { transition: background-color var(--motion) ease, transform 160ms var(--ease-out), filter var(--motion) ease; -webkit-tap-highlight-color: transparent; }
+.pressable:active { transform: scale(0.97); }
+:root[data-motion='reduce'] .pressable:active { transform: none; }
 @media (hover: hover) { .pressable:hover { filter: brightness(0.96); } }
 
 /* ---------- Responsive κέλυφος (compact < 600 ΑΜΕΤΑΒΛΗΤΟ· medium 600–1023· expanded ≥ 1024). Βλ. tokens.css. ---------- */

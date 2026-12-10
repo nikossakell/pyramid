@@ -73,7 +73,8 @@ watch(() => props.open, async (o) => {
 .handle { width: 40px; height: 5px; border-radius: 999px; background: var(--color-line); align-self: center; }
 .panel--help .handle { background: var(--color-help-handle); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.close { width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--color-surface); display: flex; align-items: center; justify-content: center; flex: none; }
+/* Πάνω από τον τίτλο του περιεχομένου, που ανεβαίνει στη γραμμή του X (margin-top αρνητικό): αλλιώς τρώει το κλικ */
+.close { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--color-surface); display: flex; align-items: center; justify-content: center; flex: none; }
 .panel--help .close { background: #fff; color: #000; }
 @media (hover: hover) { .close:hover { background: var(--color-surface-pressed); } }
 .sheet-enter-active, .sheet-leave-active { transition: opacity var(--motion); }

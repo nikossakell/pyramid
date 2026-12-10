@@ -8,6 +8,7 @@ import { computed, ref } from 'vue'
 import { ApiError, OFFLINE } from '@/api/client'
 import { completeDay as apiCompleteDay, listDays, listMeals, type Day, type Meal } from '@/api/meals'
 import { getFeedbackToday, type Feedback } from '@/api/feedback'
+import { useDiagnosticsStore } from './diagnostics'
 import { getFoodGroups, type FoodGroup } from '@/api/foods'
 import { listCards, type Card } from '@/api/cards'
 import { addDays, todayIso, weekStart } from '@/lib/dates'
@@ -70,6 +71,7 @@ export const useMealsStore = defineStore('meals', () => {
       meals.value = [...meals.value.filter((x) => x.eaten_on < from || x.eaten_on > today.value), ...m]
       days.value = [...days.value.filter((x) => x.day < from || x.day > today.value), ...d]
       feedback.value = f
+      useDiagnosticsStore().feedback(f.diagnostics)
       cards.value = c
       groups.value = g
       loadedAt.value = Date.now()

@@ -13,10 +13,12 @@ import { analyzePhoto, type Alternative, type Suggestions } from '@/api/meals'
 import { PHOTO_UNAVAILABLE_COPY } from '@/lib/copy'
 import { useLogStore } from '@/stores/log'
 import { useMeStore } from '@/stores/me'
+import { useDiagnosticsStore } from '@/stores/diagnostics'
 
 const router = useRouter()
 const log = useLogStore()
 const me = useMeStore()
+const diag = useDiagnosticsStore()
 
 type State = 'running' | 'slow' | 'timeout' | 'unavailable' | 'rejected' | 'lowconf'
 const state = ref<State>('running')
@@ -41,7 +43,10 @@ async function run(): Promise<void> {
     const res = await analyzePhoto(blob, controller.signal)
     log.setImage(null)
     result = res
+    diag.server(res.diagnostics)
     const s = res.suggestions
+    // gate_only: είναι φαγητό, αλλά δεν υπάρχει μοντέλο αναγνώρισης → «Γράψε τι είναι»
+    if (res.recognized === false) { log.photoPassed = true; router.replace({ name: 'text' }); return }
     if (s.length === 0) { state.value = 'rejected'; return }
     // Χαμηλή βεβαιότητα: μία πρόταση «ίσως» με εναλλακτικές → M06
     if (s.length === 1 && s[0].confidence_word === 'ίσως' && s[0].alternatives.length > 0) {
@@ -53,6 +58,7 @@ async function run(): Promise<void> {
     router.replace({ name: 'confirm' })
   } catch (e) {
     log.setImage(null)
+    diag.serverFromError(e)
     if (e instanceof ApiError && e.status === 422) state.value = 'rejected'
     else if (e instanceof ApiError && (e.status === 403 || e.status === 503) && e.detail === 'photo_unavailable') {
       state.value = 'unavailable'

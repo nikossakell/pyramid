@@ -45,12 +45,18 @@ const SCENES = [
   { id: 'S06-camera', path: '/log/camera', act: async (p) => p.locator('button[aria-label="Λήψη φωτογραφίας"]:enabled').waitFor() },
   // Το πρόχειρο ζει μόνο στη μνήμη (ποτέ σε storage): κάθε σκηνή του S08 και μετά ξεκινά από λήψη στο S06.
   { id: 'S08-confirm', path: '/log/camera', act: shoot },
-  { id: 'M02-portion', path: '/log/camera', act: async (p) => { await shoot(p); await p.getByRole('button', { name: 'Πόσο μεγάλο ήταν;' }).first().click() }, skipExpanded: true },
   { id: 'S11-saved', path: '/log/camera', act: async (p) => {
     await shoot(p)
-    for (const alt of await p.locator('.alts button.chip--outline').all()) { if (await alt.isVisible()) { await alt.click(); break } }
-    for (const group of await p.getByRole('radiogroup', { name: /Μερίδα για/ }).all()) await group.getByRole('radio').first().click()
-    await p.getByRole('button', { name: 'Σωστό, αποθήκευσε' }).click()
+    // Άλμπουμ: ένα φαγητό τη φορά. Το κουμπί κάτω λέει τι λείπει και, πατημένο, πηγαίνει εκεί.
+    for (let n = 0; n < 12; n++) {
+      const cand = p.locator('button.cand:not(.cand--search):visible').first()
+      if (await cand.count()) { await cand.click(); await p.waitForTimeout(350); continue }
+      const radio = p.getByRole('radiogroup', { name: /Μερίδα για/ }).getByRole('radio').first()
+      if (await p.getByRole('button', { name: /Σωστό, αποθήκευσε/ }).count()) break
+      if (await radio.count()) { await radio.click(); await p.waitForTimeout(350) }
+      await p.locator('button.cta:visible').first().click(); await p.waitForTimeout(350)
+    }
+    await p.getByRole('button', { name: /Σωστό, αποθήκευσε/ }).click()
     await p.waitForURL(/\/log\/saved/)
     await p.waitForTimeout(300)
   } },

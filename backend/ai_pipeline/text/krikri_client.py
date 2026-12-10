@@ -97,7 +97,7 @@ class ChatClient(Protocol):
     model_id: str
 
     def generate(self, messages: list[dict], temperature: float, max_tokens: int,
-                 seed: Optional[int] = None) -> GenerationResult: ...
+                 seed: Optional[int] = None, response_format: Optional[dict] = None) -> GenerationResult: ...
 
 
 class OpenAICompatibleClient:
@@ -173,8 +173,9 @@ class OpenAICompatibleClient:
             call.cancel()
 
     def generate(self, messages: list[dict], temperature: float, max_tokens: int,
-                 seed: Optional[int] = None) -> GenerationResult:
-        """ValueError αν λείπει μήνυμα system ή κάποιο είναι κενό (λάθος του κώδικα, πριν από κάθε κλήση δικτύου· αλλιώς
+                 seed: Optional[int] = None, response_format: Optional[dict] = None) -> GenerationResult:
+        """response_format: προαιρετικό (OpenAI-compatible), π.χ. JSON schema για τον Βοηθό (rag_qa).
+        ValueError αν λείπει μήνυμα system ή κάποιο είναι κενό (λάθος του κώδικα, πριν από κάθε κλήση δικτύου· αλλιώς
         ο server θα έβαζε δικό του system)· LLMError για κάθε αποτυχία της κλήσης, αν finish_reason != "stop" (π.χ.
         "length": κομμένο κείμενο) και, αμέσως και χωρίς αναμονή, αν υπάρχει ήδη ενεργή κλήση (LLMBusy)."""
         systems = [m.get("content") for m in messages if m.get("role") == "system"]
@@ -184,6 +185,8 @@ class OpenAICompatibleClient:
                    "max_tokens": max_tokens, "stream": False}
         if seed is not None:
             payload["seed"] = seed
+        if response_format is not None:
+            payload["response_format"] = response_format
         if not self._slot.acquire(blocking=False):
             raise LLMBusy("busy: another call is active")
         t0 = time.monotonic()
@@ -220,7 +223,7 @@ class ScriptedClient:
         self.model_id = model_id
         self.calls: list[list[dict]] = []
 
-    def generate(self, messages, temperature, max_tokens, seed=None) -> GenerationResult:
+    def generate(self, messages, temperature, max_tokens, seed=None, response_format=None) -> GenerationResult:
         self.calls.append(messages)
         if callable(self.replies):
             reply = self.replies(messages)

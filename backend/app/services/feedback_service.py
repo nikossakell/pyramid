@@ -32,6 +32,7 @@ Krikri (docs/decisions/2026-12-01_krikri_presenter_async.txt): το αίτημα
 εκδόσεις δεδομένων ΚΑΙ τα μηνύματα (message_key, κείμενο) είναι ίδια με όσα εμφανίζονται τώρα. Το audit
 feedback_presented γράφει σε κάθε αίτημα τι εμφανίστηκε (source, reason, hash).
 """
+import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -58,6 +59,7 @@ from app.services.food_catalog import FoodCatalog
 
 MEAL_TIME = time(12, 0)    # βλ. docstring: η ημερομηνία του γεύματος είναι αυτή που μετρά
 GENERATION_EVENT = "feedback_generation"
+gen_log = logging.getLogger("pyramid.feedback")
 # Από το PresentedMessage.audit() στο audit_log: hashes, κωδικοί και εκδόσεις. ΠΟΤΕ κείμενο (shown_text).
 GENERATION_FIELDS = ("rule_id", "rule_version", "template_used", "llm_model", "llm_prompt_hash", "llm_output_hashes",
                      "llm_failures", "llm_error", "latency_s", "presenter_version", "prompt_version",
@@ -70,6 +72,8 @@ class FeedbackView:
     food_groups_today: list[str]
     record_id: Optional[uuid.UUID]
     reused: bool
+    # Για τα διαγνωστικά: ανά μήνυμα source (llm | template | none) και reason (pending, no_client, timeout, validator…)
+    status: tuple[dict, ...] = ()
 
 
 def age_years(participant: Participant, today: date) -> int:
@@ -110,7 +114,10 @@ def _food_groups_today(meals: list[Meal], catalog: FoodCatalog, today: date) -> 
 
 def _view_from_record(record: FeedbackRecord, groups: list[str], reused: bool) -> FeedbackView:
     msgs = [(_message_id(record.id, n), p["shown_text"]) for n, p in enumerate(record.presented) if p.get("shown_text")]
-    return FeedbackView(msgs, groups, record.id, reused)
+    status = tuple({"message_key": p.get("message_key"), "source": "llm" if p.get("generated") else p.get("source"),
+                    "reason": None if p.get("generated") else p.get("reason")}
+                   for p in record.presented if p.get("shown_text") or p.get("generated"))
+    return FeedbackView(msgs, groups, record.id, reused, status)
 
 
 def build_context(participant: Participant, meals: list[Meal], completed: set[date], catalog: FoodCatalog,
@@ -181,6 +188,11 @@ def _generation_job(db: Session, presenter: KrikriPresenter, participant_id: uui
         except Exception as e:                       # να μετρήσει ως προσπάθεια, αλλιώς θα επαναλαμβανόταν χωρίς όριο
             message = replace(ready, reason="error", llm_error=f"unexpected error: {type(e).__name__}")
         entry = message.audit()
+        outcome = "llm" if message.source == "llm" else message.reason
+        gen_log.log(logging.INFO if outcome == "llm" else logging.WARNING, "feedback_generation", extra={"fields": {
+            "message_key": key, "outcome": outcome, "latency_s": entry.get("latency_s"),
+            "validator_failures": len(entry.get("llm_failures") or ()),
+            "error": str(message.llm_error)[:80] if message.llm_error else None}})       # χωρίς κωδικό παιδιού
         with sessions() as s:
             record = s.get(FeedbackRecord, record_id, with_for_update=True)
             if record is None or not active(s):

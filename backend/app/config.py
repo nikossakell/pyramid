@@ -105,8 +105,26 @@ class Settings(BaseSettings):
     PHOTO_SUSPENSION_HOURS: int = Field(24, ge=1)                  # ΠΡΟΣΧΕΔΙΟ: διάρκεια αναστολής φωτογραφίας
     PHOTO_CONFIDENT_MIN: float = Field(0.80, gt=0, le=1)           # ΠΡΟΣΧΕΔΙΟ: από εδώ «σίγουρο», αλλιώς «ίσως»
     # Επιλογή component ανά κομμάτι (Αποφάσεις 1-3 του 2026-11-16). none = δεν υπάρχει (φωτογραφία 503).
-    PHOTO_RECOGNIZER: Literal["none", "olivegemma"] = "none"
+    PHOTO_RECOGNIZER: Literal["none", "gate_only", "olivegemma"] = "none"  # gate_only: μόνο τα gates, το παιδί γράφει τι είναι
     PHOTO_CONTENT_FILTER: Literal["none", "real"] = "none"   # real: NSFW + face + food gate #2 (αποτυχία = 503)
+    # Ρυθμισμένος recognizer που δεν δουλεύει (δεν φόρτωσε, timeout, σφάλμα): true = η φωτογραφία περνά τα gates και
+    # συνεχίζει όπως στο gate_only (recognized=false, το παιδί γράφει τι είναι)· false = 503 / απόρριψη όπως πριν.
+    PHOTO_RECOGNIZER_FALLBACK: bool = False
+    # --- Βοηθός (POST /ask, RAG 5.2: ai_pipeline/rag/rag_qa.py) ---
+    # false = 501 όπως πριν. Θέλει LLM_BASE_URL + LLM_MODEL και το ευρετήριο (make rag). Όλα ΠΡΟΣΧΕΔΙΟ (§6 των docs).
+    ASK_ENABLED: bool = False
+    RAG_DB_DIR: Path = ROOT / "backend" / "rag_db"
+    RAG_ALLOW_DRAFT: bool = False                  # ευρετήριο με μη εγκεκριμένες πηγές: ΜΟΝΟ εκτός production
+    RAG_E5_REVISION: Optional[str] = None          # pin του multilingual-e5-large (κενό = ό,τι έχει η cache)
+    RAG_PRELOAD: bool = False                      # true: φόρτωση e5 + ευρετηρίου στην εκκίνηση· false: στο 1ο αίτημα
+    ASK_TOP_K: int = Field(4, ge=1, le=8)
+    ASK_MIN_SIMILARITY: float = Field(0.765, ge=0, le=1)   # κάτω από αυτό: «δεν έχω πληροφορία» χωρίς μοντέλο
+    ASK_TIMEOUT_SECONDS: float = Field(120.0, gt=0, le=600)
+    ASK_MAX_PER_DAY: int = Field(30, ge=1)         # ερωτήσεις ανά παιδί και ημέρα (APP_TIMEZONE), μετά 429
+
+    # Διαγνωστικά για την ανάπτυξη (ΟΧΙ σε production): ανάλυση ανά στάδιο στις απαντήσεις φωτογραφίας και feedback,
+    # GET /diagnostics. Μόνο κλειστές τιμές (κατάσταση, ms), ποτέ σκορ μοντέλων, URL ή μηνύματα σφαλμάτων.
+    DIAGNOSTICS: bool = False
 
     # --- NSFW + food gate #2 (ai_pipeline/vision/content_filter.py)· όλα ΠΡΟΣΧΕΔΙΟ (R7) ---
     # Κατώφλι, φράσεις και προεπεξεργασία του food gate: ΜΟΝΟ από το FOOD_GATE_METADATA.
@@ -148,7 +166,8 @@ class Settings(BaseSettings):
     OLIVEGEMMA_MAX_QUEUE: int = Field(2, ge=0)                    # ΠΡΟΣΧΕΔΙΟ: αιτήματα σε αναμονή· πάνω από αυτό 503 photo_busy
     OLIVEGEMMA_PRELOAD: bool = False                              # true: φόρτωση στην εκκίνηση· false: στο πρώτο αίτημα
 
-    @field_validator("LLM_BASE_URL", "LLM_MODEL", "OLIVEGEMMA_SHA256", "OLIVEGEMMA_THREADS", mode="before")
+    @field_validator("LLM_BASE_URL", "LLM_MODEL", "OLIVEGEMMA_SHA256", "OLIVEGEMMA_THREADS", "RAG_E5_REVISION",
+                     mode="before")
     @classmethod
     def _empty_str(cls, v):
         return None if isinstance(v, str) and not v.strip() else v
@@ -170,6 +189,10 @@ class Settings(BaseSettings):
     @property
     def docs_enabled(self) -> bool:
         return self.API_DOCS if self.API_DOCS is not None else self.ENVIRONMENT != "production"
+
+    @property
+    def diagnostics_enabled(self) -> bool:
+        return self.DIAGNOSTICS and self.ENVIRONMENT != "production"
 
     @property
     def cors_origins(self) -> list[str]:
@@ -207,6 +230,10 @@ class Settings(BaseSettings):
             problems.append('CORS_ORIGINS must not contain "*"')
         if self.API_DOCS:
             problems.append("API_DOCS must not be true (Swagger only outside production)")
+        if self.DIAGNOSTICS:
+            problems.append("DIAGNOSTICS must not be true (development only)")
+        if self.RAG_ALLOW_DRAFT:
+            problems.append("RAG_ALLOW_DRAFT must not be true (only approved RAG sources in production)")
         if problems:
             raise ValueError("refusing to start in production: " + "; ".join(problems))
         return self

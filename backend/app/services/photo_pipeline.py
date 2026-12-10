@@ -9,7 +9,7 @@ app/services/photo_pipeline.py — φωτογραφία γεύματος: ΜΟΝ
     -> αναγνώριση (FoodRecognizer)
 
 Εδώ ορίζονται τα interfaces (Protocol). Choice per component: PHOTO_CONTENT_FILTER (none | real) for NSFW + face
-gate + food gate #2, PHOTO_RECOGNIZER (none | olivegemma); there are no demo components (removed 2026-12-04; test
+gate + food gate #2, PHOTO_RECOGNIZER (none | gate_only | olivegemma; gate_only = χωρίς αναγνώριση, μετά τα gates το παιδί γράφει τι είναι); there are no demo components (removed 2026-12-04; test
 fakes live in backend/tests/fakes.py). real: NSFW, face gate και food gate #2
 φορτώνονται στην εκκίνηση (content_filter.py, face_gate.py)· αν αποτύχει οτιδήποτε, λείπουν και τα τρία. Χωρίς ρυθμισμένα και τα τρία, η φωτογραφία είναι «μη διαθέσιμη» (503), όχι απόρριψη: δεν
 επεξεργάζεται τίποτα και δεν μετρά στο όριο απορρίψεων. Το ίδιο 503 όταν ο πραγματικός recognizer δεν φόρτωσε
@@ -18,6 +18,7 @@ fakes live in backend/tests/fakes.py). real: NSFW, face gate και food gate #2
 """
 import io
 import logging
+import time
 import warnings
 from dataclasses import dataclass
 from typing import Literal, Mapping, Optional, Protocol, runtime_checkable
@@ -32,6 +33,14 @@ JPEG_SIGNATURE = b"\xff\xd8\xff"
 REENCODE_QUALITY = 90
 ComponentKind = Literal["real", "missing"]
 log = logging.getLogger("pyramid.startup")
+
+# Ίχνος ανά στάδιο για τα διαγνωστικά και το log (photo_stages): {stage, status, ms[, detail][, scores]}.
+# status: passed | rejected | error | ok | skipped. Τα "scores" μένουν ΜΟΝΟ στο log του server (R1), ποτέ στον client.
+Trace = list[dict]
+
+
+def elapsed_ms(t0: float) -> float:
+    return round((time.perf_counter() - t0) * 1000, 1)
 
 
 @dataclass(frozen=True)
@@ -84,12 +93,27 @@ class PhotoPipeline:
     max_bytes: int
     max_edge_px: int
     face_gate: Optional[ContentFilter] = None       # None = λείπει: φωτογραφία μη διαθέσιμη (fail-closed)
+    recognizer_fallback: bool = False               # PHOTO_RECOGNIZER_FALLBACK
+
+    @property
+    def recognizer_ready(self) -> bool:
+        return self.recognizer is not None and bool(getattr(self.recognizer, "ready", True))
 
     @property
     def available(self) -> bool:
-        """Όλα ρυθμισμένα ΚΑΙ ο recognizer έτοιμος (ένα πραγματικό μοντέλο που απέτυχε να φορτώσει = όχι)."""
+        """Όλα ρυθμισμένα ΚΑΙ ο recognizer έτοιμος (ένα πραγματικό μοντέλο που απέτυχε να φορτώσει = όχι, εκτός αν
+        υπάρχει recognizer_fallback: τότε αρκούν τα gates και ένας ρυθμισμένος recognizer)."""
         return (None not in (self.nsfw, self.face_gate, self.food_gate, self.recognizer)
-                and bool(getattr(self.recognizer, "ready", True)))
+                and (self.recognizer_ready or self.recognizer_fallback))
+
+    @property
+    def unavailable_reasons(self) -> list[str]:
+        """Γιατί η φωτογραφία είναι μη διαθέσιμη (κλειστές τιμές, για log και διαγνωστικά). Κενό = διαθέσιμη."""
+        out = [f"{n}_missing" for n, c in (("nsfw", self.nsfw), ("face", self.face_gate), ("food_gate", self.food_gate),
+                                            ("recognizer", self.recognizer)) if c is None]
+        if self.recognizer is not None and not self.recognizer_ready and not self.recognizer_fallback:
+            out.append("recognizer_not_ready")
+        return out
 
     @property
     def versions(self) -> dict:
@@ -127,23 +151,65 @@ class PhotoPipeline:
         except Exception:                                       # αλλοιωμένο αρχείο, bomb, οτιδήποτε: απόρριψη
             raise PhotoRejected("decode") from None
 
-    def screen(self, jpeg: bytes) -> None:
+    def screen(self, jpeg: bytes, trace: Optional[Trace] = None) -> None:
         scores: dict[str, float] = {}
         for stage, f in (("nsfw", self.nsfw), ("face", self.face_gate), ("food_gate", self.food_gate)):
-            reason = None
+            reason, status, detail, stage_scores = None, "passed", None, {}
+            t0 = time.perf_counter()
             if f is None:
-                reason = f"{stage}_missing"
+                reason, status, detail = f"{stage}_missing", "error", "missing"
             else:
                 try:
                     evaluate = getattr(f, "evaluate", None)
                     result = evaluate(jpeg) if evaluate is not None else FilterResult(f.allows(jpeg))
+                    stage_scores = dict(result.scores)
                     scores.update(result.scores)
                     if result.allowed is not True:
-                        reason = stage
-                except Exception:
-                    reason = f"{stage}_error"
+                        reason, status = stage, "rejected"
+                except Exception as e:
+                    reason, status, detail = f"{stage}_error", "error", type(e).__name__
+            if trace is not None:
+                entry: dict = {"stage": stage, "status": status, "ms": elapsed_ms(t0)}
+                if detail:
+                    entry["detail"] = detail
+                if stage_scores:
+                    entry["scores"] = {k: round(float(v), 4) for k, v in stage_scores.items()}
+                trace.append(entry)
             if reason is not None:
                 raise PhotoRejected(reason, Screening(stage, reason, scores))
+
+    def recognize_traced(self, jpeg: bytes, trace: Trace) -> tuple[list[RecognizedFood], bool]:
+        """(προτάσεις, recognized). gate_only → ([], False). Με recognizer_fallback, recognizer μη έτοιμος / μη
+        διαθέσιμος / timeout / σφάλμα → ([], False) αντί για 503 ή απόρριψη. RecognizerBusy μένει 503 (δοκίμασε ξανά)."""
+        model = getattr(self.recognizer, "version", None)
+        if self.recognizer is not None and getattr(self.recognizer, "recognizes", True) is False:
+            trace.append({"stage": "recognizer", "status": "skipped", "ms": 0.0, "detail": "gate_only", "model": model})
+            return [], False
+        if self.recognizer is not None and not self.recognizer_ready:
+            trace.append({"stage": "recognizer", "status": "error", "ms": 0.0, "detail": "not_ready", "model": model})
+            if self.recognizer_fallback:
+                return [], False
+            raise RecognizerUnavailable("not_ready")
+        t0 = time.perf_counter()
+        try:
+            found = self.recognize(jpeg)
+        except RecognizerBusy:
+            trace.append({"stage": "recognizer", "status": "error", "ms": elapsed_ms(t0), "detail": "busy", "model": model})
+            raise
+        except RecognizerUnavailable:
+            trace.append({"stage": "recognizer", "status": "error", "ms": elapsed_ms(t0), "detail": "unavailable",
+                          "model": model})
+            if self.recognizer_fallback:
+                return [], False
+            raise
+        except PhotoRejected as e:                          # recognizer_missing / _timeout / _error
+            trace.append({"stage": "recognizer", "status": "error", "ms": elapsed_ms(t0), "detail": e.reason, "model": model})
+            if self.recognizer_fallback and e.reason != "recognizer_missing":
+                return [], False
+            raise
+        trace.append({"stage": "recognizer", "status": "ok", "ms": elapsed_ms(t0), "detail": f"{len(found)}_found",
+                      "model": model})
+        return found, True
 
     def recognize(self, jpeg: bytes) -> list[RecognizedFood]:
         if self.recognizer is None:
@@ -162,7 +228,19 @@ class PhotoPipeline:
         return found
 
 
+class GateOnlyRecognizer:
+    """PHOTO_RECOGNIZER=gate_only: χωρίς μοντέλο αναγνώρισης. Η φωτογραφία περνά NSFW -> face -> food gate και, αν
+    είναι φαγητό, δεν δίνει προτάσεις: το /meals/photo απαντά recognized=false και ο client πάει στο «Γράψε»."""
+    version = "gate_only"
+    recognizes = False
+
+    def recognize(self, jpeg: bytes) -> list[RecognizedFood]:
+        return []
+
+
 def build_recognizer(settings: Settings) -> Optional[FoodRecognizer]:
+    if settings.PHOTO_RECOGNIZER == "gate_only":
+        return GateOnlyRecognizer()
     if settings.PHOTO_RECOGNIZER == "olivegemma":
         from ai_pipeline.vision.olivegemma import OliveGemmaRecognizer   # torch φορτώνεται lazy, στο load()
         # Label map and foods arrive from the food catalog (CatalogStore.on_reload -> set_foods); empty until then.
@@ -223,4 +301,5 @@ def build_photo_pipeline(settings: Settings) -> PhotoPipeline:
     Image.MAX_IMAGE_PIXELS = settings.PHOTO_MAX_EDGE_PX * settings.PHOTO_MAX_EDGE_PX
     nsfw, face_gate, food_gate = build_content_filters(settings)
     return PhotoPipeline(nsfw, food_gate, build_recognizer(settings),
-                         settings.MAX_PHOTO_BYTES, settings.PHOTO_MAX_EDGE_PX, face_gate=face_gate)
+                         settings.MAX_PHOTO_BYTES, settings.PHOTO_MAX_EDGE_PX, face_gate=face_gate,
+                         recognizer_fallback=settings.PHOTO_RECOGNIZER_FALLBACK)

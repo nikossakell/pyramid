@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PYRAMID · Κατεύθυνση Γ · Ταρτάν</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Advent+Pro:ital,wdth,wght@0,100..200,100..900;1,100..200,100..900&family=Commissioner:wght@400..800&family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/board.css">
+<link rel="stylesheet" href="shared/desk.css">
+<script src="shared/foods.js"></script>
+<script src="shared/week.js"></script>
+<style>
+/* ── Direction Γ · Ταρτάν: the athletics track. Orange tartan shell, white lane lines, cream infield for reading,
+      foods run in lanes, cards are race bibs held by safety pins. Warm colours carry the primary weight. ── */
+.C {
+  --track: #F4874A; --track-deep: #E2672B; --line: rgba(255,255,255,.78);
+  --cream: #FFF6EC; --apricot: #FFE3CA; --sand: #F4DFCB; --sand-line: #E3C6AA;
+  --ink: #2B1209; --muted: #6B4A3B; --deep: #A93A10;
+  --action: #F2541B; --help: #FFC21A; --card: #B1318E; --card-tint: #FBE3F1; --present: #2F7D3B; --absent: #8F7A6E;
+  --disp: 'Advent Pro', 'Commissioner', sans-serif; --ui: 'Commissioner', system-ui, sans-serif;
+  font-family: var(--ui); color: var(--ink); background: var(--track);
+}
+.C ::selection { background: var(--ink); color: var(--cream); }
+.C :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.C .home-ind { color: var(--ink); }
+.disp { font-family: var(--disp); font-weight: 800; font-stretch: 128%; letter-spacing: -.005em; line-height: .95; }
+/* lane lines: the signature texture */
+.lanes { height: 20px; flex: none; background: repeating-linear-gradient(to bottom, transparent 0 4px, var(--line) 4px 6px); }
+.lanes.thin { height: 18px; margin-bottom: 8px; }
+/* top bars */
+.bar { height: 56px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 6px; }
+.bar .grow { flex: 1; }
+.iconbtn { width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; border-radius: 999px; color: inherit; flex: none; }
+.iconbtn[disabled] { opacity: .4; }
+.help { height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border-radius: 999px; border: 2px solid var(--ink); background: var(--help); color: var(--ink); font: 700 14px/1 var(--ui); flex: none; }
+.sel { height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 14px; border-radius: 999px; border: 2px solid var(--ink); background: var(--cream); font: 650 15px/1 var(--ui); color: var(--ink); }
+.mark-tag { width: 42px; height: 42px; flex: none; border-radius: 10px; background: #fff; display: grid; place-items: center; transform: rotate(-4deg); box-shadow: 0 3px 8px -3px rgba(43,18,9,.45); }
+.mark-tag img { width: 26px; height: auto; display: block; }
+.root-h { padding: 2px 16px 12px; display: flex; flex-direction: column; gap: 12px; flex: none; }
+.root-row { display: flex; align-items: center; gap: 12px; }
+.root-row h1 { margin: 0; flex: 1; font-size: 40px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--track-deep); }
+.seg button { height: 38px; border: 0; border-radius: 999px; background: transparent; font: 650 15px/1 var(--ui); color: var(--ink); }
+.seg button[aria-selected="true"] { background: var(--cream); font-weight: 800; box-shadow: 0 2px 6px -3px rgba(43,18,9,.5); }
+/* cream infield */
+.sheet { flex: 1; min-height: 0; overflow: hidden; background: var(--cream); border-radius: 26px 26px 0 0; padding: 18px 16px 14px; display: flex; flex-direction: column; gap: 14px; }
+.headline { margin: 0; padding: 0 16px 14px; font-size: 36px; }
+/* lanes list (S08) */
+.run { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.lane { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: stretch; padding: 8px 14px 8px 0; border-top: 2px solid var(--line); }
+.lane:last-child { border-bottom: 2px solid var(--line); }
+.lane .ln { font-family: var(--disp); font-weight: 800; font-stretch: 140%; font-size: 26px; color: var(--cream); display: grid; place-items: center; text-shadow: 0 1px 0 rgba(43,18,9,.25); }
+.runner { background: var(--cream); border-radius: 18px; padding: 10px 10px 10px 10px; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 2px 0 rgba(43,18,9,.12); }
+.runner.need { outline: 2px solid var(--action); outline-offset: -2px; }
+.r-top { display: grid; grid-template-columns: 52px minmax(0, 1fr) 36px; gap: 10px; align-items: center; }
+.disc { width: 52px; height: 52px; border-radius: 999px; background: var(--apricot); display: grid; place-items: center; }
+.disc .food { width: 42px; height: 42px; }
+.r-name { font: 700 18px/1.15 var(--ui); }
+.meta { display: flex; align-items: center; gap: 7px; font: 500 13px/1 var(--ui); color: var(--muted); margin-top: 5px; }
+.ai { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--card); color: #fff; font: 700 12px/1 var(--ui); }
+.you { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--ink); color: var(--cream); font: 700 12px/1 var(--ui); }
+.rm { width: 36px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; color: var(--ink); }
+.ask { font: 700 14px/1 var(--ui); color: var(--deep); }
+.portion { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-radius: 14px; background: var(--sand); padding: 3px; }
+.portion button { height: 46px; border: 0; border-radius: 11px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/1 var(--ui); color: var(--ink); }
+.portion button svg { color: var(--absent); }
+.portion button[aria-checked="true"] { background: var(--ink); color: var(--cream); font-weight: 750; }
+.portion button[aria-checked="true"] svg { color: var(--action); }
+.portion.need { background: transparent; outline: 2px dashed var(--action); outline-offset: -2px; padding: 3px; }
+.portion.need button + button { box-shadow: -1px 0 0 var(--sand-line); border-radius: 0; }
+.cands { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cands button { height: 44px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; font: 650 14.5px/1 var(--ui); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cands button.ghost { border-style: dashed; background: transparent; }
+.inside { border-radius: 12px; background: var(--apricot); padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+.inside-h { display: flex; justify-content: space-between; align-items: center; font: 700 14px/1 var(--ui); }
+.inside ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px; }
+.inside li { height: 28px; padding: 0 10px; border-radius: 999px; background: var(--cream); display: flex; align-items: center; font: 500 13.5px/1 var(--ui); }
+.addrow { height: 48px; margin: 10px 14px 0 34px; flex: none; border-radius: 14px; border: 2px dashed var(--ink); background: transparent; font: 700 15px/1 var(--ui); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
+/* foot */
+.foot { flex: none; padding: 12px 16px 30px; background: var(--cream); border-radius: 22px 22px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.cta { height: 58px; border-radius: 16px; border: 2px solid var(--ink); background: var(--action); color: var(--ink); font: 800 17px/1 var(--ui); display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 3px 0 var(--ink); }
+.cta.wait { background: var(--cream); box-shadow: none; font-weight: 700; font-size: 16px; }
+.cta.wait .dot { width: 10px; height: 10px; border-radius: 99px; background: var(--action); }
+.linkbtn { height: 44px; border: 0; background: transparent; font: 650 15px/1 var(--ui); text-decoration: underline; text-underline-offset: 4px; color: var(--ink); }
+.btn-out { height: 54px; border-radius: 16px; border: 2px solid var(--ink); background: var(--cream); font: 700 16px/1 var(--ui); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
+.btn-quiet { height: 46px; border: 0; background: transparent; font: 650 15px/1 var(--ui); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
+.lead { margin: 0; font: 400 15.5px/1.45 var(--ui); color: var(--muted); }
+/* nav */
+.nav { flex: none; height: 88px; padding: 6px 6px 24px; background: var(--cream); border-top: 1.5px solid var(--sand-line); display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; }
+.nav a { height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; font: 550 12.5px/1 var(--ui); }
+.nav a .pill { width: 56px; height: 30px; border-radius: 999px; display: grid; place-items: center; position: relative; }
+.nav a[aria-current="page"] { color: var(--ink); font-weight: 800; }
+.nav a[aria-current="page"] .pill { background: var(--action); color: var(--ink); }
+.nav .log { justify-content: flex-end; gap: 2px; color: var(--ink); font-weight: 750; }
+.nav .log .fab { width: 60px; height: 60px; margin-top: -34px; border-radius: 999px; background: var(--action); color: var(--ink); display: grid; place-items: center; border: 2px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.badge { position: absolute; top: 0; right: 10px; width: 12px; height: 12px; border-radius: 99px; background: var(--card); border: 2px solid var(--cream); }
+/* history */
+.weeknav { display: flex; align-items: center; justify-content: space-between; font: 700 16px/1 var(--ui); margin: -6px -4px 0; }
+.dayl { display: flex; flex-direction: column; border-top: 2px solid var(--track); padding-top: 10px; }
+.day-h { display: flex; align-items: center; gap: 8px; padding-bottom: 4px; }
+.day-h .disp { font-size: 26px; }
+.day-h small { font: 600 13px/1 var(--ui); color: var(--muted); }
+.groups { display: flex; gap: 4px; margin-left: auto; }
+.g { width: 26px; height: 26px; border-radius: 99px; background: var(--present); color: #fff; display: grid; place-items: center; }
+.done { margin-left: auto; height: 28px; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--ink); font: 700 12.5px/1 var(--ui); }
+.meal { min-height: 50px; display: grid; grid-template-columns: 116px 1fr 18px; gap: 4px; align-items: center; color: inherit; text-decoration: none; border-bottom: 1px solid var(--sand); }
+.meal b { font: 700 15px/1.2 var(--ui); } .meal span { font: 400 14.5px/1.25 var(--ui); color: var(--muted); }
+.quietday { border-radius: 14px; background: var(--sand); padding: 13px 14px; display: flex; justify-content: space-between; font: 500 14px/1 var(--ui); color: var(--muted); }
+.quietday b { font: 700 15px/1 var(--ui); color: var(--ink); }
+.item { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--sand); }
+.item:last-child { border-bottom: 0; }
+.item b { font: 700 16px/1.2 var(--ui); }
+.size { display: flex; align-items: center; gap: 6px; font: 500 14px/1 var(--ui); color: var(--muted); }
+.size svg { color: var(--ink); }
+.gchip { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--present); color: #fff; font: 650 13.5px/1 var(--ui); }
+/* cards = race bibs */
+.play { height: 50px; flex: none; border-radius: 16px; background: var(--card); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 16px/1 var(--ui); text-decoration: none; border: 2px solid var(--ink); }
+.fchips { display: flex; gap: 8px; overflow: hidden; flex: none; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
+.fchips button { flex: none; height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--sand-line); background: transparent; font: 600 14px/1 var(--ui); color: var(--ink); }
+.fchips button[aria-selected="true"] { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.deck { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; margin: 0; padding: 0; list-style: none; }
+.bib { position: relative; height: 150px; border-radius: 10px; background: #fff; border: 2px solid var(--ink); display: flex; flex-direction: column; overflow: visible; }
+.bib::before { content: ''; height: 12px; flex: none; background: var(--card); border-radius: 7px 7px 0 0; }
+.bib .pin { position: absolute; width: 10px; height: 10px; border-radius: 99px; background: #D8D1C9; border: 2px solid var(--ink); }
+.bib .pin.tl { top: 16px; left: 6px; } .bib .pin.tr { top: 16px; right: 6px; } .bib .pin.bl { bottom: 6px; left: 6px; } .bib .pin.br { bottom: 6px; right: 6px; }
+.bib .pic { flex: 1; display: grid; place-items: center; }
+.bib .pic .food { width: 62px; height: 62px; }
+.bib .nm { text-align: center; font-family: var(--disp); font-weight: 800; font-stretch: 125%; font-size: 19px; line-height: 1; padding: 0 16px; }
+.bib .gp { text-align: center; font: 500 11.5px/1.2 var(--ui); color: var(--muted); padding: 3px 16px 14px; }
+.bib .new { position: absolute; top: -9px; right: -6px; background: var(--action); color: var(--ink); border: 2px solid var(--ink); font: 800 12px/1 var(--ui); padding: 4px 8px; border-radius: 999px; transform: rotate(6deg); }
+.bib.lock { border-style: dashed; border-color: var(--absent); background: transparent; align-items: center; justify-content: center; gap: 6px; color: var(--absent); font: 600 12.5px/1 var(--ui); }
+.bib.lock::before { display: none; }
+.bib.lock .pin { border-color: var(--absent); background: transparent; }
+.howto { border-radius: 18px; background: var(--apricot); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.howto h2 { margin: 0; font: 800 16px/1.2 var(--ui); }
+.howto ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.howto li { display: flex; align-items: center; gap: 9px; font: 500 14.5px/1.3 var(--ui); }
+.howto li i { width: 26px; height: 26px; border-radius: 99px; background: var(--cream); display: grid; place-items: center; flex: none; font-style: normal; }
+.howto small { font: 400 12.5px/1.3 var(--ui); color: var(--muted); }
+.bigbib { width: 268px; height: 360px; align-self: center; transform: rotate(-3deg); }
+.bigbib::before { height: 20px; }
+.bigbib .pin { width: 14px; height: 14px; } .bigbib .pin.tl, .bigbib .pin.tr { top: 26px; }
+.bigbib .pic .food { width: 150px; height: 150px; }
+.bigbib .nm { font-size: 40px; }
+.bigbib .gp { display: flex; justify-content: center; padding: 8px 18px 4px; }
+.bigbib .gp span { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 7px; border-radius: 999px; background: var(--present); color: #fff; font: 650 13px/1 var(--ui); }
+.bigbib .fact { font: 400 13px/1.35 var(--ui); color: var(--muted); text-align: center; padding: 6px 22px 26px; }
+/* solo capture */
+body.solo { background: #fff; }
+body.solo .board { padding: 0; min-width: 0; display: block; }
+body.solo .board > :not(.row), body.solo .row-head, body.solo figcaption { display: none; }
+body.solo figure.shot:not(.keep), body.solo .row:not(.keep) { display: none; }
+body.solo .phones { display: block; }
+body.solo .phone { border-radius: 0; box-shadow: none; }
+/* ── desktop ── */
+.c-side { background: var(--ink); color: var(--cream); padding: 22px 16px 20px; display: flex; flex-direction: column; gap: 4px; }
+.c-side .lk { display: block; width: 176px; margin: 0 0 26px 4px; }
+.c-side .logbtn { height: 54px; border-radius: 16px; border: 2px solid var(--cream); background: var(--action); color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 16px/1 var(--ui); text-decoration: none; margin-bottom: 14px; }
+.c-side a.it { height: 48px; border-radius: 999px; display: flex; align-items: center; gap: 12px; padding: 0 16px; color: rgba(255,246,236,.78); text-decoration: none; font: 550 15.5px/1 var(--ui); }
+.c-side a.it[aria-current="page"] { background: var(--track); color: var(--ink); font-weight: 800; }
+.c-side a.it .bd { width: 12px; height: 12px; border-radius: 99px; background: var(--card); margin-left: auto; border: 2px solid var(--ink); }
+.c-side .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px 10px; font: 650 15px/1 var(--ui); }
+.c-side .me i { width: 40px; height: 40px; border-radius: 99px; background: var(--card); color: #fff; display: grid; place-items: center; }
+.dhead { flex: none; padding: 22px 36px 0 28px; display: flex; align-items: center; gap: 18px; min-height: 92px; }
+.dhead h1, .dhead h2 { margin: 0; font-size: 50px; }
+.dbody { flex: 1; min-height: 0; margin: 0 24px 0 24px; padding: 24px; background: var(--cream); border-radius: 26px 26px 0 0; display: grid; gap: 24px; align-items: start; }
+.d08 { grid-template-columns: minmax(0, 1fr) 320px; }
+.dlane { display: grid; grid-template-columns: 40px 56px minmax(0, 1fr) 320px 40px; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 2px solid var(--sand); }
+.dlane:first-child { border-top: 2px solid var(--sand); }
+.dlane .lnum { font-family: var(--disp); font-weight: 800; font-stretch: 140%; font-size: 34px; color: var(--track-deep); text-align: center; }
+.dlane.need { background: linear-gradient(90deg, rgba(242,84,27,.08), transparent 60%); }
+.dpanel { border-radius: 20px; background: #fff; border: 2px solid var(--ink); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.dpanel .lbl { font: 650 13px/1 var(--ui); color: var(--muted); }
+.dpanel .miss { display: flex; gap: 10px; align-items: flex-start; font: 500 14.5px/1.4 var(--ui); padding: 12px 14px; border-radius: 12px; background: var(--apricot); }
+.dpanel .miss i { width: 10px; height: 10px; border-radius: 99px; background: var(--action); flex: none; margin-top: 6px; }
+.dpanel .addrow { margin: 0; }
+.d12 { grid-template-columns: minmax(0, 1fr) 310px; padding: 20px; }
+.wlanes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 2px solid var(--track); }
+.wl { border-right: 2px solid var(--track); min-height: 600px; display: flex; flex-direction: column; min-width: 0; padding: 0 6px; }
+.wl .h { padding: 2px 4px 10px; border-bottom: 2px solid var(--sand); display: flex; flex-direction: column; gap: 6px; }
+.wl .h .disp { font-size: 19px; font-stretch: 100%; overflow-wrap: anywhere; }
+.wl .h small { font: 600 12px/1 var(--ui); color: var(--muted); }
+.wl.today .h .disp { color: var(--deep); }
+.wl .done { margin: 0; align-self: flex-start; font-size: 11px; height: 22px; padding: 0 7px; }
+.wl .m { border: 0; background: transparent; font: inherit; color: inherit; text-align: left; padding: 9px 6px 10px; border-bottom: 1px solid var(--sand); display: flex; flex-direction: column; gap: 3px; border-radius: 10px; }
+.wl .m b { font: 700 13px/1.2 var(--ui); overflow-wrap: anywhere; }
+.wl .m span { font: 400 12.5px/1.3 var(--ui); color: var(--muted); }
+.wl .m.on { background: var(--ink); color: var(--cream); } .wl .m.on span { color: rgba(255,246,236,.8); }
+.wl .gs { margin-top: auto; padding: 10px 2px 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+.wl.empty { background: var(--sand); }
+.wl.empty .none { padding: 10px 6px; font: 500 12.5px/1.3 var(--ui); color: var(--muted); }
+.wl.future .h { color: var(--absent); }
+.d14 { grid-template-columns: minmax(0, 1fr) 340px; }
+.d14 .deck { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 16px; }
+.d14 .deck .bib { height: 200px; }
+.d14 .deck .bib .pic .food { width: 92px; height: 92px; }
+.d14 .deck .bib .nm { font-size: 23px; }
+.d14 .bib.selb { outline: 3px solid var(--track-deep); outline-offset: 4px; }
+.d14 .side-col { display: flex; flex-direction: column; gap: 22px; }
+.d14 .bigbib { width: 280px; height: 380px; }
+.dfilters { display: flex; flex-wrap: wrap; gap: 8px; }
+.dfilters button { height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--ink); background: var(--cream); font: 600 14px/1 var(--ui); color: var(--ink); }
+.dfilters button[aria-selected="true"] { background: var(--ink); color: var(--cream); }
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+<script>
+const MARK = '../logo_svg.svg';
+const help = `<button class="help" aria-label="Βοήθεια: γραμμές υποστήριξης">${icon('help', 18, 2.2)}Βοήθεια</button>`;
+const nav = (active, badge) => {
+  const it = (k, ic, label) => `<a href="#${k}" ${active === k ? 'aria-current="page"' : ''}><span class="pill">${icon(ic, 22, 2)}${k === 'cards' && badge ? '<span class="badge" aria-label="Νέες κάρτες"></span>' : ''}</span>${label}</a>`;
+  return `<nav class="nav" aria-label="Κύρια πλοήγηση">${it('today', 'today', 'Σήμερα')}${it('history', 'history', 'Ιστορικό')}<a href="#log" class="log" aria-label="Νέα καταγραφή"><span class="fab">${icon('plus', 28, 2.6)}</span>Καταγραφή</a>${it('chat', 'chat', 'Βοηθός')}${it('cards', 'cards', 'Κάρτες')}</nav>`;
+};
+const flowTop = (meal) => `<div class="bar"><button class="iconbtn" aria-label="Πίσω">${icon('back', 24)}</button>${meal ? `<button class="sel" aria-label="Γεύμα: ${meal}">${meal} ${icon('down', 16, 2.4)}</button>` : ''}<span class="grow"></span>${help}</div>`;
+const rootHead = (title, extra = '') => `${statusBar('dark')}<header class="root-h"><div class="root-row"><span class="mark-tag"><img src="${MARK}" alt="pyramid"></span><h1 class="disp">${title}</h1>${help}</div>${extra}</header>`;
+const seg = `<div class="seg" role="tablist"><button role="tab" aria-selected="false">Ημέρα</button><button role="tab" aria-selected="true">Εβδομάδα</button></div>`;
+const portion = (sel, need, name) => `<div class="portion ${need ? 'need' : ''}" role="radiogroup" aria-label="Μερίδα για ${name}">${['Μικρή', 'Μεσαία', 'Μεγάλη'].map((l, i) => `<button role="radio" aria-checked="${sel === i + 1}">${heapSvg(i + 1, 28)}${l}</button>`).join('')}</div>`;
+const rm = (n) => `<button class="rm" aria-label="Αφαίρεσε: ${n}">${icon('close', 20)}</button>`;
+const disc = (k) => `<span class="disc">${foodSvg(k)}</span>`;
+const lane = (n, { k, name, conf, sel, need, you, extra = '', top }) => `<section class="lane"><span class="ln" aria-hidden="true">${n}</span><div class="runner ${need ? 'need' : ''}">${top || `<div class="r-top">${disc(k)}<div><div class="r-name">${name}</div><div class="meta">${you ? '<span class="you">πρόσθεσες εσύ</span>' : `<span class="ai">${icon('sparkle', 12, 2.6)}πρόταση AI</span>${conf}`}</div></div>${rm(name)}</div>`}${extra}${need ? '<span class="ask">Πόσο μεγάλη ήταν η μερίδα;</span>' : ''}${sel !== undefined ? portion(sel, need, name) : ''}</div></section>`;
+const phone = (id, cls, inner) => `<div class="phone C ${cls}" id="${id}">${inner}<span class="home-ind"></span></div>`;
+const shot = (id, cap, sub, inner, cls = '') => `<figure class="shot" data-id="${id}"><figcaption>${cap}${sub ? `<small>${sub}</small>` : ''}</figcaption>${phone(id, cls, inner)}</figure>`;
+const wait = (t) => `<div class="foot"><button class="cta wait"><span class="dot"></span>${t}</button><button class="linkbtn">Ακύρωση</button></div>`;
+/* empty track: three lanes, no runners */
+const emptyTrack = (w = 300) => `<svg width="${w}" height="${w * .5}" viewBox="0 0 300 150" fill="none" aria-hidden="true"><path d="M20 140V70a60 60 0 0 1 60-60h140a60 60 0 0 1 60 60v70" stroke="#FFF6EC" stroke-width="3"/><path d="M48 140V72a34 34 0 0 1 34-34h136a34 34 0 0 1 34 34v68" stroke="#FFF6EC" stroke-width="3"/><path d="M76 140V76a10 10 0 0 1 10-10h128a10 10 0 0 1 10 10v64" stroke="#FFF6EC" stroke-width="3"/><path d="M20 118h60" stroke="#2B1209" stroke-width="4" stroke-dasharray="6 6"/><rect x="26" y="96" width="16" height="10" rx="2" fill="#2B1209"/><rect x="54" y="96" width="16" height="10" rx="2" fill="#2B1209"/></svg>`;
+
+const S08a = shot('c-s08-a', 'S08 α · Όλα αναγνωρίστηκαν, μία μερίδα λείπει', 'Κάθε φαγητό τρέχει στον διάδρομό του · χωρίς προεπιλογή μερίδας (mockups_delta §5) · το κουμπί λέει τι λείπει', `
+  ${statusBar('dark')}${flowTop('Μεσημεριανό')}
+  <h2 class="headline disp">Βρήκα αυτά.<br>Είναι σωστά;</h2>
+  <div class="run">
+    ${lane(1, { k: 'lentils', name: 'Φακές', conf: 'σίγουρο', sel: 2 })}
+    ${lane(2, { k: 'bread', name: 'Ψωμί', conf: 'σίγουρο', sel: 1 })}
+    ${lane(3, { k: 'salad', name: 'Χωριάτικη σαλάτα', conf: 'ίσως', sel: 0, need: true })}
+  </div>
+  ${wait('Διάλεξε μερίδα για τη σαλάτα')}`);
+
+const S08b = shot('c-s08-b', 'S08 β · Όνομα χωρίς αντιστοίχιση στη βάση', 'Έως 3 υποψήφια από τον server · «Ψάξ\' το» ανοίγει το S10', `
+  ${statusBar('dark')}${flowTop('Βραδινό')}
+  <h2 class="headline disp">Βρήκα αυτά.<br>Είναι σωστά;</h2>
+  <div class="run" style="flex:none">
+    ${lane(1, { k: 'potatoes', name: 'Πατάτες φούρνου', conf: 'σίγουρο', sel: 2 })}
+    ${lane(2, { need: false, top: `<div class="r-top"><span class="disc" style="background:var(--sand)">${icon('search', 24, 2.2)}</span><div><div class="r-name">«κεφτεδάκια της γιαγιάς»</div><div class="meta" style="color:var(--ink);font-size:13.5px;line-height:1.3">Δεν το βρήκα. Μήπως είναι ένα από αυτά;</div></div>${rm('κεφτεδάκια της γιαγιάς')}</div>`, extra: `<div class="cands"><button>Κεφτεδάκια</button><button>Μπιφτέκι</button><button>Σουτζουκάκια</button><button class="ghost">${icon('search', 18)}Ψάξ' το</button></div>` }).replace('class="runner "', 'class="runner need"')}
+  </div>
+  <button class="addrow">${icon('plus', 18, 2.4)}Πρόσθεσε κάτι που λείπει</button>
+  <span style="flex:1"></span>
+  ${wait('Διάλεξε τι ήταν τα κεφτεδάκια')}`);
+
+const S08c = shot('c-s08-c', 'S08 στ · Σύνθετο πιάτο + δική σου προσθήκη <span class="tag-dec">ΑΠΟΦΑΣΗ</span>', '«Τι είχε μέσα»: μόνο ανάγνωση, χωρίς ποσότητες · όλα έτοιμα, το «Σωστό» ενεργό', `
+  ${statusBar('dark')}${flowTop('Μεσημεριανό')}
+  <h2 class="headline disp">Βρήκα αυτά.<br>Είναι σωστά;</h2>
+  <div class="run">
+    ${lane(1, { k: 'moussaka', name: 'Μουσακάς', conf: 'ίσως', sel: 2, extra: `<div class="inside"><div class="inside-h">Τι είχε μέσα ${icon('up', 18, 2.4)}</div><ul><li>Μελιτζάνα</li><li>Πατάτα</li><li>Κιμάς</li><li>Μπεσαμέλ</li></ul></div>` })}
+    ${lane(2, { k: 'yogurt', name: 'Γιαούρτι', sel: 1, you: true })}
+  </div>
+  <div class="foot"><button class="cta">${icon('check', 20, 2.6)}Σωστό, αποθήκευσε</button><button class="linkbtn">Ακύρωση</button></div>`);
+
+const S08d = shot('c-s08-d', 'S08 · Κενή λίστα (νέα κατάσταση)', 'Το παιδί αφαίρεσε όλα τα φαγητά · άδειοι διάδρομοι · R6: ψάξε ή γράψε', `
+  ${statusBar('dark')}${flowTop('')}
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 20px 30px;text-align:center">
+    ${emptyTrack(270)}
+    <h2 class="disp" style="margin:0;font-size:34px">Η λίστα άδειασε</h2>
+    <p class="lead" style="color:var(--ink);max-width:300px">Αφαίρεσες όλα τα φαγητά. Πρόσθεσε αυτό που έφαγες ή γύρνα πίσω χωρίς να αποθηκεύσεις.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:6px"><button class="btn-out">${icon('search', 20)}Ψάξε φαγητό</button><button class="btn-out">${icon('edit', 20, 2)}Γράψε τι έφαγες</button></div>
+  </div>
+  <div class="foot"><button class="linkbtn">Ακύρωση</button></div>`);
+
+const G = (keys) => `<span class="groups" aria-label="Ομάδες: ${keys.map(k => GROUPS[k].el).join(', ')}">${keys.map(k => `<span class="g">${groupSvg(k, 15, 2.3)}</span>`).join('')}</span>`;
+const meal = (m, f) => `<a class="meal" href="#meal"><b>${m}</b><span>${f}</span>${icon('next', 18, 2)}</a>`;
+const S12a = shot('c-s12-a', 'S12 α · Εβδομάδα', 'Κάθε μέρα ένας διάδρομος · ολοκληρωμένη μέρα = ουδέτερη ένδειξη (mockups_delta §1) · μέρα χωρίς καταγραφή ήσυχη', `
+  ${rootHead('Ιστορικό', seg)}
+  <div class="lanes thin"></div>
+  <div class="sheet">
+    <div class="weeknav"><button class="iconbtn" aria-label="Προηγούμενη εβδομάδα">${icon('back', 22)}</button>Αυτή η εβδομάδα<button class="iconbtn" disabled aria-label="Επόμενη εβδομάδα">${icon('next', 22)}</button></div>
+    <section class="dayl" style="border-top-color:var(--action)"><div class="day-h"><span class="disp">Τρίτη</span><small>σήμερα</small>${G(['grains', 'dairy', 'fruit'])}</div>${meal('Πρωινό', 'Γάλα, δημητριακά, μπανάνα')}${meal('Δεκατιανό', 'Τοστ με τυρί')}</section>
+    <section class="dayl"><div class="day-h"><span class="disp">Δευτέρα</span><span class="done">${icon('check', 13, 2.6)}ολοκληρωμένη μέρα</span></div>${meal('Μεσημεριανό', 'Φακές, ψωμί, σαλάτα')}${meal('Βραδινό', 'Ομελέτα, ντομάτα')}<div style="display:flex;justify-content:flex-end;padding-top:8px">${G(['legumes', 'grains', 'veg', 'eggs'])}</div></section>
+    <div class="quietday"><b>Κυριακή</b>Καμία καταγραφή</div>
+  </div>
+  ${nav('history')}`);
+
+const item = (k, n, s, l) => `<div class="item">${disc(k)}<b>${n}</b><span class="size">${heapSvg(s, 24)}${l}</span></div>`;
+const S12b = shot('c-s12-b', 'S12 β · Λεπτομέρεια γεύματος', '«Διόρθωσε» <span class="tag-dec">ΑΠΟΦΑΣΗ</span> · η διαγραφή δευτερεύουσα, με επιβεβαίωση μέσα στη σελίδα', `
+  ${statusBar('dark')}${flowTop('')}
+  <div style="padding:0 16px 16px"><h2 class="disp" style="margin:0;font-size:40px">Μεσημεριανό</h2><p style="margin:6px 0 0;font:500 14.5px/1.3 var(--ui)">Δευτέρα · καταγράφηκε με φωτογραφία</p></div>
+  <div class="lanes thin"></div>
+  <div class="sheet" style="gap:12px">
+    <div>${item('lentils', 'Φακές', 2, 'Μεσαία')}${item('bread', 'Ψωμί', 1, 'Μικρή')}${item('salad', 'Χωριάτικη σαλάτα', 2, 'Μεσαία')}</div>
+    <p style="margin:0;font:400 15.5px/1.45 var(--ui)">Το μεσημεριανό σου είχε όσπρια, δημητριακά και λαχανικά.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${['legumes', 'grains', 'veg'].map(k => `<span class="gchip">${groupSvg(k, 16)}${GROUPS[k].el}</span>`).join('')}</div>
+    <p class="lead" style="font-size:13px">Οι αλλαγές κρατιούνται για τη μελέτη.</p>
+    <span style="flex:1"></span>
+    <div style="display:flex;flex-direction:column;gap:4px;padding-bottom:18px"><button class="btn-out">${icon('edit', 20, 2)}Διόρθωσε</button><button class="btn-quiet">${icon('trash', 20, 2)}Διαγραφή γεύματος</button></div>
+  </div>`);
+
+const S12c = shot('c-s12-c', 'S12 · Κενό ιστορικό (C26)', 'Πρώτη μέρα στη μελέτη · άδειος στίβος, μία ενέργεια, χωρίς ενοχή', `
+  ${rootHead('Ιστορικό', seg)}
+  <div class="lanes thin"></div>
+  <div class="sheet" style="justify-content:center;align-items:center;text-align:center;gap:14px">
+    <div style="background:var(--track);border-radius:22px;padding:22px 26px 6px">${emptyTrack(220)}</div>
+    <h2 class="disp" style="margin:4px 0 0;font-size:32px">Εδώ θα μαζεύονται<br>τα γεύματά σου</h2>
+    <p class="lead" style="max-width:300px">Κάθε γεύμα που καταγράφεις μπαίνει εδώ, μέρα με τη μέρα. Με φωτογραφία, με κείμενο ή με αναζήτηση.</p>
+    <button class="cta" style="width:100%;margin-top:6px">${icon('plus', 20, 2.6)}Κατέγραψε ένα γεύμα</button>
+  </div>
+  ${nav('history')}`);
+
+const pins = '<span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>';
+const bib = (k, n, g, isNew, cls = '') => `<li><div class="bib ${cls}">${pins}<span class="pic">${foodSvg(k)}</span><span class="nm">${n}</span><span class="gp">${g}</span>${isNew ? '<span class="new">Νέα</span>' : ''}</div></li>`;
+const lockedBib = `<li><div class="bib lock" aria-label="Κλειδωμένη κάρτα">${pins}${icon('lock', 22, 2)}Κλειδωμένη</div></li>`;
+const howto = `<section class="howto"><h2>Πώς κερδίζω κάρτες</h2><ul><li><i>${icon('camera', 16, 2)}</i>Καταγράφεις τα γεύματά σου</li><li><i>${groupSvg('fruit', 16)}</i>Δοκιμάζεις ποικιλία</li><li><i>${icon('check', 16, 2.6)}</i>Ολοκληρώνεις αποστολές</li></ul><small>[*κριτήρια από τους κανόνες καρτών]</small></section>`;
+const chips = (all) => `<div class="fchips" role="tablist">${(all ? ['Όλες', 'Φρούτα', 'Λαχανικά', 'Όσπρια', 'Δημητριακά ολικής', 'Γαλακτοκομικά', 'Ψάρι', 'Ξηροί καρποί', 'Κρέας', 'Αυγά'] : ['Όλες', 'Φρούτα', 'Λαχανικά', 'Όσπρια', 'Ψάρι', 'Γαλακτοκομικά']).map((f, i) => `<button role="tab" aria-selected="${i === 0}">${f}</button>`).join('')}</div>`;
+
+const S14a = shot('c-s14-a', 'S14 α · Συλλογή με νέα κάρτα', 'Κάθε κάρτα ένα νούμερο στήθους χωρίς νούμερο · κλειδωμένη = άδειο πλαίσιο με παραμάνες, χωρίς σιλουέτα', `
+  ${rootHead('Κάρτες')}
+  <div class="lanes thin"></div>
+  <div class="sheet">
+    <a href="#game" class="play">${icon('play', 18)}Παίξε</a>
+    ${chips()}
+    <ul class="deck">${bib('orange', 'Πορτοκάλι', 'Φρούτα', true)}${bib('lentils', 'Φακές', 'Όσπρια')}${bib('yogurt', 'Γιαούρτι', 'Γαλακτοκομικά')}${bib('sardine', 'Σαρδέλα', 'Ψάρι')}${lockedBib}${lockedBib}</ul>
+  </div>
+  ${nav('cards', true)}`);
+
+const S14b = shot('c-s14-b', 'S14 · Άνοιγμα κάρτας (M03) → πλήρης προβολή', 'POST /cards/{id}/open · η κάρτα καρφιτσώνεται με τέσσερις παραμάνες · κείμενο μόνο εγκεκριμένο', `
+  ${statusBar('dark')}<div class="bar"><button class="iconbtn" aria-label="Κλείσε">${icon('close', 24)}</button><span class="grow"></span>${help}</div>
+  <div class="lanes"></div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:0 20px">
+    <div class="bib bigbib">${pins}<span class="pic">${foodSvg('orange')}</span><span class="nm">Πορτοκάλι</span><span class="gp"><span>${groupSvg('fruit', 15)}Φρούτα</span></span><span class="fact">[*Εκπαιδευτικό κείμενο κάρτας, εγκεκριμένο από τον διαιτολόγο. Χωρίς αριθμούς.]</span></div>
+    <p class="disp" style="margin:0;font-size:28px">Νέα κάρτα στη συλλογή σου!</p>
+  </div>
+  <div class="lanes"></div>
+  <div class="foot"><button class="cta">Στη συλλογή</button></div>`);
+
+const S14c = shot('c-s14-c', 'S14 β · Κενή συλλογή', 'Ένα άδειο νούμερο με παραμάνες · οι κάρτες μοιράζονται το πρωί', `
+  ${rootHead('Κάρτες')}
+  <div class="lanes thin"></div>
+  <div class="sheet" style="gap:14px">
+    <div class="bib lock" style="width:150px;height:170px;align-self:center;transform:rotate(-3deg);margin-top:6px">${pins}</div>
+    <div style="text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center"><h2 class="disp" style="margin:0;font-size:30px">Η συλλογή σου είναι άδεια</h2><p class="lead" style="max-width:290px">Οι κάρτες μοιράζονται μία φορά τη μέρα, το πρωί.</p></div>
+    ${howto}
+    <button class="cta">${icon('plus', 20, 2.6)}Κατέγραψε ένα γεύμα</button>
+  </div>
+  ${nav('cards')}`);
+
+/* desktop */
+const cSide = (active) => `<aside class="c-side" aria-label="Κύρια πλοήγηση"><img class="lk" src="assets/logo_full_dark.png" alt="pyramid"><a class="logbtn" href="#log">${icon('plus', 20, 2.6)}Καταγραφή</a>${NAV_ITEMS.map(([k, ic, l]) => `<a class="it" href="#${k}" ${active === k ? 'aria-current="page"' : ''}>${icon(ic, 22, 2)}${l}${k === 'cards' && active !== 'cards' ? '<span class="bd" aria-label="νέα κάρτα"></span>' : ''}</a>`).join('')}<div class="me"><i>${icon('user', 22, 2)}</i>Προφίλ</div></aside>`;
+const dlane = (n, { k, name, conf, sel, need }) => `<section class="dlane ${need ? 'need' : ''}"><span class="lnum" aria-hidden="true">${n}</span>${disc(k)}<div><div class="r-name">${name}</div><div class="meta"><span class="ai">${icon('sparkle', 12, 2.6)}πρόταση AI</span>${conf}</div>${need ? '<div class="ask" style="margin-top:8px">Πόσο μεγάλη ήταν η μερίδα;</div>' : ''}</div>${portion(sel, need, name)}${rm(name)}</section>`;
+const D08 = shot('c-d-s08', 'S08 α · Επιβεβαίωση σε desktop (1440 × 900)', 'Οι διάδρομοι γίνονται γραμμές πίνακα · δεξιά το πάνελ αποθήκευσης με το τι λείπει', `
+  ${cSide('none')}
+  <div class="desk-main">
+    <header class="dhead"><button class="iconbtn" aria-label="Πίσω">${icon('back', 26)}</button><h2 class="disp" style="flex:1">Βρήκα αυτά. Είναι σωστά;</h2>${help}</header>
+    <div class="lanes" style="margin:14px 0 18px"></div>
+    <div class="dbody d08">
+      <div>${dlane(1, { k: 'lentils', name: 'Φακές', conf: 'σίγουρο', sel: 2 })}${dlane(2, { k: 'bread', name: 'Ψωμί', conf: 'σίγουρο', sel: 1 })}${dlane(3, { k: 'salad', name: 'Χωριάτικη σαλάτα', conf: 'ίσως', sel: 0, need: true })}</div>
+      <aside class="dpanel" aria-label="Αποθήκευση γεύματος">
+        <span class="lbl">Γεύμα</span><button class="sel" style="justify-content:space-between">Μεσημεριανό ${icon('down', 16, 2.4)}</button>
+        <button class="addrow">${icon('plus', 18, 2.4)}Πρόσθεσε κάτι που λείπει</button>
+        <div class="miss"><i></i>Διάλεξε μερίδα για τη σαλάτα για να αποθηκευτεί το γεύμα.</div>
+        <button class="cta wait"><span class="dot"></span>Διάλεξε μερίδα για τη σαλάτα</button>
+        <button class="linkbtn">Ακύρωση</button>
+      </aside>
+    </div>
+  </div>`, 'desk');
+
+const wl = (w) => `<section class="wl ${w.today ? 'today' : ''} ${w.empty ? 'empty' : ''} ${w.future ? 'future' : ''}"><div class="h"><span class="disp">${w.d}</span>${w.today ? '<small>σήμερα</small>' : ''}${w.done ? `<span class="done">ολοκληρωμένη</span>` : ''}</div>
+  ${w.meals.map(m => `<button class="m ${m.sel ? 'on' : ''}" aria-pressed="${!!m.sel}"><b>${m.m}</b><span>${m.f}</span></button>`).join('')}
+  ${w.empty ? '<span class="none">Καμία καταγραφή</span>' : ''}
+  ${w.groups.length ? `<span class="gs" aria-label="Ομάδες: ${w.groups.map(k => GROUPS[k].el).join(', ')}">${w.groups.map(k => `<span class="g">${groupSvg(k, 15, 2.3)}</span>`).join('')}</span>` : ''}</section>`;
+const D12 = shot('c-d-s12', 'S12 α · Ιστορικό σε desktop', 'Η εβδομάδα ως 7 διάδρομοι · λεπτομέρεια δεξιά · Πέμπτη ήσυχη, Σαββατοκύριακο μπροστά μας', `
+  ${cSide('history')}
+  <div class="desk-main">
+    <header class="dhead"><h1 class="disp">Ιστορικό</h1><div class="seg" role="tablist" style="width:260px">${seg.replace('<div class="seg" role="tablist">', '').replace(/<\/div>$/, '')}</div><span class="weeknav" style="margin:0;gap:4px"><button class="iconbtn" aria-label="Προηγούμενη εβδομάδα">${icon('back', 22)}</button>Αυτή η εβδομάδα<button class="iconbtn" disabled aria-label="Επόμενη εβδομάδα">${icon('next', 22)}</button></span><span style="flex:1"></span>${help}</header>
+    <div class="lanes" style="margin:14px 0 18px"></div>
+    <div class="dbody d12">
+      <div class="wlanes">${WEEK.map(wl).join('')}</div>
+      <aside class="dpanel" aria-label="Λεπτομέρεια γεύματος">
+        <div><h2 class="disp" style="margin:0;font-size:34px">Μεσημεριανό</h2><p style="margin:6px 0 0;font:500 14px/1.3 var(--ui);color:var(--muted)">Δευτέρα · με φωτογραφία</p></div>
+        <div>${item('lentils', 'Φακές', 2, 'Μεσαία')}${item('bread', 'Ψωμί', 1, 'Μικρή')}${item('salad', 'Σαλάτα', 2, 'Μεσαία')}</div>
+        <p style="margin:0;font:400 15px/1.45 var(--ui)">Το μεσημεριανό σου είχε όσπρια, δημητριακά και λαχανικά.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">${['legumes', 'grains', 'veg'].map(k => `<span class="gchip">${groupSvg(k, 16)}${GROUPS[k].el}</span>`).join('')}</div>
+        <button class="btn-out">${icon('edit', 20, 2)}Διόρθωσε</button><button class="btn-quiet">${icon('trash', 20, 2)}Διαγραφή γεύματος</button>
+      </aside>
+    </div>
+  </div>`, 'desk');
+
+const D14 = shot('c-d-s14', 'S14 α · Κάρτες σε desktop', 'Τα νούμερα στήθους σε 5 στήλες, το επιλεγμένο μεγάλο δεξιά με το εκπαιδευτικό κείμενο', `
+  ${cSide('cards')}
+  <div class="desk-main">
+    <header class="dhead"><h1 class="disp">Κάρτες</h1><a href="#game" class="play" style="width:190px">${icon('play', 18)}Παίξε</a><span style="flex:1"></span>${help}</header>
+    <div class="lanes" style="margin:14px 0 18px"></div>
+    <div class="dbody d14">
+      <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+        <div class="dfilters" role="tablist">${['Όλες', 'Φρούτα', 'Λαχανικά', 'Όσπρια', 'Δημητριακά ολικής', 'Γαλακτοκομικά', 'Ψάρι', 'Ξηροί καρποί', 'Κρέας', 'Αυγά'].map((f, i) => `<button role="tab" aria-selected="${i === 0}">${f}</button>`).join('')}</div>
+        <ul class="deck">${bib('orange', 'Πορτοκάλι', 'Φρούτα', true, 'selb')}${bib('lentils', 'Φακές', 'Όσπρια')}${bib('yogurt', 'Γιαούρτι', 'Γαλακτοκομικά')}${bib('sardine', 'Σαρδέλα', 'Ψάρι')}${bib('banana', 'Μπανάνα', 'Φρούτα')}${bib('tomato', 'Ντομάτα', 'Λαχανικά')}${lockedBib.repeat(4)}</ul>
+      </div>
+      <div class="side-col">
+        <div class="bib bigbib">${pins}<span class="pic">${foodSvg('orange')}</span><span class="nm">Πορτοκάλι</span><span class="gp"><span>${groupSvg('fruit', 15)}Φρούτα</span></span><span class="fact">[*Εκπαιδευτικό κείμενο κάρτας, εγκεκριμένο από τον διαιτολόγο. Χωρίς αριθμούς.]</span></div>
+        ${howto}
+      </div>
+    </div>
+  </div>`, 'desk');
+
+const swatch = (c, l) => `<span class="chip-sw"><i style="background:${c}"></i>${l}</span>`;
+document.getElementById('board').innerHTML = `
+  <header class="board-head">
+    <div><div class="lockup-card" style="background:#F4874A"><img src="assets/logo_full_light.png" alt="pyramid" style="width:260px"></div><div style="font:800 64px/1 'Advent Pro';font-stretch:128%;margin-top:18px">Γ · Ταρτάν</div>
+      <p class="spec" style="font-size:17px;margin-top:10px;max-width:400px">Ο στίβος της ακαδημίας: πορτοκαλί ταρτάν, λευκές γραμμές διαδρόμων, κρεμ «γήπεδο» για ό,τι διαβάζεται. Τα φαγητά τρέχουν στους διαδρόμους τους, οι κάρτες είναι νούμερα στήθους.</p></div>
+    <div class="spec spec-grid">
+      <div><h3>Θέση</h3><p>Ο κόσμος που ήδη ζουν τα παιδιά: η προπόνηση στον στίβο. Ζεστό, αθλητικό, χωρίς να γίνεται αγώνας: δεν υπάρχει νικητής, κατάταξη ή χρονόμετρο (R10).</p><p>Αρνείται: το κρύο λευκό app, τις ρίγες «νίκης», τα καρό τερματισμού.</p></div>
+      <div><h3>Χρώμα (θερμά ως κύρια)</h3><div class="chips" style="mask:none;-webkit-mask:none">${swatch('#F4874A', 'Ταρτάν · κέλυφος')}${swatch('#FFF6EC', 'Κρεμ · ανάγνωση')}${swatch('#FFE3CA', 'Βερίκοκο · επιφάνειες')}${swatch('#2B1209', 'Ζεστό μελάνι · κείμενο')}${swatch('#F2541B', 'Ενέργεια · μαύρο κείμενο')}${swatch('#FFC21A', 'Μόνο Βοήθεια')}${swatch('#B1318E', 'Κάρτες · AI')}${swatch('#2F7D3B', 'Ομάδα παρούσα')}</div><p style="margin-top:8px">Το ταρτάν είναι ανοιχτότερο από το «Σωστό», ώστε το κουμπί να μένει το πιο έντονο πορτοκαλί. Μικρό κείμενο πάνω στο ταρτάν πάντα σε μελάνι (7:1).</p></div>
+      <div><h3>Τυπογραφία</h3><p style="font:800 34px/1 'Advent Pro';font-stretch:128%">Φακές · Μεσαία</p><p>Advent Pro 800, πλατύ (wdth 128%), μόνο για τίτλους, ονόματα και αριθμούς διαδρόμων · Commissioner για όλο το UI. Και τα δύο με πλήρη ελληνικά.</p></div>
+      <div><h3>Κίνηση (Emil)</h3><ul><li>Μερίδα: το γέμισμα γλιστράει στη θέση του 180ms ease-out (transform μόνο).</li><li>«Σωστό»: οι διάδρομοι φεύγουν δεξιά 240ms, 40ms stagger · reduced-motion: απλό fade.</li><li>Νέα κάρτα: το νούμερο ανεβαίνει 16px + opacity, οι παραμάνες «κουμπώνουν» μία μία (scale .9→1, 120ms).</li><li>Πάτημα: scale .97.</li></ul></div>
+      <div><h3>Υπογραφή</h3><p>Οι λευκές γραμμές διαδρόμων κάτω από κάθε κεφαλίδα και το νούμερο στήθους με τις τέσσερις παραμάνες για κάθε κάρτα.</p></div>
+      <div><h3>Λογότυπο</h3><p>Κινητό: το σήμα σε λευκό τετράγωνο πάνω αριστερά, όπως στην Α. Desktop: το πλήρες λογότυπο με λευκά γράμματα πάνω στο ζεστό μελάνι της πλαϊνής στήλης.</p></div>
+      <div><h3>Ειλικρινές ρίσκο</h3><p>Το πορτοκαλί παντού κουράζει σε καθημερινή χρήση: γι' αυτό όλη η ανάγνωση γίνεται στο κρεμ. Το ταρτάν και το «Σωστό» είναι συγγενικά χρώματα· τα χωρίζει το κρεμ πλαίσιο και το μαύρο περίγραμμα του κουμπιού.</p></div>
+      <div><h3>Ετικέτα</h3><p>Νέα τρίτη κατεύθυνση στη θέση του Κάναβου, σύμφωνα με το brief: πορτοκαλί φόντο, θερμά χρώματα ως κύρια.</p></div>
+    </div>
+  </header>
+  <section class="row"><div class="row-head"><b>S08</b>Επιβεβαίωση και διόρθωση<span>R5: τίποτα δεν αποθηκεύεται χωρίς «Σωστό» · χωρίς γραμμάρια ή ποσοστά</span></div><div class="phones">${S08a}${S08b}${S08c}${S08d}</div></section>
+  <section class="row"><div class="row-head"><b>S12</b>Ιστορικό<span>χωρίς γραφήματα θρεπτικών · κενή μέρα ουδέτερη</span></div><div class="phones">${S12a}${S12b}${S12c}</div></section>
+  <section class="row"><div class="row-head"><b>S14</b>Κάρτες<span>ανταμείβει τακτικότητα και ποικιλία · χωρίς σπανιότητα, χωρίς αριθμούς συλλογής</span></div><div class="phones">${S14a}${S14b}${S14c}</div></section>
+  <section class="row"><div class="row-head"><b>Desktop</b>1440 × 900 · SideNav 240px αντί για BottomNav<span>ίδιο περιεχόμενο, ίδιοι κανόνες· η Βοήθεια πάντα πάνω δεξιά (R7)</span></div><div class="phones desk-row">${D08}${D12}${D14}</div></section>`.replaceAll('<figure class="shot" data-id="c-d-', '<figure class="shot wide" data-id="c-d-');
+
+const only = new URLSearchParams(location.search).get('shot');
+if (only) { document.body.classList.add('solo'); const f = document.querySelector(`figure[data-id="${only}"]`); f.classList.add('keep'); f.closest('.row').classList.add('keep'); }
+settle();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-.PHONY: help dev up down logs test test-unit test-integration test-postgres lint format \
+.PHONY: help krikri dev up down logs test test-unit test-integration test-postgres lint format \
         db-up db-down db-reset migrate migration food-tables seed smoke models rag frontend build-frontend check-ephemeral deploy clean
 
 COMPOSE      := docker compose
@@ -75,6 +75,9 @@ smoke:  ## End-to-end check in a temporary database (created, migrated, seeded, 
 
 models:  ## Download the public photo models into models/ at their pins; FOOD_GATE_FROM=<dir> copies the private food gate
 	$(PY) scripts/download_models.py $(if $(FOOD_GATE_FROM),--food-gate-from "$(FOOD_GATE_FROM)")
+
+krikri:  ## Krikri locally through Ollama (CPU is fine, slow): pulls the Q4_K_M (~5 GB), creates pyramid-krikri
+	scripts/setup_krikri.sh
 
 rag:  ## Build the ChromaDB store (backend/rag_db/) from the approved sources of data/rag_sources.csv; RAG_FLAGS=--allow-draft in development
 	$(PY) scripts/ingest_rag_sources.py --build $(RAG_FLAGS)

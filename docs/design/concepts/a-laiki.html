@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PYRAMID · Κατεύθυνση Α · Λαϊκή</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mansalva&family=Geologica:wght@400;500;600;700;800&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700;8..144,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/board.css">
+<script src="shared/foods.js"></script>
+<script src="shared/week.js"></script>
+<script src="shared/a-desktop.js"></script>
+<style>
+/* ── Direction A · Λαϊκή: the Saturday street market. Tarp fields, hand-lettered card-stock tags, crates. ── */
+.A {
+  --tarp: #1F4FD8; --tarp-deep: #1640B4; --tarp-tint: #E9EFFD;
+  --ink: #121316; --muted: #4B5263; --hair: #D7DDE9; --surface: #F1F4FA; --paper: #FFFFFF;
+  --action: #F25314; --action-press: #D84408; --help: #FFC21A; --card: #B1318E; --card-tint: #FBE7F5;
+  --present: #2A8238; --absent: #8A909C;
+  --hand: 'Mansalva', 'Comic Sans MS', cursive; --ui: 'Geologica', system-ui, sans-serif;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  font-family: var(--ui); color: var(--ink); background: var(--paper);
+}
+.A ::selection { background: var(--tarp); color: #fff; }
+.A :focus-visible { outline: 3px solid var(--tarp); outline-offset: 2px; }
+.A .home-ind { color: var(--ink); }
+.A.on-field .home-ind { color: #fff; }
+
+/* shell */
+.a-top { height: 56px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 4px; }
+.a-top h1 { flex: 1; margin: 0; font: 600 17px/1.2 var(--ui); }
+.iconbtn { width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; border-radius: 999px; color: inherit; }
+.help { height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border-radius: 999px; border: 2px solid var(--ink); background: var(--help); color: var(--ink); font: 700 14px/1 var(--ui); }
+.awning { flex: none; background: var(--tarp); color: #fff; position: relative; padding: 0 0 10px; z-index: 2; }
+.awning-in { padding: 0 16px; }
+.awning.cards { background: var(--card); }
+.awning-row { height: 60px; display: flex; align-items: center; gap: 12px; }
+.awning h1 { flex: 1; margin: 0; font: 400 36px/1 var(--hand); letter-spacing: .01em; transform: rotate(-1.5deg); }
+.mark-tag { width: 42px; height: 42px; border-radius: 10px; background: #fff; display: grid; place-items: center; transform: rotate(-4deg); box-shadow: 0 3px 8px -3px rgba(0,0,0,.35); }
+.mark-tag img { width: 26px; height: auto; display: block; }
+.valance { position: absolute; left: 0; right: 0; bottom: -13px; height: 14px; background: radial-gradient(circle at 12px 0, var(--tarp) 12px, transparent 12.6px) 0 0 / 24px 14px repeat-x; filter: drop-shadow(0 3px 2px rgba(18,19,22,.18)); }
+.awning.cards .valance { background-image: radial-gradient(circle at 12px 0, var(--card) 12px, transparent 12.6px); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.16); }
+.seg button { height: 40px; border: 0; border-radius: 10px; background: transparent; color: #fff; font: 600 15px/1 var(--ui); }
+.seg button[aria-selected="true"] { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 2px 6px -2px rgba(0,0,0,.3); }
+.body { flex: 1; min-height: 0; overflow: hidden; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.body.under-awning { padding-top: 28px; }
+
+/* nav */
+.nav { flex: none; height: 88px; padding: 6px 6px 24px; border-top: 2px solid var(--ink); background: var(--paper); display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; }
+.nav a { height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; font: 500 12.5px/1 var(--ui); }
+.nav a .pill { width: 56px; height: 30px; border-radius: 999px; display: grid; place-items: center; position: relative; }
+.nav a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+.nav a[aria-current="page"] .pill { background: var(--action); }
+.nav .log { justify-content: flex-end; gap: 2px; color: var(--ink); font-weight: 700; }
+.nav .log .fab { width: 60px; height: 60px; margin-top: -36px; border-radius: 999px; background: var(--action); border: 2px solid var(--ink); display: grid; place-items: center; box-shadow: 0 6px 14px -6px rgba(18,19,22,.5); }
+.badge { position: absolute; top: 1px; right: 12px; width: 12px; height: 12px; border-radius: 99px; background: var(--card); border: 2px solid #fff; }
+
+/* type */
+.hand-h { margin: 0; font: 400 28px/1.12 var(--hand); letter-spacing: .005em; }
+.hand-h .q { font-family: var(--ui); font-weight: 500; }
+.lead { margin: 0; font: 400 15px/1.45 var(--ui); color: var(--muted); }
+.select { align-self: flex-start; height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 16px; border-radius: 999px; border: 2px solid var(--ink); background: var(--paper); font: 600 15px/1 var(--ui); }
+
+/* the tag: hand-lettered card stock, the signature of this world */
+.tag { align-self: flex-start; display: inline-block; font: 400 23px/1.05 var(--hand); padding: 4px 10px 5px; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; transform: rotate(-1.6deg); }
+.tag.ai { background: var(--card-tint); border-color: var(--card); }
+.ai-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; border: 1.5px solid var(--card); color: var(--card); font: 700 12px/1 var(--ui); }
+.you-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; border: 1.5px solid var(--ink); font: 700 12px/1 var(--ui); }
+.meta { display: flex; align-items: center; gap: 8px; font: 500 13px/1 var(--ui); color: var(--muted); }
+
+/* the crate: one item to confirm */
+.crate { border: 2px solid var(--ink); border-radius: 16px; background: var(--paper); padding: 10px 6px 10px 10px; display: flex; flex-direction: column; gap: 9px; flex: none; }
+.crate.pending { border-color: var(--tarp); box-shadow: 0 0 0 3px var(--tarp-tint); }
+.crate-top { display: flex; align-items: flex-start; gap: 12px; }
+.produce { width: 56px; height: 56px; flex: none; border-radius: 12px; background: var(--tarp-tint); display: grid; place-items: center; }
+.produce .food { width: 50px; height: 50px; }
+.A .food .o { stroke: var(--ink); stroke-width: 3.2; paint-order: stroke; stroke-linejoin: round; }
+.crate-name { flex: 1; display: flex; flex-direction: column; gap: 7px; padding-top: 1px; }
+.portion { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-right: 6px; }
+.portion button { height: 52px; border-radius: 12px; border: 2px solid var(--hair); background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 500 13.5px/1 var(--ui); color: var(--ink); }
+.portion button svg { color: var(--absent); }
+.portion button[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+.portion button[aria-checked="true"] svg { color: var(--action); }
+.crate.pending .portion button { border-style: dashed; border-color: var(--tarp); }
+.ask { font: 700 14px/1.2 var(--ui); padding-left: 2px; }
+.crate.pending .ask { color: var(--tarp); }
+.addbtn { height: 52px; border-radius: 14px; border: 2px dashed var(--ink); background: transparent; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 15px/1 var(--ui); flex: none; }
+.foot { flex: none; padding: 12px 16px 30px; border-top: 1px solid var(--hair); background: var(--paper); display: flex; flex-direction: column; gap: 4px; }
+.cta { height: 56px; border-radius: 999px; border: 2px solid var(--ink); background: var(--action); color: var(--ink); font: 700 16.5px/1 var(--ui); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cta.wait { background: var(--paper); }
+.cta.wait .dot { width: 10px; height: 10px; border-radius: 99px; background: var(--tarp); }
+.linkbtn { height: 44px; border: 0; background: transparent; font: 600 15px/1 var(--ui); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.cands { display: flex; flex-wrap: wrap; gap: 8px; padding-right: 6px; }
+.cand { height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--ink); background: var(--paper); font: 600 14.5px/1 var(--ui); }
+.cand.ghost { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.inside { border-top: 1px solid var(--hair); padding-top: 10px; margin-right: 6px; display: flex; flex-direction: column; gap: 8px; }
+.inside-h { display: flex; justify-content: space-between; align-items: center; font: 600 14px/1 var(--ui); }
+.inside ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.inside li { height: 30px; padding: 0 11px; border-radius: 999px; background: var(--surface); display: flex; align-items: center; font: 500 13.5px/1 var(--ui); }
+
+/* history */
+.weeknav { display: flex; align-items: center; justify-content: space-between; font: 700 16px/1 var(--ui); }
+.weeknav .iconbtn[disabled] { color: var(--absent); }
+.stall { border: 2px solid var(--ink); border-radius: 16px; padding: 12px 14px 4px; display: flex; flex-direction: column; }
+.stall-h { display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding-bottom: 6px; gap: 8px; }
+.stall-h b { font: 700 16.5px/1.1 var(--ui); }
+.groups { display: flex; gap: 4px; }
+.g { width: 28px; height: 28px; border-radius: 8px; background: var(--present); color: #fff; display: grid; place-items: center; }
+.mealrow { min-height: 50px; display: grid; grid-template-columns: 112px 1fr 20px; align-items: center; gap: 8px; border-top: 1px solid var(--hair); text-decoration: none; color: inherit; }
+.mealrow b { font: 600 14.5px/1.2 var(--ui); }
+.mealrow span { font: 400 14.5px/1.3 var(--ui); color: var(--muted); }
+.stamp { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1.5px solid var(--ink); border-radius: 6px; font: 600 12px/1 var(--ui); transform: rotate(-3deg); }
+.quiet { border-radius: 16px; background: var(--surface); min-height: 54px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font: 400 14.5px/1 var(--ui); color: var(--muted); }
+.quiet b { color: var(--ink); font-weight: 700; font-size: 16.5px; }
+.item { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; min-height: 68px; border-top: 1px solid var(--hair); }
+.item:first-child { border-top: 0; }
+.item .produce { width: 56px; height: 56px; }
+.item .produce .food { width: 50px; height: 50px; }
+.item b { font: 600 16.5px/1.2 var(--ui); }
+.item .size { display: flex; align-items: center; gap: 6px; font: 500 14px/1 var(--ui); color: var(--muted); }
+.item .size svg { color: var(--ink); }
+.gchip { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 10px; background: var(--present); color: #fff; font: 600 13.5px/1 var(--ui); }
+.btn-out { height: 54px; border-radius: 999px; border: 2px solid var(--ink); background: var(--paper); font: 700 16px/1 var(--ui); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-quiet { height: 48px; border: 0; background: transparent; font: 600 15px/1 var(--ui); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
+
+/* cards */
+.play { text-decoration: none; height: 52px; flex: none; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 16px/1 var(--ui); }
+.filters { display: flex; gap: 8px; overflow: hidden; flex: none; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
+.filters button { flex: none; height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--hair); background: var(--paper); font: 500 14px/1 var(--ui); }
+.filters button[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: #fff; font-weight: 700; }
+.deck { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; margin: 0; padding: 0; list-style: none; }
+.sign { position: relative; height: 150px; border: 2px solid var(--ink); border-radius: 12px; overflow: visible; display: flex; flex-direction: column; background: var(--paper); }
+.sign .pic { height: 84px; border-radius: 10px 10px 0 0; background: var(--card-tint); display: grid; place-items: center; border-bottom: 2px solid var(--ink); }
+.sign .pic .food { width: 66px; height: 66px; }
+.sign .nm { padding: 6px 8px 0; font: 400 19px/1.05 var(--hand); }
+.sign .gp { padding: 3px 8px 0; font: 500 12px/1.2 var(--ui); color: var(--muted); }
+.sign .new { position: absolute; top: -9px; right: -6px; background: var(--ink); color: #fff; font: 700 12px/1 var(--ui); padding: 5px 9px; border-radius: 999px; transform: rotate(4deg); }
+.ring { position: absolute; inset: -9px -7px -9px -6px; pointer-events: none; color: var(--card); }
+.locked { height: 150px; border: 2px dashed var(--absent); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font: 600 12.5px/1 var(--ui); background: var(--surface); }
+.howto { border-radius: 16px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.howto h2 { margin: 0; font: 700 15.5px/1.2 var(--ui); }
+.howto ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.howto li { display: flex; align-items: center; gap: 9px; font: 400 14.5px/1.3 var(--ui); }
+.howto li i { width: 26px; height: 26px; border-radius: 8px; background: var(--paper); border: 1.5px solid var(--ink); display: grid; place-items: center; flex: none; font-style: normal; }
+.howto small { font: 400 12.5px/1.3 var(--ui); color: var(--muted); }
+
+/* reveal */
+.field { background: var(--card); color: #fff; }
+.line { position: absolute; left: -10px; right: -10px; top: 128px; height: 2px; background: #fff; transform: rotate(-2deg); opacity: .85; }
+.big-sign { position: relative; margin: 0 auto; width: 296px; border: 3px solid var(--ink); border-radius: 18px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 26px 40px -24px rgba(18,19,22,.7); }
+.big-sign .pic { height: 196px; border-radius: 15px 15px 0 0; background: var(--card-tint); border-bottom: 3px solid var(--ink); display: grid; place-items: center; }
+.big-sign .pic .food { width: 160px; height: 160px; }
+.big-sign .txt { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+.big-sign .nm { font: 400 44px/1 var(--hand); }
+.grp-out { align-self: flex-start; height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px 0 8px; border: 1.5px solid var(--ink); border-radius: 8px; font: 600 13px/1 var(--ui); }
+.fact { font: 400 15px/1.45 var(--ui); }
+.peg { position: absolute; top: -34px; left: 50%; margin-left: -11px; width: 22px; height: 52px; border-radius: 5px; background: #E8C58C; border: 2px solid var(--ink); }
+.peg::after { content: ''; position: absolute; left: 4px; right: 4px; top: 20px; height: 8px; border-radius: 2px; background: #9C9FA8; border: 1.5px solid var(--ink); }
+
+/* solo capture mode */
+body.solo { background: #fff; }
+body.solo .board { padding: 0; min-width: 0; display: block; }
+body.solo .board > :not(.row), body.solo .row-head, body.solo figcaption { display: none; }
+body.solo figure.shot:not(.keep), body.solo .row:not(.keep) { display: none; }
+body.solo .phones { display: block; }
+body.solo .phone { border-radius: 0; box-shadow: none; }
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+<script>
+const MARK = '../logo_svg.svg';
+const sb = (t) => statusBar(t);
+const help = `<button class="help" aria-label="Βοήθεια: γραμμές υποστήριξης">${icon('help', 18, 2.2)}Βοήθεια</button>`;
+const nav = (active, badge) => {
+  const it = (k, ic, label) => `<a href="#${k}" ${active === k ? 'aria-current="page"' : ''}><span class="pill">${icon(ic, 22, 2)}${k === 'cards' && badge ? '<span class="badge" aria-label="Νέες κάρτες"></span>' : ''}</span>${label}</a>`;
+  return `<nav class="nav" aria-label="Κύρια πλοήγηση">${it('today', 'today', 'Σήμερα')}${it('history', 'history', 'Ιστορικό')}<a href="#log" class="log" aria-label="Νέα καταγραφή"><span class="fab">${icon('plus', 28, 2.6)}</span>Καταγραφή</a>${it('chat', 'chat', 'Βοηθός')}${it('cards', 'cards', 'Κάρτες')}</nav>`;
+};
+const flowTop = (title, meal) => `<header class="a-top"><button class="iconbtn" aria-label="Πίσω">${icon('back', 24)}</button><h1>${meal ? `<button class="select" aria-label="Γεύμα: ${meal}">${meal} ${icon('down', 16, 2.4)}</button>` : title}</h1>${help}</header>`;
+const awning = (title, cls = '', extra = '') => `<header class="awning ${cls}">${statusBar('light')}<div class="awning-in"><div class="awning-row"><span class="mark-tag"><img src="${MARK}" alt="pyramid"></span><h1>${title}</h1>${help}</div>${extra}</div><div class="valance"></div></header>`;
+const portion = (sel, name) => `<div class="portion" role="radiogroup" aria-label="Μερίδα για ${name}">${['Μικρή', 'Μεσαία', 'Μεγάλη'].map((l, i) => `<button role="radio" aria-checked="${sel === i + 1}">${heapSvg(i + 1, 30)}${l}</button>`).join('')}</div>`;
+const close = (n) => `<button class="iconbtn" aria-label="Αφαίρεσε: ${n}">${icon('close', 20)}</button>`;
+const crate = ({ food, name, sel, conf, pending, you, extra = '' }) => `
+  <section class="crate ${pending ? 'pending' : ''}">
+    <div class="crate-top"><span class="produce">${foodSvg(food)}</span>
+      <div class="crate-name"><span class="tag ${you ? '' : 'ai'}">${name}</span>
+        <span class="meta">${you ? '<span class="you-chip">πρόσθεσες εσύ</span>' : `<span class="ai-chip">${icon('sparkle', 12, 2.4)}πρόταση AI</span>${conf}`}</span></div>${close(name)}</div>
+    ${extra}
+    ${pending ? '<div class="ask">Πόσο μεγάλη ήταν η μερίδα;</div>' : ''}${portion(sel, name)}
+  </section>`;
+const phone = (id, cls, inner) => `<div class="phone A ${cls}" id="${id}">${inner}<span class="home-ind"></span></div>`;
+const shot = (id, cap, sub, inner, cls = '') => `<figure class="shot" data-id="${id}"><figcaption>${cap}${sub ? `<small>${sub}</small>` : ''}</figcaption>${phone(id, cls, inner)}</figure>`;
+const crateSvg = (w = 150) => `<svg width="${w}" height="${w * .62}" viewBox="0 0 150 93" fill="none" stroke="#121316" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h134l-8 68H16Z" fill="#1F4FD8"/><path d="M14 40h122M12 62h126" stroke="#fff" stroke-width="5"/><rect x="58" y="26" width="34" height="9" rx="4.5" fill="#fff"/><path d="M8 20l10-12h114l10 12" fill="#E9EFFD"/></svg>`;
+
+const S08a = shot('a-s08-a', 'S08 α · Όλα αναγνωρίστηκαν, μία μερίδα λείπει', 'Χωρίς προεπιλογή μερίδας (mockups_delta §5) · το κουμπί λέει τι λείπει αντί να είναι απλώς γκρι', `
+  ${sb('dark')}${flowTop('', 'Μεσημεριανό')}
+  <div class="body">
+    <h2 class="hand-h">Βρήκα αυτά. Είναι σωστά<span class="q">;</span></h2>
+    ${crate({ food: 'lentils', name: 'Φακές', sel: 2, conf: 'σίγουρο' })}
+    ${crate({ food: 'bread', name: 'Ψωμί', sel: 1, conf: 'σίγουρο' })}
+    ${crate({ food: 'salad', name: 'Χωριάτικη σαλάτα', sel: 0, conf: 'ίσως', pending: true })}
+  </div>
+  <div class="foot"><button class="cta wait"><span class="dot"></span>Διάλεξε μερίδα για τη σαλάτα</button><button class="linkbtn">Ακύρωση</button></div>`);
+
+const S08b = shot('a-s08-b', 'S08 β · Όνομα χωρίς αντιστοίχιση στη βάση', 'Έως 3 υποψήφια από τον server · «Ψάξ\' το» ανοίγει το S10', `
+  ${sb('dark')}${flowTop('', 'Βραδινό')}
+  <div class="body">
+    <h2 class="hand-h">Βρήκα αυτά. Είναι σωστά<span class="q">;</span></h2>
+    ${crate({ food: 'potatoes', name: 'Πατάτες φούρνου', sel: 2, conf: 'σίγουρο' })}
+    <section class="crate pending">
+      <div class="crate-top"><span class="produce" style="background:var(--surface)">${icon('search', 26, 2.2)}</span>
+        <div class="crate-name"><span class="tag" style="transform:rotate(1.2deg)">«κεφτεδάκια της γιαγιάς»</span><span class="meta" style="color:var(--ink);font-size:14px;line-height:1.35">Δεν το βρήκα. Μήπως είναι ένα από αυτά;</span></div>${close('κεφτεδάκια της γιαγιάς')}</div>
+      <div class="cands"><button class="cand">Κεφτεδάκια</button><button class="cand">Μπιφτέκι</button><button class="cand">Σουτζουκάκια</button><button class="cand ghost">${icon('search', 18)}Ψάξ' το</button></div>
+    </section>
+    <button class="addbtn">${icon('plus', 18, 2.4)}Πρόσθεσε κάτι που λείπει</button>
+  </div>
+  <div class="foot"><button class="cta wait"><span class="dot"></span>Διάλεξε τι ήταν τα κεφτεδάκια</button><button class="linkbtn">Ακύρωση</button></div>`);
+
+const S08c = shot('a-s08-c', 'S08 στ · Σύνθετο πιάτο + δική σου προσθήκη <span class="tag-dec">ΑΠΟΦΑΣΗ</span>', '«Τι είχε μέσα»: μόνο ανάγνωση, χωρίς ποσότητες · όλα έτοιμα, το «Σωστό» ενεργό', `
+  ${sb('dark')}${flowTop('', 'Μεσημεριανό')}
+  <div class="body">
+    <h2 class="hand-h">Βρήκα αυτά. Είναι σωστά<span class="q">;</span></h2>
+    ${crate({ food: 'moussaka', name: 'Μουσακάς', sel: 2, conf: 'ίσως', extra: `<div class="inside"><div class="inside-h">Τι είχε μέσα ${icon('up', 18, 2.4)}</div><ul><li>Μελιτζάνα</li><li>Πατάτα</li><li>Κιμάς</li><li>Μπεσαμέλ</li></ul></div>` })}
+    ${crate({ food: 'yogurt', name: 'Γιαούρτι', sel: 1, you: true })}
+  </div>
+  <div class="foot"><button class="cta">${icon('check', 20, 2.6)}Σωστό, αποθήκευσε</button><button class="linkbtn">Ακύρωση</button></div>`);
+
+const S08d = shot('a-s08-d', 'S08 · Κενή λίστα (νέα κατάσταση)', 'Το παιδί αφαίρεσε όλα τα φαγητά · δεν υπάρχει τίποτα να αποθηκευτεί · R6: γράψε ή ψάξε', `
+  ${sb('dark')}${flowTop('Επιβεβαίωση')}
+  <div class="body" style="justify-content:center;align-items:center;text-align:center;gap:16px;padding-bottom:40px">
+    ${crateSvg(170)}
+    <h2 class="hand-h" style="font-size:32px">Η λίστα άδειασε</h2>
+    <p class="lead" style="max-width:290px">Αφαίρεσες όλα τα φαγητά. Πρόσθεσε αυτό που έφαγες ή γύρνα πίσω χωρίς να αποθηκεύσεις.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:6px">
+      <button class="btn-out">${icon('search', 20)}Ψάξε φαγητό</button>
+      <button class="btn-out">${icon('edit', 20, 2)}Γράψε τι έφαγες</button>
+    </div>
+  </div>
+  <div class="foot"><button class="linkbtn">Ακύρωση</button></div>`);
+
+const G = (keys) => `<span class="groups" aria-label="Ομάδες: ${keys.map(k => GROUPS[k].el).join(', ')}">${keys.map(k => `<span class="g">${groupSvg(k, 16, 2.2)}</span>`).join('')}</span>`;
+const mrow = (m, f) => `<a class="mealrow" href="#meal"><b>${m}</b><span>${f}</span>${icon('next', 18, 2)}</a>`;
+
+const S12a = shot('a-s12-a', 'S12 α · Εβδομάδα', 'Ολοκληρωμένη μέρα = ουδέτερη σφραγίδα μελανιού (mockups_delta §1) · μέρα χωρίς καταγραφή ήσυχη, ποτέ κόκκινη', `
+  ${awning('Ιστορικό', '', `<div class="seg" role="tablist"><button role="tab" aria-selected="false">Ημέρα</button><button role="tab" aria-selected="true">Εβδομάδα</button></div>`)}
+  <div class="body under-awning">
+    <div class="weeknav"><button class="iconbtn" aria-label="Προηγούμενη εβδομάδα">${icon('back', 22)}</button>Αυτή η εβδομάδα<button class="iconbtn" disabled aria-label="Επόμενη εβδομάδα">${icon('next', 22)}</button></div>
+    <section class="stall"><div class="stall-h"><b>Τρίτη · σήμερα</b>${G(['grains', 'dairy', 'fruit'])}</div>${mrow('Πρωινό', 'Γάλα, δημητριακά, μπανάνα')}${mrow('Δεκατιανό', 'Τοστ με τυρί')}</section>
+    <section class="stall"><div class="stall-h"><b>Δευτέρα</b><span class="stamp">${icon('check', 14, 2.6)}ολοκληρωμένη μέρα</span></div>${mrow('Μεσημεριανό', 'Φακές, ψωμί, σαλάτα')}${mrow('Βραδινό', 'Ομελέτα, ντομάτα')}<div style="display:flex;justify-content:flex-end;padding:8px 0 8px">${G(['legumes', 'grains', 'veg', 'eggs'])}</div></section>
+    <div class="quiet"><b>Κυριακή</b>Καμία καταγραφή</div>
+  </div>
+  ${nav('history')}`, 'on-field');
+
+const item = (food, name, size, label) => `<div class="item"><span class="produce">${foodSvg(food)}</span><b>${name}</b><span class="size">${heapSvg(size, 26)}${label}</span></div>`;
+const S12b = shot('a-s12-b', 'S12 β · Λεπτομέρεια γεύματος', '«Διόρθωσε» <span class="tag-dec">ΑΠΟΦΑΣΗ</span> · η διαγραφή είναι δευτερεύουσα, με επιβεβαίωση μέσα στη σελίδα', `
+  ${sb('dark')}${flowTop('')}
+  <div class="body" style="gap:14px;padding-top:0">
+    <div><h2 class="hand-h" style="font-size:38px">Μεσημεριανό</h2><p class="lead" style="margin-top:6px">Δευτέρα · καταγράφηκε με φωτογραφία</p></div>
+    <div style="border:2px solid var(--ink);border-radius:16px;padding:4px 14px">${item('lentils', 'Φακές', 2, 'Μεσαία')}${item('bread', 'Ψωμί', 1, 'Μικρή')}${item('salad', 'Χωριάτικη σαλάτα', 2, 'Μεσαία')}</div>
+    <p style="margin:0;font:400 15.5px/1.45 var(--ui)">Το μεσημεριανό σου είχε όσπρια, δημητριακά και λαχανικά.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${['legumes', 'grains', 'veg'].map(k => `<span class="gchip">${groupSvg(k, 16)}${GROUPS[k].el}</span>`).join('')}</div>
+    <p class="lead" style="font-size:13px">Οι αλλαγές κρατιούνται για τη μελέτη.</p>
+  </div>
+  <div class="foot" style="border:0;gap:6px"><button class="btn-out">${icon('edit', 20, 2)}Διόρθωσε</button><button class="btn-quiet">${icon('trash', 20, 2)}Διαγραφή γεύματος</button></div>`);
+
+const S12c = shot('a-s12-c', 'S12 · Κενό ιστορικό (C26)', 'Πρώτη μέρα στη μελέτη · μία ενέργεια, χωρίς ενοχή', `
+  ${awning('Ιστορικό', '', `<div class="seg" role="tablist"><button role="tab" aria-selected="false">Ημέρα</button><button role="tab" aria-selected="true">Εβδομάδα</button></div>`)}
+  <div class="body under-awning" style="justify-content:center;align-items:center;text-align:center;gap:14px">
+    ${crateSvg(180)}
+    <h2 class="hand-h">Εδώ θα μαζεύονται<br>τα γεύματά σου</h2>
+    <p class="lead" style="max-width:300px">Κάθε γεύμα που καταγράφεις μπαίνει εδώ, μέρα με τη μέρα. Με φωτογραφία, με κείμενο ή με αναζήτηση.</p>
+    <button class="cta" style="width:100%;margin-top:8px">${icon('plus', 20, 2.6)}Κατέγραψε ένα γεύμα</button>
+  </div>
+  ${nav('history')}`, 'on-field');
+
+const sign = (food, name, grp, isNew) => `<li><div class="sign"><span class="pic">${foodSvg(food)}</span><span class="nm">${name}</span><span class="gp">${grp}</span>${isNew ? `<svg class="ring" viewBox="0 0 130 176" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M70 6C30 3 8 14 6 60c-2 50 2 96 40 108 40 8 74 4 80-40 6-46 2-100-28-118C88 4 60 2 44 8"/></svg><span class="new">Νέα</span>` : ''}</div></li>`;
+const locked = `<li><div class="locked" aria-label="Κλειδωμένη κάρτα">${icon('lock', 24, 1.9)}Κλειδωμένη</div></li>`;
+const howto = (bg) => `<section class="howto" ${bg ? `style="background:${bg}"` : ''}><h2>Πώς κερδίζω κάρτες</h2><ul><li><i>${icon('camera', 16, 2)}</i>Καταγράφεις τα γεύματά σου</li><li><i>${groupSvg('fruit', 16)}</i>Δοκιμάζεις ποικιλία</li><li><i>${icon('check', 16, 2.4)}</i>Ολοκληρώνεις αποστολές</li></ul><small>[*κριτήρια από τους κανόνες καρτών]</small></section>`;
+
+const S14a = shot('a-s14-a', 'S14 α · Συλλογή με νέα κάρτα', 'Η νέα κάρτα κυκλωμένη με μαρκαδόρο · κλειδωμένη = άδειο κελί, χωρίς σιλουέτα', `
+  ${awning('Κάρτες', 'cards')}
+  <div class="body under-awning" style="gap:12px">
+    <a href="#game" class="play">${icon('play', 18)}Παίξε</a>
+    <div class="filters" role="tablist">${['Όλες', 'Φρούτα', 'Λαχανικά', 'Όσπρια', 'Ψάρι', 'Γαλακτοκομικά'].map((f, i) => `<button role="tab" aria-selected="${i === 0}">${f}</button>`).join('')}</div>
+    <ul class="deck">${sign('orange', 'Πορτοκάλι', 'Φρούτα', true)}${sign('lentils', 'Φακές', 'Όσπρια')}${sign('yogurt', 'Γιαούρτι', 'Γαλακτοκομικά')}${sign('sardine', 'Σαρδέλα', 'Ψάρι')}${locked}${locked}</ul>
+    ${howto()}
+  </div>
+  ${nav('cards', true)}`, 'on-field');
+
+const S14b = shot('a-s14-b', 'S14 · Άνοιγμα κάρτας (M03) → πλήρης προβολή', 'POST /cards/{id}/open · η κάρτα κρέμεται στο σκοινί του πάγκου · κείμενο μόνο εγκεκριμένο', `
+  ${sb('light')}
+  <header class="a-top" style="color:#fff"><button class="iconbtn" aria-label="Κλείσε">${icon('close', 24)}</button><h1></h1>${help}</header>
+  <div class="line"></div>
+  <div class="body" style="padding-top:64px;gap:22px;align-items:center">
+    <div class="big-sign"><span class="peg"></span><span class="pic">${foodSvg('orange')}</span><div class="txt"><span class="nm">Πορτοκάλι</span><span class="grp-out">${groupSvg('fruit', 16)}Φρούτα</span><span class="fact">[*Εκπαιδευτικό κείμενο κάρτας, εγκεκριμένο από τον διαιτολόγο. Χωρίς αριθμούς.]</span></div></div>
+    <p style="margin:0;font:400 24px/1.1 var(--hand);transform:rotate(-1.5deg)">Νέα κάρτα στη συλλογή σου!</p>
+  </div>
+  <div class="foot" style="background:transparent;border:0"><button class="cta">Στη συλλογή</button></div>`, 'field on-field');
+
+const S14c = shot('a-s14-c', 'S14 β · Κενή συλλογή', 'Άδειο σκοινί με μανταλάκια · οι κάρτες μοιράζονται το πρωί', `
+  ${awning('Κάρτες', 'cards')}
+  <div class="body under-awning" style="gap:14px">
+    <div style="position:relative;height:150px;flex:none">
+      <svg viewBox="0 0 358 150" width="358" height="150" fill="none" aria-hidden="true"><path d="M-4 34C100 62 250 62 362 30" stroke="#121316" stroke-width="2"/><g stroke="#121316" stroke-width="2"><rect x="70" y="30" width="16" height="40" rx="4" fill="#E8C58C" transform="rotate(-6 78 50)"/><rect x="172" y="40" width="16" height="40" rx="4" fill="#E8C58C"/><rect x="274" y="32" width="16" height="40" rx="4" fill="#E8C58C" transform="rotate(5 282 52)"/></g><g stroke="#8A909C" stroke-width="2" stroke-dasharray="6 6"><rect x="44" y="66" width="70" height="80" rx="10" transform="rotate(-6 79 106)"/><rect x="145" y="76" width="70" height="72" rx="10"/><rect x="248" y="68" width="70" height="78" rx="10" transform="rotate(5 283 107)"/></g></svg>
+    </div>
+    <div style="text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center"><h2 class="hand-h">Η συλλογή σου είναι άδεια</h2><p class="lead" style="max-width:290px">Οι κάρτες μοιράζονται μία φορά τη μέρα, το πρωί.</p></div>
+    ${howto()}
+    <button class="cta">${icon('plus', 20, 2.6)}Κατέγραψε ένα γεύμα</button>
+  </div>
+  ${nav('cards')}`, 'on-field');
+
+const swatch = (c, l) => `<span class="chip-sw"><i style="background:${c}"></i>${l}</span>`;
+document.getElementById('board').innerHTML = `
+  <header class="board-head">
+    <div><div class="lockup-card"><img src="../logo_full.png" alt="pyramid"></div><div style="font:400 64px/1 'Mansalva';margin-top:4px;transform:rotate(-1.5deg)">Α · Λαϊκή</div>
+      <p class="spec" style="font-size:17px;margin-top:14px;max-width:400px">Η εφαρμογή στήνεται σαν τον πάγκο της λαϊκής του Σαββάτου: τέντες σε γεμάτο χρώμα, ταμπελάκια γραμμένα με μαρκαδόρο, τελάρα με φαγητό. Το AI προτείνει, το παιδί κρεμάει την ταμπέλα.</p></div>
+    <div class="spec spec-grid">
+      <div><h3>Θέση</h3><p>Κάθε φαγητό που προτείνει το AI είναι ένα χειρόγραφο ταμπελάκι σε τελάρο. Το παιδί είναι ο πωλητής: διορθώνει, διαλέγει μερίδα, κρεμάει.</p><p>Αρνείται: τη «wellness» κάρτα σε κρεμ φόντο με πράσινο φύλλο.</p></div>
+      <div><h3>Χρώμα (Committed)</h3><div class="chips">${swatch('#1F4FD8', 'Τέντα · κέλυφος')}${swatch('#F25314', 'Ενέργεια')}${swatch('#FFC21A', 'Μόνο Βοήθεια')}${swatch('#B1318E', 'Κάρτες · AI')}${swatch('#2A8238', 'Ομάδα παρούσα')}${swatch('#8A909C', 'Απούσα / ουδέτερο')}${swatch('#121316', 'Μελάνι')}</div><p style="margin-top:8px">Κάθε ενότητα έχει τη δική της τέντα: Ιστορικό μπλε, Κάρτες ματζέντα.</p></div>
+      <div><h3>Τυπογραφία</h3><p style="font:400 30px/1.1 Mansalva">Φακές, Πορτοκάλι</p><p>Mansalva (μαρκαδόρος) μόνο για ονόματα φαγητών και τίτλους. Geologica για όλο το UI: <span style="font-family:Geologica;font-weight:600">Διάλεξε μερίδα · Μικρή Μεσαία Μεγάλη</span></p></div>
+      <div><h3>Κίνηση (Emil)</h3><ul><li>Μερίδα: το γέμισμα γλιστράει 200ms cubic-bezier(.23,1,.32,1)· πάτημα scale .97 / 160ms.</li><li>Αφαίρεση: η γραμμή κλείνει 220ms και εμφανίζεται «Αναίρεση» για 4s αντί για ερώτηση.</li><li>«Σωστό»: τα ταμπελάκια ισιώνουν (rotate→0) με stagger 40ms, μετά Σήμερα.</li><li>Νέα κάρτα: πέφτει στο σκοινί με spring (0.5s, bounce 0.2). Reduced motion: μόνο fade 200ms.</li></ul></div>
+      <div><h3>Υπογραφή</h3><p>Το ταμπελάκι: ματζέντα περίγραμμα όσο είναι πρόταση AI, λευκό όταν το γράψει το παιδί. Η τέντα με το φεστόνι στα κεντρικά tabs.</p></div>
+      <div><h3>Raises από τους challengers που απορρίφθηκαν</h3><ul><li><b>Split-flap:</b> οι γραμμές γευμάτων κρατούν σταθερές στήλες (γεύμα · τι είχε · ›) σε κάθε μέρα.</li><li><b>Κατάλογος doujin:</b> η συλλογή γεμίζει ολόκληρα κελιά· η νέα κάρτα κυκλώνεται με το χέρι.</li><li><b>Ιαπωνικό high-density:</b> ένα σύστημα περιγραμμάτων: 2px μελάνι για ό,τι πατιέται, hairline για ό,τι διαβάζεται.</li></ul></div>
+      <div><h3>&nbsp;</h3><ul><li><b>Saville:</b> τίποτα δεν λέγεται δύο φορές: η ομάδα είναι εικονίδιο στην εβδομάδα, λέξη μόνο στο γεύμα.</li><li><b>Orienteering:</b> το AI δεν πειράζει το «έδαφος»: η πρόταση μένει ματζέντα ταμπέλα μέχρι το «Σωστό»· τα αποθηκευμένα γεύματα δεν έχουν σήμα AI.</li></ul></div>
+      <div><h3>Ειλικρινές ρίσκο</h3><p>Η πιο «ζεστή» και λιγότερο αθλητική από τις τρεις. Τα χειρόγραφα θέλουν πειθαρχία: μόνο ονόματα και τίτλοι, ποτέ κουμπιά. Κάποια 15χρονα μπορεί να τη δουν «παιδική» αν ξεφύγει η εικονογράφηση.</p></div>
+    </div>
+  </header>
+  <section class="row"><div class="row-head"><b>S08</b>Επιβεβαίωση και διόρθωση<span>R5: τίποτα δεν αποθηκεύεται χωρίς «Σωστό» · χωρίς γραμμάρια ή ποσοστά</span></div><div class="phones">${S08a}${S08b}${S08c}${S08d}</div></section>
+  <section class="row"><div class="row-head"><b>S12</b>Ιστορικό<span>χωρίς γραφήματα θρεπτικών · κενή μέρα ουδέτερη</span></div><div class="phones">${S12a}${S12b}${S12c}</div></section>
+  <section class="row"><div class="row-head"><b>S14</b>Κάρτες<span>ανταμείβει τακτικότητα και ποικιλία, ποτέ το «λιγότερο» · χωρίς σπανιότητα</span></div><div class="phones">${S14a}${S14b}${S14c}</div></section>`;
+
+document.getElementById('board').insertAdjacentHTML('beforeend', desktopA());
+const only = new URLSearchParams(location.search).get('shot');
+if (only) { document.body.classList.add('solo'); const f = document.querySelector(`figure[data-id="${only}"]`); f.classList.add('keep'); f.closest('.row').classList.add('keep'); }
+settle();
+</script>
+</body>
+</html>

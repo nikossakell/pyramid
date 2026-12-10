@@ -2,8 +2,12 @@
 // S12β Λεπτομέρεια γεύματος: τρόφιμα με μερίδα ως λέξη, πρόταση ομάδων, χωρίς γραμμάρια. «Διόρθωσε» είναι ΑΠΟΦΑΣΗ
 // και δεν υλοποιείται. M07 DeleteMeal → DELETE /meals/{id}· με ALLOW_MEAL_DELETE=false ο server απαντά 403 → μαύρο toast.
 // Κοινό περιεχόμενο για τη σελίδα MealDetailView (compact/medium) και το πάνελ δεξιά του S12 (expanded).
+// Άλμπουμ: τα τρόφιμα ως αυτοκόλλητα σε θέσεις (όνομα + σωρός μερίδας), οι ομάδες ως πράσινα chips.
 import { computed, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import Icon from '@/components/ui/Icon.vue'
+import FoodSticker from '@/components/album/FoodSticker.vue'
+import PortionHeap from '@/components/album/PortionHeap.vue'
 import CenterDialog from '@/components/ui/CenterDialog.vue'
 import { ApiError } from '@/api/client'
 import { deleteMeal, PORTIONS, slotLabel, type Meal } from '@/api/meals'
@@ -21,10 +25,11 @@ const deleting = ref(false)
 
 const SOURCE = { camera: 'με φωτογραφία', text: 'με κείμενο', manual: 'με αναζήτηση' } as const
 const portionLabel = (p: string) => PORTIONS.find((x) => x.value === p)?.label ?? p
-const groups = computed(() => {
+const groupList = computed(() => {
   const codes = new Set(props.meal.items.map((i) => i.food_group).filter(Boolean) as string[])
-  return meals.shownGroups.filter((g) => codes.has(g.code)).map((g) => g.label_el.toLowerCase())
+  return meals.shownGroups.filter((g) => codes.has(g.code))
 })
+const groups = computed(() => groupList.value.map((g) => g.label_el.toLowerCase()))
 const sentence = computed(() => {
   const s = slotLabel(props.meal.meal_slot).toLowerCase()
   const l = groups.value
@@ -57,18 +62,22 @@ async function doDelete(): Promise<void> {
 
 <template>
   <div class="detail">
-    <h2 v-if="heading" class="t-title">{{ slotLabel(meal.meal_slot) }}</h2>
-    <p class="t-body muted">{{ weekdayName(meal.eaten_on) }} · καταγράφηκε {{ SOURCE[meal.source] }}</p>
-    <ul class="items">
-      <li v-for="i in meal.items" :key="i.food_id" class="item">
-        <span class="name">{{ i.name_el }}</span>
-        <span class="t-label muted">{{ portionLabel(i.portion) }}</span>
+    <h2 v-if="heading" class="t-display">{{ slotLabel(meal.meal_slot) }}</h2>
+    <p v-if="heading" class="sub">{{ weekdayName(meal.eaten_on) }} · καταγράφηκε {{ SOURCE[meal.source] }}</p>
+    <ul class="grid" aria-label="Τρόφιμα">
+      <li v-for="(i, n) in meal.items" :key="i.food_id" class="cell">
+        <FoodSticker :name="i.name_el" :group="i.food_group" :size="heading ? 64 : 72" :tilt="n % 2 ? 4 : -5" />
+        <b class="name">{{ i.name_el }}</b>
+        <span class="portion"><PortionHeap :portion="i.portion" :width="20" />{{ portionLabel(i.portion) }}</span>
       </li>
     </ul>
-    <p v-if="sentence" class="t-body">{{ sentence }}</p>
-    <p class="t-caption muted">Κάθε αλλαγή καταγράφεται στο audit log της μελέτης.</p>
+    <p v-if="sentence" class="t-body sentence">{{ sentence }}</p>
+    <div v-if="groupList.length" class="gchips">
+      <span v-for="g in groupList" :key="g.code" class="gchip"><Icon :name="g.code" :size="16" :stroke="2.2" />{{ g.label_el }}</span>
+    </div>
+    <p class="t-caption muted">Οι αλλαγές κρατιούνται για τη μελέτη.</p>
     <slot name="actions">
-      <AppButton variant="destructive" icon="trash" @click="confirmOpen = true">Διαγραφή γεύματος</AppButton>
+      <AppButton variant="ghost" icon="trash" @click="confirmOpen = true">Διαγραφή γεύματος</AppButton>
     </slot>
 
     <CenterDialog :open="confirmOpen" labelled-by="m07-title" described-by="m07-desc">
@@ -84,9 +93,13 @@ async function doDelete(): Promise<void> {
 
 <style scoped>
 .detail { display: flex; flex-direction: column; gap: 14px; }
-.items { border: 1px solid var(--color-line); border-radius: 18px; }
-.item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 14px; border-bottom: 1px solid var(--color-line); }
-.item:last-child { border-bottom: 0; }
-.name { font-weight: 600; font-size: calc(16px * var(--text-scale)); }
+.sub { font-weight: 600; font-size: calc(14px * var(--text-scale)); color: var(--color-text-muted); margin-top: -6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.cell { border-radius: 16px; background: var(--color-surface); padding: 12px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.name { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: calc(18px * var(--text-scale)); line-height: 1; overflow-wrap: anywhere; margin-top: 4px; }
+.portion { display: flex; align-items: center; gap: 4px; font-weight: 700; font-size: calc(12.5px * var(--text-scale)); color: var(--color-text-muted); }
+.sentence { font-weight: 600; }
+.gchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gchip { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--color-positive); color: #fff; font-weight: 700; font-size: calc(13.5px * var(--text-scale)); }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 </style>
