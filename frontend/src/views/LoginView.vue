@@ -5,7 +5,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
-import PyramidMark from '@/components/ui/PyramidMark.vue'
+import LogoMark from '@/components/ui/LogoMark.vue'
 import AccessKeyInput from '@/components/ui/AccessKeyInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -72,7 +72,7 @@ onBeforeUnmount(() => { if (unlockTimer) clearTimeout(unlockTimer) })
     <TopBar :avatar="false" />
     <main class="screen__body body">
       <div class="hero">
-        <PyramidMark :height="44" wordmark :word-size="40" />
+        <LogoMark :height="44" wordmark :word-size="40" />
         <p class="hero__line t-body muted">Κατέγραψε τι τρως, μάθε για το φαγητό, κέρδισε κάρτες.</p>
       </div>
       <div class="formcard">

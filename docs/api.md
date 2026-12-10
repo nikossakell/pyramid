@@ -29,9 +29,9 @@ JWT (bearer). Δεν υπάρχει εγγραφή μέσω API: οι συμμε
 | POST | `/meals/text` | `{text ≤ 300}` → ίδια μορφή προτάσεων. Τίποτα δεν αποθηκεύεται. |
 | POST | `/meals/confirm` | `{client_meal_id, eaten_on, meal_slot, source, items, analysis_id?}` → `{meal_id, eaten_on, meal_slot, food_groups, created}`. Idempotent (βλ. παρακάτω). Τα γραμμάρια από τη μερίδα (server). |
 | GET | `/meals?from=&to=` | Μόνο τα γεύματα του ίδιου παιδιού: `{meal_id, eaten_on, meal_slot, source, created_at, items:[{food_id, name_el, portion, food_group, ai_suggested}]}`. Χωρίς γραμμάρια. |
-| DELETE | `/meals/{meal_id}` | Soft delete, μόνο με `ALLOW_MEAL_DELETE=true`· ξένο γεύμα `404`. |
+| DELETE | `/meals/{meal_id}` | Soft delete (ενεργό από προεπιλογή, `ALLOW_MEAL_DELETE`)· ξένο γεύμα `404`. |
 | GET | `/days?from=&to=` | `[{day, completed}]` για κάθε ημέρα του εύρους (έως 31, προεπιλογή σήμερα). |
-| POST | `/days/{day}/complete` | Δήλωση «πλήρης ημέρα» (με τουλάχιστον ένα γεύμα). Διαθέσιμη και με `COMPLETE_DAY_MODE=auto`· υπερισχύει. |
+| POST | `/days/{day}/complete` | Δήλωση «πλήρης ημέρα» (με τουλάχιστον δύο γεύματα, αλλιώς `422 day_has_too_few_meals`). Διαθέσιμη και με `COMPLETE_DAY_MODE=auto`· υπερισχύει. |
 | GET | `/feedback/today` | `{messages:[{id, text}], food_groups_today}`· rule engine 7 ημερών + presenter + ασφάλεια. Δεν περιμένει ποτέ το LLM: αν δεν υπάρχει έτοιμο κείμενο Krikri, δίνει το σταθερό κείμενο και η παραγωγή γίνεται στο παρασκήνιο (φαίνεται σε επόμενο GET). Με ανοιχτό safety alert: κανένα μήνυμα. `food_groups_today`: μόνο ομάδες με `shown=true`, στη σειρά εμφάνισης. |
 | GET | `/cards` | `[{id, tier, day, opened}]`. |
 | POST | `/cards/{id}/open` | Ξένη κάρτα `404`. |

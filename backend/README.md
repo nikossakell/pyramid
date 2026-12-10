@@ -108,7 +108,7 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 | `DATABASE_URL` | dev: `127.0.0.1:5432/pyramid` | τρόφιμα, θρεπτικά, μερίδες, συνώνυμα και label map είναι στη βάση (migration 005, `make seed`)· χωρίς τρόφιμα: `/health` `foods: empty`, 503 `foods_unavailable` |
 | `DISPLAY_FOOD_GROUPS_CSV` | `display_food_groups.csv` | ΠΡΟΣΧΕΔΙΟ: ετικέτες, `shown`, σειρά των 16 ομάδων (11 + 5 classification-only, shown=false) |
 | `MEAL_BACKDATE_DAYS` | 1 | ΠΡΟΣΧΕΔΙΟ |
-| `ALLOW_MEAL_DELETE` | `false` | ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ M07 |
+| `ALLOW_MEAL_DELETE` | `true` | M07: διαγραφή γεύματος από το παιδί (soft delete) |
 | `COMPLETE_DAY_MODE` / `AUTO_COMPLETE_MIN_MEALS` | `declared` / 2 | ΠΡΟΣΧΕΔΙΟ, ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: `auto` = και η νυχτερινή εργασία |
 | `EVALUATION_WINDOW_DAYS` | 7 | ΠΡΟΣΧΕΔΙΟ (ο rule engine θέλει ≥ 3 πλήρεις ημέρες) |
 | `LLM_BASE_URL` + `LLM_MODEL` | κενά | Krikri· χωρίς αυτά μόνο σταθερά κείμενα. Το `GET /feedback/today` δεν περιμένει ποτέ το LLM: η παραγωγή γίνεται στο παρασκήνιο και φαίνεται στο επόμενο GET |

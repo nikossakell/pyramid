@@ -3,14 +3,11 @@
 // D8 {retention_copy} και D10 (κείμενο κινδύνου) μένουν placeholders μέχρι την απόφαση.
 import { ref } from 'vue'
 import TopBar from '@/components/ui/TopBar.vue'
-import PyramidMark from '@/components/ui/PyramidMark.vue'
 import Icon from '@/components/ui/Icon.vue'
 import LeaveStudyInfo from '@/components/modals/LeaveStudyInfo.vue'
 import { PRIVACY_PHOTO_APPROVAL, PRIVACY_PHOTO_COPY } from '@/lib/copy'
 
 const leaveOpen = ref(false)
-const SECTIONS = [{ id: 'keep', label: 'Τι κρατάμε' }, { id: 'photos', label: 'Φωτογραφίες' }, { id: 'retention', label: 'Πόσο τα κρατάμε' },
-                  { id: 'ai', label: 'Ο βοηθός AI' }, { id: 'about', label: 'Σχετικά' }]
 const AI_LINES = [
   'Είναι πρόγραμμα AI, όχι άνθρωπος.',
   'Μπορεί να κάνει λάθη.',
@@ -22,11 +19,8 @@ const AI_LINES = [
 
 <template>
   <div class="screen">
-    <TopBar title="Απόρρητο & AI" back :avatar="false" back-to="/profile" />
+    <TopBar title="Απόρρητο & AI" back :avatar="false" />
     <main class="screen__body body">
-      <nav class="setnav" aria-label="Ενότητες">
-        <a v-for="s in SECTIONS" :key="s.id" :href="`#${s.id}`" class="setlink">{{ s.label }}</a>
-      </nav>
       <div class="content">
       <section id="keep" class="sec">
         <h2 class="t-heading">Τι κρατάμε</h2>
@@ -49,7 +43,7 @@ const AI_LINES = [
         </div>
       </section>
       <section id="about" class="sec about">
-        <PyramidMark :height="36" wordmark :word-size="32" />
+        <span class="lockup"><img src="/logo-mark.svg" alt="" width="27" height="36" />pyramid</span>
         <h2 class="t-heading">Σχετικά με το PYRAMID</h2>
         <p class="t-label">Privacy-preserving Youth-oriented Reward-based AI Monitoring of Intake and Diet</p>
         <p class="t-label">Πιλοτική ερευνητική μελέτη του Αριστοτελείου Πανεπιστημίου Θεσσαλονίκης και του Πανεπιστημίου Μακεδονίας.</p>
@@ -67,17 +61,10 @@ const AI_LINES = [
 
 <style scoped>
 .body { gap: 22px; padding: 8px 20px 40px; }
-.setnav { display: none; }
 .content { display: contents; }
-/* expanded: διάταξη ρυθμίσεων, αριστερά λίστα ενοτήτων, δεξιά περιεχόμενο έως 720 px */
-@media (min-width: 1024px) {
-  .body { display: grid; grid-template-columns: 240px minmax(0, 720px); gap: 32px; align-items: start; }
-  .setnav { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 16px; }
-  .setlink { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: calc(15px * var(--text-scale)); color: var(--color-text-muted); }
-  .setlink:hover { background: var(--color-surface); color: var(--color-text); }
-  .content { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-  .sec { scroll-margin-top: 16px; }
-}
+@media (min-width: 1024px) { .body { max-width: 720px; padding-top: 28px; } }
+.lockup { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 400; font-size: 32px; line-height: 1; letter-spacing: -0.5px; }
+.lockup img { width: 27px; height: auto; }
 .sec { display: flex; flex-direction: column; gap: 8px; }
 .box { border: 1.5px dashed var(--color-ink); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
 .boxcopy { font-weight: 700; font-size: calc(15px * var(--text-scale)); line-height: 1.4; }

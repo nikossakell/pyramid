@@ -107,7 +107,8 @@ def test_list_bad_range(client, child, params):
     assert client.get(MEALS, params=params, headers=headers).status_code == 422
 
 
-def test_delete_disabled_by_default(client, child, db):
+@pytest.mark.parametrize("settings_overrides", [{"ALLOW_MEAL_DELETE": False}])
+def test_delete_can_be_switched_off(client, child, db):
     _, _, headers = child
     meal_id = client.post(CONFIRM, json=meal_body(), headers=headers).json()["meal_id"]
     r = client.delete(f"{MEALS}/{meal_id}", headers=headers)
@@ -115,8 +116,8 @@ def test_delete_disabled_by_default(client, child, db):
     assert db.query(Meal).one().deleted_at is None
 
 
-@pytest.mark.parametrize("settings_overrides", [{"ALLOW_MEAL_DELETE": True}])
-def test_delete_when_enabled_only_own_and_soft(app, client, child, db):
+@pytest.mark.parametrize("settings_overrides", [{"ALLOW_MEAL_DELETE": True}])     # η προεπιλογή, ρητά: όχι από το env
+def test_delete_only_own_and_soft(app, client, child, db):
     _, _, a_headers = child
     _, b_key = add_participant(app)
     b_headers = login(client, b_key)
@@ -135,8 +136,11 @@ def test_complete_day(app, client, child, db):
     p, _, headers = child
     url = f"/api/v1/days/{today().isoformat()}/complete"
     r = client.post(url, headers=headers)
-    assert r.status_code == 422 and r.json() == {"detail": "day_has_no_meals"}
+    assert r.status_code == 422 and r.json() == {"detail": "day_has_too_few_meals"}
     client.post(CONFIRM, json=meal_body(), headers=headers)
+    r = client.post(url, headers=headers)                                                   # ένα γεύμα δεν φτάνει
+    assert r.status_code == 422 and r.json() == {"detail": "day_has_too_few_meals"}
+    client.post(CONFIRM, json=meal_body(meal_slot="dinner"), headers=headers)
     for _ in range(2):                                                                      # idempotent
         r = client.post(url, headers=headers)
         assert r.status_code == 200 and r.json() == {"day": today().isoformat(), "completed": True}
@@ -147,7 +151,7 @@ def test_complete_day(app, client, child, db):
         r = client.post(f"/api/v1/days/{bad.isoformat()}/complete", headers=headers)
         assert r.status_code == 422 and r.json() == {"detail": "day_out_of_range"}
     _, b_key = add_participant(app)                                     # το Β δεν «κληρονομεί» την ημέρα του Α
-    assert client.post(url, headers=login(client, b_key)).json() == {"detail": "day_has_no_meals"}
+    assert client.post(url, headers=login(client, b_key)).json() == {"detail": "day_has_too_few_meals"}
 
 
 def test_meal_endpoints_require_token(client):
@@ -256,7 +260,8 @@ DAYS = "/api/v1/days"
 def test_list_days(app, client, child):
     _, _, headers = child
     assert client.get(DAYS, headers=headers).json() == [{"day": today().isoformat(), "completed": False}]
-    client.post(CONFIRM, json=meal_body(), headers=headers)
+    for slot in ("lunch", "dinner"):                                            # πλήρης ημέρα: ≥ 2 γεύματα
+        client.post(CONFIRM, json=meal_body(meal_slot=slot), headers=headers)
     client.post(f"{DAYS}/{today().isoformat()}/complete", headers=headers)
     start = today() - timedelta(days=6)
     week = client.get(DAYS, params={"from": start.isoformat(), "to": today().isoformat()}, headers=headers).json()
@@ -325,7 +330,10 @@ def test_auto_mode_completes_days_with_enough_meals(app, client, child, db):
     assert db.query(DayStatus).filter_by(day=today()).one().completed_by == "child"
     assert db.query(AuditLog).filter_by(event="day_completed").order_by(AuditLog.id.desc()).first().payload == {
         "day": today().isoformat(), "n_meals": 2, "by": "child", "was": "auto"}
-    r = client.post(f"{DAYS}/{yesterday.isoformat()}/complete", headers=headers)                 # και με 1 γεύμα
+    r = client.post(f"{DAYS}/{yesterday.isoformat()}/complete", headers=headers)                 # 1 γεύμα: όχι
+    assert r.status_code == 422 and r.json() == {"detail": "day_has_too_few_meals"}
+    client.post(CONFIRM, json=meal_body(day=yesterday, meal_slot="dinner"), headers=headers)
+    r = client.post(f"{DAYS}/{yesterday.isoformat()}/complete", headers=headers)                 # 2 γεύματα: ναι
     assert r.status_code == 200
     assert _job(app, db, yesterday)["auto_completed"] == 0                       # ποτέ child -> auto
     db.expire_all()

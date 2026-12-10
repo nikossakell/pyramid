@@ -41,8 +41,7 @@ const tabs2 = [
 .tab--active { color: #fff; }
 .pill { position: relative; width: 56px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: background-color var(--motion) ease; }
 .tab--active .pill { background: var(--color-primary); color: var(--color-on-primary); }
-.label { font-size: calc(12.5px * var(--text-scale)); font-weight: 600; line-height: 1; white-space: nowrap; }
-.tab--active .label { font-weight: 800; }
+.label { font-size: calc(12.5px * var(--text-scale)); font-weight: 700; line-height: 1; white-space: nowrap; }
 .tab--log { justify-content: flex-end; gap: 4px; color: #fff; }
 .tab--log .label { font-weight: 800; }
 .fab {

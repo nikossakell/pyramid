@@ -1,18 +1,15 @@
 <script setup lang="ts">
 // C03 TopBar ως «εξώφυλλο» του άλμπουμ (κατεύθυνση Β): ναυτικό μπλε, τίτλος Extra Condensed κεφαλαία. Ρίζα (χωρίς πίσω):
-// το σήμα σε λευκό ετικετάκι πάνω αριστερά. Προαιρετικό πίσω βέλος, avatar (→ S17), πάντα HelpButton (R7).
+// το σήμα σε λευκό ετικετάκι πάνω αριστερά. Προαιρετικό πίσω βέλος· δεξιά το μενού προφίλ (avatar → dropdown) σε κάθε πλάτος.
 // Slot «row»: αντικαθιστά τον τίτλο στη γραμμή (π.χ. επιλογή γεύματος στο S08). Default slot: περιεχόμενο κάτω από τη
 // γραμμή μέσα στο εξώφυλλο (tabs, μεγάλος τίτλος, λωρίδα αυτοκόλλητων). tone='dark' για κάμερα. Safe-area πάνω εδώ.
 import { useRouter } from 'vue-router'
-import HelpButton from './HelpButton.vue'
 import Icon from './Icon.vue'
-import AvatarBadge from './AvatarBadge.vue'
-import { useMeStore } from '@/stores/me'
+import ProfileMenu from './ProfileMenu.vue'
 
 const props = withDefaults(defineProps<{ title?: string; back?: boolean; avatar?: boolean; tone?: 'cover' | 'dark' | 'light'; backTo?: string }>(),
   { title: '', back: false, avatar: true, tone: 'cover' })
 const router = useRouter()
-const me = useMeStore()
 
 function goBack(): void {
   if (props.backTo) router.push(props.backTo)
@@ -28,10 +25,7 @@ function goBack(): void {
         <button v-if="back" type="button" class="iconbtn iconbtn--back" aria-label="Πίσω" @click="goBack"><Icon name="back" :size="24" :stroke="2.4" /></button>
         <span v-else-if="tone !== 'dark'" class="mark-tag"><img src="/logo-mark.svg" alt="" width="26" height="35" /></span>
         <slot name="row"><h1 class="title">{{ title }}</h1></slot>
-        <button v-if="avatar" type="button" class="iconbtn iconbtn--avatar" aria-label="Προφίλ και ρυθμίσεις" @click="router.push({ name: 'profile' })">
-          <AvatarBadge :avatar-id="me.avatarId" :size="36" />
-        </button>
-        <HelpButton />
+        <ProfileMenu v-if="avatar" />
       </div>
       <slot />
     </div>
@@ -61,13 +55,13 @@ function goBack(): void {
   .in { max-width: var(--content-max-medium); margin: 0 auto; }
 }
 /* expanded: το εξώφυλλο απλώνεται σε όλο το πλάτος της σελίδας· το περιεχόμενό του ευθυγραμμίζεται με το σώμα (1200).
-   Το σήμα και το avatar ζουν στο SideNav. HelpButton πάντα δεξιά (R7). */
+   Το σήμα ζει στο SideNav· το μενού προφίλ μένει δεξιά. */
 @media (min-width: 1024px) {
   .topbar { max-width: none; margin: 0; }
   .in { max-width: var(--content-max-expanded); margin: 0 auto; padding: 0 32px; }
   .in:has(> :nth-child(2)) { padding-bottom: 16px; }
   .row { min-height: var(--header-height); gap: 14px; }
   .title { font-size: calc(40px * var(--text-scale)); }
-  .mark-tag, .iconbtn--avatar { display: none; }
+  .mark-tag { display: none; }
 }
 </style>

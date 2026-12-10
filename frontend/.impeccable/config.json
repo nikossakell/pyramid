@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "frontend/public/landing/index.html"
+        ],
+        "createdAt": "2026-12-09T17:56:28.895Z",
+        "reason": "Claude triage: all 6 hits are design-taste-frontend kit mocks (app window panes, card panels, notify rows) that bleed through their frames by recipe; kit files must stay unedited"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "frontend/public/landing/index.html"
+        ],
+        "createdAt": "2026-12-09T17:56:28.911Z",
+        "reason": "Claude triage: only hit is the kit search fragment's selected-row marker; kit files must stay unedited"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "frontend/public/landing/index.html"
+        ],
+        "createdAt": "2026-12-09T17:56:28.928Z",
+        "reason": "Claude triage: after removing the float card's live dot, the only hit is the kit chat mock's typing dots"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "frontend/public/landing/index.html"
+        ],
+        "createdAt": "2026-12-09T17:56:28.946Z",
+        "reason": "Claude triage: the page is white, not dark; the hit is the kit's sage lit ground behind the UI panels"
+      }
+    ]
+  }
+}

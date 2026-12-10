@@ -16,7 +16,10 @@ declare module 'vue-router' {
 }
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'splash', component: () => import('@/views/SplashView.vue'), meta: { public: true, offlineText: 'Είσαι εκτός σύνδεσης.' } },
+  // Το / είναι η σελίδα υποδοχής (public/landing, σερβίρεται από τον Nginx / το Vite). Αν η εφαρμογή φτάσει εκεί
+  // μέσα από τον router (π.χ. εκτός σύνδεσης, από το app shell), πηγαίνει στο S01.
+  { path: '/', redirect: '/app' },
+  { path: '/app', name: 'splash', component: () => import('@/views/SplashView.vue'), meta: { public: true, offlineText: 'Είσαι εκτός σύνδεσης.' } },
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true, offlineText: 'Είσαι εκτός σύνδεσης. Η είσοδος χρειάζεται ίντερνετ.' } },
   { path: '/onboarding', name: 'onboarding', component: () => import('@/views/OnboardingView.vue') },
   { path: '/today', name: 'today', component: () => import('@/views/TodayView.vue') },
@@ -36,7 +39,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/study-ended', name: 'study-ended', component: () => import('@/views/StudyEndView.vue'), meta: { public: true } },
   { path: '/not-yet', name: 'not-yet', component: () => import('@/views/NotYetOpenView.vue'), meta: { public: true } },
   { path: '/error', name: 'error', component: () => import('@/views/ErrorView.vue'), meta: { public: true } },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  { path: '/:pathMatch(.*)*', redirect: '/app' },
 ]
 
 export const router = createRouter({

@@ -1,19 +1,19 @@
 <script setup lang="ts">
 // S08 Επιβεβαίωση και διόρθωση (ΚΡΑΤΑ · ΚΡΙΣΙΜΗ) · κατεύθυνση Β «Άλμπουμ»: ένα φαγητό τη φορά, σαν να κολλάς αυτοκόλλητα.
-// R5: τίποτα δεν αποθηκεύεται χωρίς «Σωστό, αποθήκευσε». Χωρίς γραμμάρια. Μερίδα χωρίς προεπιλογή (mockups_delta §5).
+// R5: τίποτα δεν αποθηκεύεται χωρίς «Σωστό, αποθήκευσε». Χωρίς γραμμάρια και χωρίς ερώτηση μερίδας.
+// «Δεν το έφαγα» βγάζει το φαγητό από τη λίστα εντελώς (χωρίς αναίρεση· αν το θέλει, το ξαναψάχνει).
 // Γραμμή χωρίς αντιστοίχιση: έως 3 εναλλακτικές ή αναζήτηση (R6). Έως 10 τρόφιμα. POST /meals/confirm με client_meal_id
 // (idempotent) και analysis_id. Εκτός σύνδεσης: μόνο καταγραφή από αναζήτηση (source=manual) μπαίνει στην ουρά.
-// Compact/medium: εξώφυλλο με λωρίδα αυτοκόλλητων (τελεία = θέλει μερίδα), το τρέχον φαγητό σε μεγάλη θέση, σύρσιμο για
-// επόμενο/προηγούμενο. Expanded: θέση | λεπτομέρειες | πάνελ «Σε αυτό το γεύμα» με το «Σωστό»· πλήκτρα 1·2·3 και ← →.
+// Compact/medium: εξώφυλλο με λωρίδα αυτοκόλλητων (τελεία = δεν βρέθηκε), το τρέχον φαγητό σε μεγάλη θέση, σύρσιμο για
+// επόμενο/προηγούμενο. Expanded: θέση | λεπτομέρειες | πάνελ «Σε αυτό το γεύμα» με το «Σωστό»· πλήκτρα ← →.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import Icon from '@/components/ui/Icon.vue'
 import SlotPicker from '@/components/log/SlotPicker.vue'
-import PortionSelector from '@/components/log/PortionSelector.vue'
 import FoodSticker from '@/components/album/FoodSticker.vue'
 import { ApiError, OFFLINE } from '@/api/client'
-import { confirmMeal, PORTIONS, type Portion } from '@/api/meals'
+import { confirmMeal } from '@/api/meals'
 import { useLogStore, type DraftItem } from '@/stores/log'
 import { useMealsStore } from '@/stores/meals'
 import { useQueueStore } from '@/stores/queue'
@@ -33,12 +33,11 @@ const saving = ref(false)
 const cur = ref(firstIncomplete(0) ?? 0)
 const dir = ref<1 | -1>(1)
 const instant = ref(false)                       // πλοήγηση από πληκτρολόγιο: χωρίς κίνηση
-let advanceTimer: number | undefined
 
 const current = computed<DraftItem | null>(() => log.items[cur.value] ?? null)
 watch(() => log.items.length, (n) => { if (cur.value > n - 1) cur.value = Math.max(0, n - 1) })
 
-function needs(i: DraftItem): boolean { return !i.removed && (i.food_id === null || i.portion === null) }
+function needs(i: DraftItem): boolean { return i.food_id === null }
 /** Το επόμενο φαγητό που θέλει κάτι, ξεκινώντας από το `from` (με αναδίπλωση). */
 function firstIncomplete(from: number): number | null {
   const n = log.items.length
@@ -48,7 +47,6 @@ function firstIncomplete(from: number): number | null {
 const stage = ref<HTMLElement | null>(null)
 let refocus = false                              // η εστίαση ήταν μέσα στο φαγητό που φεύγει → ξαναδώσ' την στο νέο
 function go(i: number, opts: { keyboard?: boolean } = {}): void {
-  window.clearTimeout(advanceTimer)
   if (i < 0 || i >= log.items.length) return
   if (i === cur.value) { focusCurrent(); return }
   refocus = !!stage.value?.contains(document.activeElement)
@@ -61,20 +59,17 @@ function focusCurrent(): void {
   const el = stage.value?.querySelector<HTMLElement>('[data-focus-target]')
   if (!el) return
   el.focus({ preventScroll: true })
-  el.scrollIntoView({ block: 'nearest', behavior: ui.prefs.reduceMotion ? 'auto' : 'smooth' })
+  el.scrollIntoView({ block: 'nearest', behavior: ui.reduceMotion ? 'auto' : 'smooth' })
 }
 function afterEnter(): void { if (refocus) { refocus = false; focusCurrent() } }
 
 /* ---------- ενέργειες στο τρέχον ---------- */
-function setPortion(it: DraftItem, p: Portion): void {
-  const first = it.portion === null
-  log.setPortion(it.key, p)
-  // Μόλις συμπληρωθεί ένα φαγητό, πάμε μόνοι μας στο επόμενο που θέλει μερίδα (όχι σε διόρθωση ήδη συμπληρωμένου).
-  if (!first || isExpanded.value) return
-  const next = firstIncomplete(cur.value + 1)
-  if (next !== null && next !== cur.value) advanceTimer = window.setTimeout(() => go(next), 280)
+function removeCurrent(): void {
+  if (!current.value) return
+  refocus = !!stage.value?.contains(document.activeElement)
+  dir.value = 1
+  log.remove(current.value.key)
 }
-function removeCurrent(): void { if (current.value) log.remove(current.value.key) }
 function searchFor(it?: DraftItem): void {
   router.push({ name: 'search', query: it ? { from: 'confirm', replace: String(it.key) } : { from: 'confirm' } })
 }
@@ -82,16 +77,11 @@ function searchFor(it?: DraftItem): void {
 const hint = computed(() => {
   if (log.active.length === 0) return 'Πρόσθεσε τουλάχιστον ένα φαγητό για να αποθηκευτεί'
   if (log.unresolved.length) return `Διάλεξε ή αφαίρεσε το «${log.unresolved[0].name_el}» για να αποθηκευτεί`
-  if (log.withoutPortion.length) return `Διάλεξε μερίδα για «${log.withoutPortion[0].name_el}»`
   return ''
 })
-const lastRemoved = computed(() => [...log.items].reverse().find((i) => i.removed) ?? null)
-
 function status(it: DraftItem): string {
-  if (it.removed) return 'αφαιρέθηκε'
   if (it.food_id === null) return 'δεν βρέθηκε'
-  if (it.portion === null) return 'θέλει μερίδα'
-  return `${PORTIONS.find((p) => p.value === it.portion)?.label.toLowerCase()} μερίδα`
+  return it.ai_suggested ? 'πρόταση AI' : 'πρόσθεσες εσύ'
 }
 const showYou = (it: DraftItem) => !it.ai_suggested && log.source !== 'manual'
 
@@ -151,19 +141,16 @@ function onUp(e: PointerEvent): void {
   if (Math.abs(dx) > 64 || Math.abs(dx) / dt > 0.11) go(cur.value + (dx < 0 ? 1 : -1))
 }
 
-/* ---------- πληκτρολόγιο (expanded): ← → φαγητό, 1·2·3 μερίδα ---------- */
+/* ---------- πληκτρολόγιο (expanded): ← → φαγητό ---------- */
 function onKey(e: KeyboardEvent): void {
   if (!isExpanded.value || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
   const t = e.target as HTMLElement | null
   if (t && (t.closest('input, textarea, [role="dialog"]') || t.isContentEditable)) return
   if (e.key === 'ArrowRight') { e.preventDefault(); go(cur.value + 1, { keyboard: true }) }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur.value - 1, { keyboard: true }) }
-  else if (['1', '2', '3'].includes(e.key) && current.value && !current.value.removed && current.value.food_id !== null) {
-    setPortion(current.value, PORTIONS[Number(e.key) - 1].value)
-  }
 }
 onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.clearTimeout(advanceTimer) })
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 // Η μετάβαση τελειώνει → ξαναενεργοποίησε την κίνηση για την επόμενη αλλαγή
 watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.value = false }, 0) })
@@ -172,17 +159,17 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
 <template>
   <div class="screen confirm">
     <TopBar :title="isExpanded ? 'Βρήκα αυτά. Είναι σωστά;' : ''" back :avatar="false" back-to="/log">
-      <template v-if="!isExpanded" #row><SlotPicker v-model="log.slot" on-cover /></template>
+      <template v-if="!isExpanded" #row><SlotPicker :model-value="log.slot" on-cover @update:model-value="log.chooseSlot" /></template>
       <template v-if="!isExpanded">
         <h2 class="headline">{{ log.active.length ? 'Βρήκα αυτά. Είναι σωστά;' : 'Η λίστα άδειασε' }}</h2>
         <ul class="strip" aria-label="Φαγητά αυτού του γεύματος">
-          <li v-for="(it, i) in log.items" v-show="!it.removed || i === cur" :key="it.key">
-            <button type="button" class="mini pressable" :class="{ 'mini--cur': i === cur, 'mini--off': it.removed }"
+          <li v-for="(it, i) in log.items" :key="it.key">
+            <button type="button" class="mini pressable" :class="{ 'mini--cur': i === cur }"
                     :aria-current="i === cur ? 'true' : undefined" :aria-label="`${it.name_el}: ${status(it)}`" @click="go(i)">
-              <Icon v-if="it.food_id === null && !it.removed" name="search" :size="22" :stroke="2.4" />
-              <FoodSticker v-else :name="it.name_el" :group="it.food_group" :size="42" :tilt="i % 2 ? 4 : -4" :empty="it.removed" />
-              <span v-if="!it.removed && it.food_id !== null && it.portion !== null" class="ok"><Icon name="check" :size="13" :stroke="3.2" /></span>
-              <span v-else-if="needs(it)" class="need" />
+              <Icon v-if="it.food_id === null" name="search" :size="22" :stroke="2.4" />
+              <FoodSticker v-else :name="it.name_el" :group="it.food_group" :size="42" :tilt="i % 2 ? 4 : -4" />
+              <span v-if="it.food_id !== null" class="ok"><Icon name="check" :size="13" :stroke="3.2" /></span>
+              <span v-else class="need" />
               <span v-if="showYou(it)" class="you">εσύ</span>
             </button>
           </li>
@@ -197,12 +184,11 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
       <!-- κενή λίστα: R6, ψάξε ή γράψε -->
       <section v-if="!log.active.length" class="emptylist">
         <span class="hole" aria-hidden="true"><Icon name="plus" :size="40" :stroke="2" /></span>
-        <p class="t-body">Αφαίρεσες όλα τα φαγητά. Πρόσθεσε αυτό που έφαγες ή γύρνα πίσω χωρίς να αποθηκεύσεις.</p>
+        <p class="t-body">Η λίστα είναι άδεια. Πρόσθεσε αυτό που έφαγες ή γύρνα πίσω χωρίς να αποθηκεύσεις.</p>
         <div class="two">
           <button type="button" class="out pressable" @click="searchFor()"><Icon name="search" :size="20" />Ψάξε φαγητό</button>
           <button type="button" class="out pressable" @click="router.push({ name: 'text' })"><Icon name="pencil" :size="20" />Γράψε τι έφαγες</button>
         </div>
-        <button v-if="lastRemoved" type="button" class="link" @click="log.restore(lastRemoved.key)">Αναίρεση: {{ lastRemoved.name_el }}</button>
       </section>
 
       <template v-else>
@@ -210,25 +196,18 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
           <Transition :name="instant ? '' : dir > 0 ? 'next' : 'prev'" mode="out-in" @after-enter="afterEnter">
             <article v-if="current" :key="current.key" class="focus" :aria-label="`${cur + 1} από ${log.items.length}: ${current.name_el}`">
               <!-- η θέση του αυτοκόλλητου -->
-              <div class="slot" :class="{ 'slot--q': current.food_id === null && !current.removed, 'slot--off': current.removed }">
+              <div class="slot" :class="{ 'slot--q': current.food_id === null }">
                 <span class="pager">{{ cur + 1 }} από {{ log.items.length }}</span>
-                <button v-if="!current.removed" type="button" class="rm pressable" :aria-label="`Αφαίρεσε: ${current.name_el}`" @click="removeCurrent">
+                <button type="button" class="rm pressable" :aria-label="`Αφαίρεσε: ${current.name_el}`" @click="removeCurrent">
                   <Icon name="x" :size="16" :stroke="2.6" />{{ current.food_id === null ? 'Αφαίρεσε' : 'Δεν το έφαγα' }}
                 </button>
-                <span v-if="current.food_id === null && !current.removed" class="said">«{{ current.name_el }}»</span>
-                <FoodSticker v-else :name="current.name_el" :group="current.food_group" :size="isExpanded ? 168 : 136" :empty="current.removed" />
+                <span v-if="current.food_id === null" class="said">«{{ current.name_el }}»</span>
+                <FoodSticker v-else :name="current.name_el" :group="current.food_group" :size="isExpanded ? 168 : 136" />
               </div>
 
               <div class="details">
-                <!-- αφαιρεμένο -->
-                <template v-if="current.removed">
-                  <h3 class="name name--off" tabindex="-1" data-focus-target>{{ current.name_el }}</h3>
-                  <p class="t-body muted">Αφαιρέθηκε από αυτό το γεύμα.</p>
-                  <button type="button" class="out pressable" :disabled="log.isFull" @click="log.restore(current.key)"><Icon name="refresh" :size="20" />Αναίρεση</button>
-                </template>
-
                 <!-- χωρίς αντιστοίχιση (S08β) -->
-                <template v-else-if="current.food_id === null">
+                <template v-if="current.food_id === null">
                   <p class="q" tabindex="-1" data-focus-target>{{ current.alternatives.length ? 'Δεν το βρήκα. Μήπως είναι ένα από αυτά;' : 'Δεν το βρήκα. Ψάξ’ το για να το προσθέσεις.' }}</p>
                   <div class="cands">
                     <button v-for="a in current.alternatives" :key="a.food_id" type="button" class="cand pressable" @click="log.chooseAlternative(current.key, a)">{{ a.name_el }}</button>
@@ -244,9 +223,7 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
                     <span v-else class="you-chip">πρόσθεσες εσύ</span>
                     <span v-if="current.ai_suggested">{{ log.source === 'text' ? 'από το κείμενό σου' : current.confidence_word }}</span>
                   </p>
-                  <p :id="`q-${current.key}`" class="q">Πόσο μεγάλη ήταν η μερίδα;</p>
-                  <PortionSelector :model-value="current.portion" :label="`Μερίδα για ${current.name_el}`" @update:model-value="setPortion(current, $event)" />
-                  <p v-if="isExpanded" class="keys" aria-hidden="true"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> μερίδα · <kbd>←</kbd><kbd>→</kbd> φαγητό</p>
+                  <p v-if="isExpanded && log.items.length > 1" class="keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> φαγητό</p>
                 </template>
               </div>
             </article>
@@ -258,17 +235,17 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
       <aside v-if="isExpanded" class="side" aria-label="Αποθήκευση γεύματος">
         <div class="field">
           <span class="field__label">Γεύμα</span>
-          <SlotPicker v-model="log.slot" />
+          <SlotPicker :model-value="log.slot" @update:model-value="log.chooseSlot" />
         </div>
         <h2 class="side-h">Σε αυτό το γεύμα</h2>
         <ul class="rows">
           <li v-for="(it, i) in log.items" :key="it.key">
-            <button type="button" class="r pressable" :class="{ 'r--cur': i === cur, 'r--off': it.removed }" :aria-current="i === cur ? 'true' : undefined" @click="go(i)">
-              <span v-if="it.food_id === null && !it.removed" class="r-q"><Icon name="search" :size="18" :stroke="2.4" /></span>
-              <FoodSticker v-else :name="it.name_el" :group="it.food_group" :size="38" :tilt="i % 2 ? 4 : -4" :empty="it.removed" />
+            <button type="button" class="r pressable" :class="{ 'r--cur': i === cur }" :aria-current="i === cur ? 'true' : undefined" @click="go(i)">
+              <span v-if="it.food_id === null" class="r-q"><Icon name="search" :size="18" :stroke="2.4" /></span>
+              <FoodSticker v-else :name="it.name_el" :group="it.food_group" :size="38" :tilt="i % 2 ? 4 : -4" />
               <span class="r-t"><b>{{ it.name_el }}</b><small>{{ status(it) }}</small></span>
-              <Icon v-if="!it.removed && it.food_id !== null && it.portion !== null" name="check" :size="18" :stroke="3" class="r-ok" />
-              <span v-else-if="needs(it)" class="r-need" aria-hidden="true" />
+              <Icon v-if="it.food_id !== null" name="check" :size="18" :stroke="3" class="r-ok" />
+              <span v-else class="r-need" aria-hidden="true" />
             </button>
           </li>
         </ul>
@@ -304,7 +281,6 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
   display: grid; place-items: center; flex: none; transition: background-color var(--motion) ease, box-shadow var(--motion) ease;
 }
 .mini--cur { background: #fff; color: var(--color-on-primary); box-shadow: 0 0 0 3px var(--color-primary); }
-.mini--off { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.45); }
 .mini--add { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.55); }
 .ok { position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 99px; background: #fff; color: var(--color-on-primary); display: grid; place-items: center; box-shadow: 0 0 0 2px var(--color-navy); }
 .need { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 99px; background: var(--color-primary); box-shadow: 0 0 0 2px var(--color-navy); }
@@ -316,7 +292,6 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
 .focus { display: flex; flex-direction: column; gap: 12px; }
 .slot { position: relative; height: 178px; border-radius: 22px; background: var(--color-surface); box-shadow: var(--shadow-recess); display: grid; place-items: center; }
 .slot--q { height: 132px; background: var(--color-bg); box-shadow: inset 0 0 0 2.5px var(--color-line); }
-.slot--off { background: var(--color-bg-alt); box-shadow: none; }
 .pager { position: absolute; top: 12px; left: 14px; font-weight: 700; font-size: calc(13px * var(--text-scale)); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .rm { position: absolute; top: 6px; right: 6px; height: 40px; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--color-bg); color: var(--color-text); font-weight: 700; font-size: calc(13.5px * var(--text-scale)); box-shadow: 0 2px 6px -2px rgba(13, 18, 32, 0.28); }
 .said { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: calc(30px * var(--text-scale)); line-height: 1; color: var(--color-text-muted); padding: 22px 24px 0; text-align: center; text-wrap: balance; }
@@ -324,7 +299,6 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
 [data-focus-target]:focus { outline: none; }
 [data-focus-target]:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 4px; border-radius: 6px; }
 .name { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: calc(40px * var(--text-scale)); line-height: 0.92; text-wrap: balance; overflow-wrap: anywhere; }
-.name--off { color: var(--color-text-muted); text-decoration: line-through; text-decoration-thickness: 3px; }
 .meta { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: calc(13.5px * var(--text-scale)); color: var(--color-text-muted); }
 .ai, .you-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px; color: #fff; font-weight: 800; font-size: calc(12px * var(--text-scale)); }
 .ai { background: var(--color-secondary); }
@@ -381,7 +355,6 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
   .rows { display: flex; flex-direction: column; gap: 4px; }
   .r { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 10px 6px 8px; border: 0; border-radius: 14px; background: transparent; color: var(--color-text); text-align: left; }
   .r--cur { background: var(--color-navy); color: #fff; }
-  .r--off b { text-decoration: line-through; color: var(--color-text-muted); }
   @media (hover: hover) { .r:not(.r--cur):hover { background: var(--color-bg-alt); filter: none; } }
   .r-q { width: 38px; height: 38px; border-radius: 12px; border: 2px dashed var(--color-line); display: grid; place-items: center; flex: none; }
   .r-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

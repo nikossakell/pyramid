@@ -46,8 +46,9 @@ async function detectCamera(): Promise<void> {
 
 onMounted(() => {
   // Πρόχειρο σε εξέλιξη (π.χ. «Πίσω» από το S08) δεν χάνεται· καθαρίζει μόνο με «Ακύρωση» ή μετά το S11.
-  if (log.active.length === 0 && !log.text) log.start(props.slot ?? undefined)
-  else if (props.slot) log.slot = props.slot
+  // Το γεύμα που διάλεξε το παιδί πριν λίγο (και γύρισε πίσω χωρίς φαγητό) δεν ξαναρωτιέται.
+  if (log.active.length === 0 && !log.text) log.start(props.slot ?? undefined, { keepSlot: true })
+  else if (props.slot) log.chooseSlot(props.slot)
   me.load(true).catch(() => {})
   detectCamera()
 })
@@ -101,7 +102,7 @@ function onFile(e: Event): void {
     <p v-if="fromSlot" class="lead muted">Πώς θες να το καταγράψεις;</p>
     <fieldset v-else class="fs">
       <legend class="legend">Γεύμα</legend>
-      <SlotChips v-model="log.slot" />
+      <SlotChips :model-value="log.slot" @update:model-value="log.chooseSlot" />
     </fieldset>
     <div class="opts">
       <button v-for="o in OPTIONS" :key="o.key" type="button" class="opt pressable" :class="{ 'opt--off': isOff(o.key), 'opt--queue': !ui.online && o.key === 'search' }"

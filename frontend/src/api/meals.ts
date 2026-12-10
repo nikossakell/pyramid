@@ -39,9 +39,6 @@ export const MEAL_SLOTS: { slot: MealSlot; label: string }[] = [
   { slot: 'snack', label: 'Σνακ' },
 ]
 export const slotLabel = (slot: MealSlot): string => MEAL_SLOTS.find((s) => s.slot === slot)?.label ?? slot
-export const PORTIONS: { value: Portion; label: string }[] = [
-  { value: 'small', label: 'Μικρή' }, { value: 'medium', label: 'Μεσαία' }, { value: 'large', label: 'Μεγάλη' },
-]
 
 export const listMeals = (from: string, to: string) => api.get<Meal[]>('/meals', { from, to })
 export const listDays = (from: string, to: string) => api.get<Day[]>('/days', { from, to })

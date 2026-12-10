@@ -43,9 +43,8 @@ const slotFromQuery = computed<MealSlot | null>(() => {
 const pendingToday = computed(() => queue.pending.filter((p) => p.day === meals.today))
 const hasMealsToday = computed(() => meals.mealsToday.length > 0 || pendingToday.value.length > 0)
 const firstDay = computed(() => meals.loadedAt !== null && meals.meals.length === 0 && !meals.days.some((d) => d.completed) && !queue.pending.length)
-/** C30: μετά το απογευματινό ή το βραδινό (ή αργά το απόγευμα), μόνο με τουλάχιστον ένα γεύμα στον server. */
-const showDayPrompt = computed(() => meals.mealsToday.length > 0 && (
-  meals.todayCompleted || new Date().getHours() >= 18 || meals.mealsToday.some((m) => m.meal_slot === 'afternoon_snack' || m.meal_slot === 'dinner')))
+/** C30: πάντα στη θέση του μόλις φορτωθούν τα σημερινά· το κουμπί ανοίγει με 2 γεύματα στον server. */
+const showDayPrompt = computed(() => meals.loadedAt !== null || meals.fromCache)
 
 async function refresh(): Promise<void> {
   failed.value = false
@@ -63,7 +62,7 @@ async function completeDay(): Promise<void> {
   try {
     await meals.completeToday()
   } catch (e) {
-    if (e instanceof ApiError && e.status === 422) ui.toast('Κατέγραψε πρώτα ένα γεύμα για σήμερα.', 'info')
+    if (e instanceof ApiError && e.status === 422) ui.toast('Κατέγραψε πρώτα δύο γεύματα για σήμερα.', 'info')
     else if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) ui.toast('Δεν στάλθηκε. Δοκίμασε ξανά σε λίγο.', 'error')
   }
 }
@@ -102,7 +101,7 @@ watch(() => queue.sentCount, () => refresh())
           <p v-if="firstDay" class="t-body muted">Η πρώτη σου μέρα. Ξεκίνα με ό,τι φας πρώτο σήμερα.</p>
         </div>
         <MealSlotList class="g g--slots" :meals="meals.mealsToday" :pending="pendingToday" />
-        <DayCompletePrompt v-if="showDayPrompt" class="g g--day" :completed="meals.todayCompleted" :day="meals.today" @confirm="completeDay" />
+        <DayCompletePrompt v-if="showDayPrompt" class="g g--day" :completed="meals.todayCompleted" :meals="meals.mealsToday.length" @confirm="completeDay" />
       </div>
       <div class="col col--side">
         <CardTeaser v-if="meals.loadedAt !== null || meals.fromCache" class="g g--teaser" :unopened="meals.unopenedCards" :card-today="meals.cardToday" />

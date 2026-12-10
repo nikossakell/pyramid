@@ -1,7 +1,8 @@
 /**
  * Screenshots κάθε οθόνης σε 360 / 768 / 1024 / 1440 px (Στάδιο 4 του responsive) με Playwright Chromium,
  * on a local backend (backend/README.md: make seed + scripts/create_participant.py) and `npm run dev`. Έξοδος: frontend/screenshots/ (στο .gitignore).
- * Σε κάθε πλάτος ελέγχει: καμία οριζόντια κύλιση, HelpButton ορατό, Tab φτάνει σε όλα τα κουμπιά, Esc κλείνει dialogs.
+ * Σε κάθε πλάτος ελέγχει: καμία οριζόντια κύλιση, το μενού προφίλ μέσα στην οθόνη, Tab φτάνει σε όλα τα κουμπιά,
+ * Esc κλείνει dialogs.
  *
  *   PYRAMID_KEY=<κλειδί παιδιού> node scripts/screenshots.mjs [--only S04,S05] [--widths 360,1440]
  *
@@ -34,7 +35,8 @@ async function shoot(p) {
 const SCENES = [
   { id: 'S02-login', path: '/login', anon: true },
   { id: 'S02-login-nokey', path: '/login', anon: true, act: async (p) => p.getByRole('button', { name: 'Δεν έχω κλειδί' }).click() },
-  { id: 'M01-help', path: '/login', anon: true, act: async (p) => p.getByRole('button', { name: /Βοήθεια/ }).click() },
+  { id: 'M01-help', path: '/profile?s=settings', act: async (p) => p.getByRole('button', { name: /Γραμμές υποστήριξης/ }).click() },
+  { id: 'C03-profile-menu', path: '/today', act: async (p) => p.getByRole('button', { name: 'Προφίλ', exact: true }).click() },
   { id: 'S04-today', path: '/today' },
   { id: 'S05-newlog', path: '/today', act: async (p) => p.locator('nav a[href="/log"]:visible').first().click() },
   { id: 'M04-camera-permission', path: '/today', act: async (p) => {
@@ -47,13 +49,11 @@ const SCENES = [
   { id: 'S08-confirm', path: '/log/camera', act: shoot },
   { id: 'S11-saved', path: '/log/camera', act: async (p) => {
     await shoot(p)
-    // Άλμπουμ: ένα φαγητό τη φορά. Το κουμπί κάτω λέει τι λείπει και, πατημένο, πηγαίνει εκεί.
+    // Άλμπουμ: ένα φαγητό τη φορά. Το κουμπί κάτω λέει τι λείπει και, πατημένο, πηγαίνει εκεί (μόνο «δεν βρέθηκε»).
     for (let n = 0; n < 12; n++) {
       const cand = p.locator('button.cand:not(.cand--search):visible').first()
       if (await cand.count()) { await cand.click(); await p.waitForTimeout(350); continue }
-      const radio = p.getByRole('radiogroup', { name: /Μερίδα για/ }).getByRole('radio').first()
       if (await p.getByRole('button', { name: /Σωστό, αποθήκευσε/ }).count()) break
-      if (await radio.count()) { await radio.click(); await p.waitForTimeout(350) }
       await p.locator('button.cta:visible').first().click(); await p.waitForTimeout(350)
     }
     await p.getByRole('button', { name: /Σωστό, αποθήκευσε/ }).click()
@@ -69,11 +69,12 @@ const SCENES = [
     await p.waitForTimeout(300)
   } },
   { id: 'S10-search-group', path: '/log/search', act: async (p) => p.locator('.cat:visible').first().click() },
-  { id: 'S01-splash', path: '/', anon: true },
+  { id: 'S01-splash', path: '/app', anon: true },
   { id: 'S19-study-end', path: '/study-ended', anon: true },
   { id: 'S20-error', path: '/error', anon: true },
   { id: 'S21-not-yet', path: '/not-yet', anon: true },
-  { id: 'S17-profile', path: '/profile' },
+  { id: 'S17-appearance', path: '/profile?s=appearance' },
+  { id: 'S17-settings', path: '/profile?s=settings' },
   { id: 'S18-privacy', path: '/privacy' },
   { id: 'S13-chat', path: '/chat' },
   { id: 'S14-cards', path: '/cards' },
@@ -95,11 +96,10 @@ async function checks(page, width, id) {
   const problems = []
   const scrollX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   if (scrollX > 1) problems.push(`οριζόντια κύλιση ${scrollX}px`)
-  const help = page.getByRole('button', { name: /Βοήθεια/ }).first()
-  if (!(await help.isVisible().catch(() => false))) problems.push('HelpButton μη ορατό')
-  else {
-    const box = await help.boundingBox()
-    if (box && (box.x + box.width > width + 1 || box.y < 0)) problems.push('HelpButton εκτός οθόνης')
+  const menu = page.getByRole('button', { name: 'Προφίλ', exact: true }).first()
+  if (await menu.isVisible().catch(() => false)) {
+    const box = await menu.boundingBox()
+    if (box && (box.x + box.width > width + 1 || box.y < 0)) problems.push('μενού προφίλ εκτός οθόνης')
   }
   // Tab: κάθε κουμπί/σύνδεσμος που φαίνεται πρέπει να παίρνει εστίαση
   const unreachable = await page.evaluate(() => {

@@ -1,0 +1,675 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T19:19:03+00:00",
+  "title": "Design System: PYRAMID",
+  "extensions": {
+    "colorMeta": {
+      "action-orange": {
+        "role": "primary",
+        "displayName": "Action Orange",
+        "canonical": "#ff5a1f",
+        "tonalRamp": [
+          "oklch(15% 0.032 38)",
+          "oklch(26% 0.070 38)",
+          "oklch(38% 0.108 38)",
+          "oklch(49% 0.147 38)",
+          "oklch(61% 0.185 38)",
+          "oklch(72% 0.198 38)",
+          "oklch(84% 0.159 38)",
+          "oklch(95% 0.121 38)"
+        ]
+      },
+      "action-orange-pressed": {
+        "role": "primary",
+        "displayName": "Action Orange Pressed",
+        "canonical": "#e84a12",
+        "tonalRamp": [
+          "oklch(15% 0.048 37)",
+          "oklch(26% 0.085 37)",
+          "oklch(38% 0.122 37)",
+          "oklch(49% 0.159 37)",
+          "oklch(61% 0.197 37)",
+          "oklch(72% 0.172 37)",
+          "oklch(84% 0.135 37)",
+          "oklch(95% 0.098 37)"
+        ]
+      },
+      "help-yellow": {
+        "role": "tertiary",
+        "displayName": "Help Yellow",
+        "canonical": "#ffc629",
+        "tonalRamp": [
+          "oklch(15% 0.025 86)",
+          "oklch(26% 0.025 86)",
+          "oklch(38% 0.040 86)",
+          "oklch(49% 0.070 86)",
+          "oklch(61% 0.100 86)",
+          "oklch(72% 0.131 86)",
+          "oklch(84% 0.161 86)",
+          "oklch(95% 0.141 86)"
+        ]
+      },
+      "help-yellow-pressed": {
+        "role": "tertiary",
+        "displayName": "Help Yellow Pressed",
+        "canonical": "#eab106",
+        "tonalRamp": [
+          "oklch(15% 0.024 85)",
+          "oklch(26% 0.025 85)",
+          "oklch(38% 0.055 85)",
+          "oklch(49% 0.084 85)",
+          "oklch(61% 0.114 85)",
+          "oklch(72% 0.143 85)",
+          "oklch(84% 0.150 85)",
+          "oklch(95% 0.120 85)"
+        ]
+      },
+      "help-surface": {
+        "role": "tertiary",
+        "displayName": "Help Sheet Cream",
+        "canonical": "#fff4d6",
+        "tonalRamp": [
+          "oklch(15% 0.006 90)",
+          "oklch(26% 0.006 90)",
+          "oklch(38% 0.006 90)",
+          "oklch(49% 0.010 90)",
+          "oklch(61% 0.017 90)",
+          "oklch(72% 0.025 90)",
+          "oklch(84% 0.032 90)",
+          "oklch(95% 0.040 90)"
+        ]
+      },
+      "card-magenta": {
+        "role": "secondary",
+        "displayName": "Card Magenta",
+        "canonical": "#b1318e",
+        "tonalRamp": [
+          "oklch(15% 0.072 341)",
+          "oklch(26% 0.107 341)",
+          "oklch(38% 0.141 341)",
+          "oklch(49% 0.176 341)",
+          "oklch(61% 0.169 341)",
+          "oklch(72% 0.134 341)",
+          "oklch(84% 0.099 341)",
+          "oklch(95% 0.065 341)"
+        ]
+      },
+      "card-magenta-tint": {
+        "role": "secondary",
+        "displayName": "Card Magenta Tint",
+        "canonical": "#f8e4f2",
+        "tonalRamp": [
+          "oklch(15% 0.004 336)",
+          "oklch(26% 0.004 336)",
+          "oklch(38% 0.004 336)",
+          "oklch(49% 0.008 336)",
+          "oklch(61% 0.013 336)",
+          "oklch(72% 0.019 336)",
+          "oklch(84% 0.024 336)",
+          "oklch(95% 0.028 336)"
+        ]
+      },
+      "group-green": {
+        "role": "tertiary",
+        "displayName": "Group Green",
+        "canonical": "#23843a",
+        "tonalRamp": [
+          "oklch(15% 0.053 147)",
+          "oklch(26% 0.079 147)",
+          "oklch(38% 0.105 147)",
+          "oklch(49% 0.130 147)",
+          "oklch(61% 0.126 147)",
+          "oklch(72% 0.100 147)",
+          "oklch(84% 0.075 147)",
+          "oklch(95% 0.049 147)"
+        ]
+      },
+      "absent-grey": {
+        "role": "neutral",
+        "displayName": "Absent Grey",
+        "canonical": "#8b92a3",
+        "tonalRamp": [
+          "oklch(15% 0.005 268)",
+          "oklch(26% 0.010 268)",
+          "oklch(38% 0.015 268)",
+          "oklch(49% 0.019 268)",
+          "oklch(61% 0.024 268)",
+          "oklch(72% 0.024 268)",
+          "oklch(84% 0.019 268)",
+          "oklch(95% 0.014 268)"
+        ]
+      },
+      "cover-navy": {
+        "role": "neutral",
+        "displayName": "Cover Navy",
+        "canonical": "#101c45",
+        "tonalRamp": [
+          "oklch(15% 0.067 268)",
+          "oklch(26% 0.076 268)",
+          "oklch(38% 0.062 268)",
+          "oklch(49% 0.047 268)",
+          "oklch(61% 0.033 268)",
+          "oklch(72% 0.019 268)",
+          "oklch(84% 0.012 268)",
+          "oklch(95% 0.012 268)"
+        ]
+      },
+      "cover-navy-raised": {
+        "role": "neutral",
+        "displayName": "Cover Navy Raised",
+        "canonical": "#1c2c66",
+        "tonalRamp": [
+          "oklch(15% 0.076 268)",
+          "oklch(26% 0.095 268)",
+          "oklch(38% 0.094 268)",
+          "oklch(49% 0.075 268)",
+          "oklch(61% 0.056 268)",
+          "oklch(72% 0.037 268)",
+          "oklch(84% 0.018 268)",
+          "oklch(95% 0.016 268)"
+        ]
+      },
+      "page-white": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "page-alt": {
+        "role": "neutral",
+        "displayName": "Page Alt",
+        "canonical": "#f3f5f9",
+        "tonalRamp": [
+          "oklch(15% 0.001 265)",
+          "oklch(26% 0.001 265)",
+          "oklch(38% 0.001 265)",
+          "oklch(49% 0.001 265)",
+          "oklch(61% 0.002 265)",
+          "oklch(72% 0.003 265)",
+          "oklch(84% 0.005 265)",
+          "oklch(95% 0.006 265)"
+        ]
+      },
+      "slot-grey": {
+        "role": "neutral",
+        "displayName": "Slot Grey",
+        "canonical": "#e8ebf2",
+        "tonalRamp": [
+          "oklch(15% 0.001 267)",
+          "oklch(26% 0.001 267)",
+          "oklch(38% 0.001 267)",
+          "oklch(49% 0.003 267)",
+          "oklch(61% 0.005 267)",
+          "oklch(72% 0.006 267)",
+          "oklch(84% 0.008 267)",
+          "oklch(95% 0.010 267)"
+        ]
+      },
+      "slot-grey-pressed": {
+        "role": "neutral",
+        "displayName": "Slot Grey Pressed",
+        "canonical": "#dde1ea",
+        "tonalRamp": [
+          "oklch(15% 0.002 267)",
+          "oklch(26% 0.002 267)",
+          "oklch(38% 0.002 267)",
+          "oklch(49% 0.004 267)",
+          "oklch(61% 0.007 267)",
+          "oklch(72% 0.009 267)",
+          "oklch(84% 0.011 267)",
+          "oklch(95% 0.012 267)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#c8cedb",
+        "tonalRamp": [
+          "oklch(15% 0.003 266)",
+          "oklch(26% 0.003 266)",
+          "oklch(38% 0.005 266)",
+          "oklch(49% 0.008 266)",
+          "oklch(61% 0.012 266)",
+          "oklch(72% 0.015 266)",
+          "oklch(84% 0.019 266)",
+          "oklch(95% 0.016 266)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0d1220",
+        "tonalRamp": [
+          "oklch(15% 0.028 268)",
+          "oklch(26% 0.026 268)",
+          "oklch(38% 0.021 268)",
+          "oklch(49% 0.015 268)",
+          "oklch(61% 0.010 268)",
+          "oklch(72% 0.004 268)",
+          "oklch(84% 0.004 268)",
+          "oklch(95% 0.004 268)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#4f5770",
+        "tonalRamp": [
+          "oklch(15% 0.021 271)",
+          "oklch(26% 0.029 271)",
+          "oklch(38% 0.037 271)",
+          "oklch(49% 0.040 271)",
+          "oklch(61% 0.032 271)",
+          "oklch(72% 0.024 271)",
+          "oklch(84% 0.017 271)",
+          "oklch(95% 0.009 271)"
+        ]
+      },
+      "ink-pressed": {
+        "role": "neutral",
+        "displayName": "Ink Pressed",
+        "canonical": "#262c3d",
+        "tonalRamp": [
+          "oklch(15% 0.025 269)",
+          "oklch(26% 0.031 269)",
+          "oklch(38% 0.028 269)",
+          "oklch(49% 0.022 269)",
+          "oklch(61% 0.016 269)",
+          "oklch(72% 0.010 269)",
+          "oklch(84% 0.005 269)",
+          "oklch(95% 0.005 269)"
+        ]
+      },
+      "sticker-face": {
+        "role": "neutral",
+        "displayName": "Sticker Face",
+        "canonical": "#ffe6d8",
+        "tonalRamp": [
+          "oklch(15% 0.005 51)",
+          "oklch(26% 0.005 51)",
+          "oklch(38% 0.005 51)",
+          "oklch(49% 0.009 51)",
+          "oklch(61% 0.015 51)",
+          "oklch(72% 0.022 51)",
+          "oklch(84% 0.028 51)",
+          "oklch(95% 0.033 51)"
+        ]
+      },
+      "dark-page": {
+        "role": "neutral",
+        "displayName": "Dark Page",
+        "canonical": "#0b1330",
+        "tonalRamp": [
+          "oklch(15% 0.054 269)",
+          "oklch(26% 0.053 269)",
+          "oklch(38% 0.042 269)",
+          "oklch(49% 0.031 269)",
+          "oklch(61% 0.020 269)",
+          "oklch(72% 0.010 269)",
+          "oklch(84% 0.009 269)",
+          "oklch(95% 0.009 269)"
+        ]
+      },
+      "dark-slot": {
+        "role": "neutral",
+        "displayName": "Dark Slot",
+        "canonical": "#16214c",
+        "tonalRamp": [
+          "oklch(15% 0.066 269)",
+          "oklch(26% 0.081 269)",
+          "oklch(38% 0.066 269)",
+          "oklch(49% 0.051 269)",
+          "oklch(61% 0.037 269)",
+          "oklch(72% 0.022 269)",
+          "oklch(84% 0.012 269)",
+          "oklch(95% 0.012 269)"
+        ]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Dark Line",
+        "canonical": "#2b386b",
+        "tonalRamp": [
+          "oklch(15% 0.060 271)",
+          "oklch(26% 0.076 271)",
+          "oklch(38% 0.087 271)",
+          "oklch(49% 0.070 271)",
+          "oklch(61% 0.054 271)",
+          "oklch(72% 0.037 271)",
+          "oklch(84% 0.021 271)",
+          "oklch(95% 0.013 271)"
+        ]
+      },
+      "dark-cover": {
+        "role": "neutral",
+        "displayName": "Dark Cover",
+        "canonical": "#060c24",
+        "tonalRamp": [
+          "oklch(15% 0.050 269)",
+          "oklch(26% 0.043 269)",
+          "oklch(38% 0.033 269)",
+          "oklch(49% 0.024 269)",
+          "oklch(61% 0.015 269)",
+          "oklch(72% 0.008 269)",
+          "oklch(84% 0.008 269)",
+          "oklch(95% 0.008 269)"
+        ]
+      },
+      "dark-ink-muted": {
+        "role": "neutral",
+        "displayName": "Dark Ink Muted",
+        "canonical": "#b9c0d6",
+        "tonalRamp": [
+          "oklch(15% 0.005 272)",
+          "oklch(26% 0.005 272)",
+          "oklch(38% 0.010 272)",
+          "oklch(49% 0.016 272)",
+          "oklch(61% 0.022 272)",
+          "oklch(72% 0.027 272)",
+          "oklch(84% 0.031 272)",
+          "oklch(95% 0.025 272)"
+        ]
+      },
+      "dark-sticker-face": {
+        "role": "neutral",
+        "displayName": "Dark Sticker Face",
+        "canonical": "#3a2a3a",
+        "tonalRamp": [
+          "oklch(15% 0.027 326)",
+          "oklch(26% 0.033 326)",
+          "oklch(38% 0.032 326)",
+          "oklch(49% 0.025 326)",
+          "oklch(61% 0.019 326)",
+          "oklch(72% 0.012 326)",
+          "oklch(84% 0.006 326)",
+          "oklch(95% 0.005 326)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Screen headlines; 900 italic caps."
+      },
+      "food-name": {
+        "displayName": "Food Name",
+        "purpose": "Focused food in S08 (52px expanded)."
+      },
+      "cover-title": {
+        "displayName": "Cover Title",
+        "purpose": "TopBar title and S08 cover headline (40px expanded)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and day-page titles."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Primary button and CTA labels (22-23px)."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Questions and sub-heads; waiting CTA voice."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose and instructions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Meta and statuses."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Pager and small notes."
+      }
+    },
+    "shadows": [
+      {
+        "name": "recess",
+        "value": "inset 0 2px 6px rgba(13, 18, 32, 0.1)",
+        "purpose": "Album slots waiting for a sticker."
+      },
+      {
+        "name": "sticker",
+        "value": "0 4px 7px -2px rgba(13, 18, 32, 0.32)",
+        "purpose": "Food stickers."
+      },
+      {
+        "name": "ring-panel",
+        "value": "0 0 0 1.5px #c8cedb, 0 18px 30px -24px rgba(13, 18, 32, 0.5)",
+        "purpose": "Expanded side panels (S08, S12)."
+      },
+      {
+        "name": "cover-lift",
+        "value": "0 0 0 4px #101c45, 0 8px 16px -6px rgba(0, 0, 0, 0.5)",
+        "purpose": "Raised log button on BottomNav."
+      },
+      {
+        "name": "sheet",
+        "value": "0 -8px 32px rgba(13, 18, 32, 0.18)",
+        "purpose": "Bottom sheets."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Entrances and press feedback."
+      },
+      {
+        "name": "motion-slide",
+        "value": "240ms",
+        "purpose": "S08 next food enters from 36px aside; exit runs at half duration (120ms ease-in) 24px the other way."
+      },
+      {
+        "name": "motion",
+        "value": "180ms",
+        "purpose": "Colour and state transitions."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97) over 160ms ease-out",
+        "purpose": "Every pressable; removed under reduced motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "--motion: 0ms; --motion-slide: 0ms",
+        "purpose": "Set by prefers-reduced-motion or data-motion='reduce'; spinners slow to 2s."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "<600px"
+      },
+      {
+        "name": "medium",
+        "value": "600px"
+      },
+      {
+        "name": "expanded",
+        "value": "1024px"
+      },
+      {
+        "name": "expanded-panel",
+        "value": "1280px"
+      }
+    ],
+    "reserved": {
+      "foil": {
+        "value": "conic-gradient(from 210deg, #f3c5e6, #ffe7a3, #bde9ff, #d7c4ff, #ffc9b5, #f3c5e6)",
+        "purpose": "Newly granted card only; no shipped use yet."
+      }
+    },
+    "provenance": [
+      {
+        "file": "frontend/public/logo-mark.svg",
+        "source": "docs/design/logo_svg.svg",
+        "note": "Unmodified copy."
+      },
+      {
+        "file": "frontend/public/logo-full-dark.png",
+        "source": "docs/design/logo_full.png",
+        "note": "Derived locally with PIL for the navy SideNav: wordmark alpha from distance-to-white, wordmark recoloured white, mark kept. Stopgap until the designer supplies a vector white wordmark."
+      },
+      {
+        "file": "frontend/public/fonts/*.woff2",
+        "source": "Google Fonts: Sofia Sans v20, Sofia Sans Extra Condensed Italic v6 (greek + latin subsets)",
+        "note": "OFL; self-hosted so no third-party request carries the child's IP."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary CTA",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one orange action per screen; ink label in condensed italic caps.",
+      "html": "<button class=\"ds-cta\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7\"/></svg>Σωστό, αποθήκευσε</button>",
+      "css": ".ds-cta { min-height: 58px; width: 100%; border-radius: 16px; border: 0; background: var(--color-primary, #ff5a1f); color: var(--color-on-primary, #0d1220); padding: 8px 16px; font-family: var(--font-display, 'Sofia Sans Extra Condensed', 'Sofia Sans', 'Arial Narrow', sans-serif); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 23px; line-height: 1; letter-spacing: 0.01em; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background-color 180ms ease, transform 160ms cubic-bezier(0.23,1,0.32,1), filter 180ms ease; } .ds-cta:hover { filter: brightness(0.96); } .ds-cta:active { transform: scale(0.97); background: var(--color-primary-pressed, #e84a12); } .ds-cta:focus-visible { outline: 3px solid var(--color-primary, #ff5a1f); outline-offset: 2px; }"
+    },
+    {
+      "name": "Waiting CTA",
+      "kind": "button",
+      "refersTo": "cta-waiting",
+      "description": "The CTA before the meal can be saved: names what is missing and jumps to it.",
+      "html": "<button class=\"ds-cta-wait\"><span class=\"ds-dot\"></span>Διάλεξε μερίδα για «Ψωμί»</button>",
+      "css": ".ds-cta-wait { min-height: 58px; width: 100%; border-radius: 16px; border: 0; background: var(--color-surface, #e8ebf2); color: var(--color-text, #0d1220); padding: 8px 16px; font-family: var(--font-body, 'Sofia Sans', sans-serif); font-weight: 800; font-size: 15.5px; line-height: 1.25; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: transform 160ms cubic-bezier(0.23,1,0.32,1); } .ds-cta-wait:active { transform: scale(0.97); } .ds-cta-wait:focus-visible { outline: 3px solid #ff5a1f; outline-offset: 2px; } .ds-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--color-primary, #ff5a1f); flex: none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined alternative action.",
+      "html": "<button class=\"ds-btn-sec\">Ψάξε φαγητό</button>",
+      "css": ".ds-btn-sec { height: 56px; width: 100%; border-radius: 16px; border: 2px solid var(--color-ink, #0d1220); background: var(--color-bg, #fff); color: var(--color-text, #0d1220); font-family: var(--font-body, 'Sofia Sans', sans-serif); font-weight: 800; font-size: 16px; cursor: pointer; transition: transform 160ms cubic-bezier(0.23,1,0.32,1); } .ds-btn-sec:hover { background: var(--color-bg-alt, #f3f5f9); } .ds-btn-sec:active { transform: scale(0.97); background: var(--color-surface, #e8ebf2); } .ds-btn-sec:focus-visible { outline: 3px solid #ff5a1f; outline-offset: 2px; }"
+    },
+    {
+      "name": "Help Button",
+      "kind": "button",
+      "refersTo": "help-button",
+      "description": "Yellow pill on the navy cover; the only use of yellow.",
+      "html": "<div class=\"ds-cover\"><button class=\"ds-help\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M5.6 5.6l3.6 3.6 M14.8 14.8l3.6 3.6 M18.4 5.6l-3.6 3.6 M9.2 14.8l-3.6 3.6\"/></svg>Βοήθεια</button></div>",
+      "css": ".ds-cover { background: var(--color-navy, #101c45); padding: 8px 12px; display: flex; justify-content: flex-end; } .ds-help { height: 44px; padding: 0 15px 0 11px; border-radius: 999px; border: 0; background: var(--color-help, #ffc629); color: var(--color-on-primary, #0d1220); font-family: var(--font-body, 'Sofia Sans', sans-serif); font-weight: 800; font-size: 14.5px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: transform 160ms cubic-bezier(0.23,1,0.32,1); } .ds-help:active { transform: scale(0.97); background: var(--color-help-pressed, #eab106); } .ds-help:focus-visible { outline: 3px solid #ff5a1f; outline-offset: 2px; }"
+    },
+    {
+      "name": "Bottom Navigation",
+      "kind": "nav",
+      "refersTo": "nav-tab-active",
+      "description": "Navy cover bar; orange active pill with ink icon; tilted orange log button.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-tab ds-tab--on\" href=\"#\"><span class=\"ds-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M4 11l8-7 8 7v9H4z\"/></svg></span><span>Σήμερα</span></a><a class=\"ds-tab\" href=\"#\"><span class=\"ds-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2\"/></svg></span><span>Ιστορικό</span></a><a class=\"ds-tab ds-tab--log\" href=\"#\"><span class=\"ds-fab\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></span><span>Καταγραφή</span></a><a class=\"ds-tab\" href=\"#\"><span class=\"ds-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M4 5h16v11H9l-5 4z\"/></svg></span><span>Βοηθός</span></a><a class=\"ds-tab\" href=\"#\"><span class=\"ds-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M6 4h9v14H6z M15 7l3 1-3 11-6-2\"/></svg></span><span>Κάρτες</span></a></nav>",
+      "css": ".ds-nav { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); align-items: start; height: 84px; padding: 30px 6px 20px; background: var(--color-navy, #101c45); font-family: var(--font-body, 'Sofia Sans', sans-serif); } .ds-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 56px; text-decoration: none; color: rgba(255,255,255,0.76); font-size: 12.5px; font-weight: 600; line-height: 1; } .ds-tab:hover { color: #fff; } .ds-tab:focus-visible { outline: 3px solid #ff5a1f; outline-offset: 2px; border-radius: 12px; } .ds-tab--on { color: #fff; font-weight: 800; } .ds-pill { width: 56px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: background-color 180ms ease; } .ds-tab--on .ds-pill { background: var(--color-primary, #ff5a1f); color: var(--color-on-primary, #0d1220); } .ds-tab--log { justify-content: flex-end; gap: 4px; color: #fff; font-weight: 800; } .ds-fab { width: 58px; height: 58px; margin-top: -30px; border-radius: 18px; background: var(--color-primary, #ff5a1f); color: var(--color-on-primary, #0d1220); display: grid; place-items: center; transform: rotate(-6deg); box-shadow: 0 0 0 4px var(--color-navy, #101c45), 0 8px 16px -6px rgba(0,0,0,0.5); transition: transform 160ms cubic-bezier(0.23,1,0.32,1); } .ds-tab--log:active .ds-fab { transform: rotate(-6deg) scale(0.95); }"
+    },
+    {
+      "name": "Food Sticker in Slot",
+      "kind": "custom",
+      "refersTo": "sticker-slot",
+      "description": "Die-cut food sticker (group pictogram or initial) sitting in a recessed album slot.",
+      "html": "<div class=\"ds-slot\"><span class=\"ds-pager\">2 από 4</span><span class=\"ds-stk\"><svg width=\"68\" height=\"68\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 7c-4-2-8 1-8 6 0 4 3 8 5 8 1 0 2-1 3-1s2 1 3 1c2 0 5-4 5-8 0-5-4-8-8-6z M12 7V4\"/></svg></span></div>",
+      "css": ".ds-slot { position: relative; height: 178px; border-radius: 22px; background: var(--color-surface, #e8ebf2); box-shadow: inset 0 2px 6px rgba(13,18,32,0.1); display: grid; place-items: center; font-family: var(--font-body, 'Sofia Sans', sans-serif); } .ds-pager { position: absolute; top: 12px; left: 14px; font-weight: 700; font-size: 13px; color: var(--color-text-muted, #4f5770); font-variant-numeric: tabular-nums; } .ds-stk { width: 136px; height: 136px; display: inline-grid; place-items: center; box-sizing: border-box; border: 8px solid #fff; border-radius: 44% 52% 48% 50% / 50% 46% 54% 48%; background: var(--color-sticker, #ffe6d8); color: var(--color-text, #0d1220); box-shadow: 0 4px 7px -2px rgba(13,18,32,0.32); transform: rotate(-4deg); transition: transform 240ms cubic-bezier(0.23,1,0.32,1); } .ds-slot:hover .ds-stk { transform: rotate(-2deg); }"
+    },
+    {
+      "name": "Portion Selector",
+      "kind": "custom",
+      "refersTo": "portion-tile",
+      "description": "Three heap tiles, no numbers; dashed orange until answered, navy when chosen.",
+      "html": "<div class=\"ds-sel\" role=\"radiogroup\"><button class=\"ds-opt\" role=\"radio\" aria-checked=\"false\"><svg width=\"54\" height=\"38\" viewBox=\"0 0 30 21\"><path d=\"M9 19c1-4 3.5-6 6-6s5 2 6 6Z\" fill=\"currentColor\"/><path d=\"M1 19.5h28\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg><span>Μικρή</span></button><button class=\"ds-opt\" role=\"radio\" aria-checked=\"true\"><svg width=\"54\" height=\"38\" viewBox=\"0 0 30 21\"><path d=\"M6 19c1.5-6 5-9 9-9s7.5 3 9 9Z\" fill=\"currentColor\"/><path d=\"M1 19.5h28\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg><span>Μεσαία</span></button><button class=\"ds-opt\" role=\"radio\" aria-checked=\"false\"><svg width=\"54\" height=\"38\" viewBox=\"0 0 30 21\"><path d=\"M2.5 19c2-8.5 7-12.5 12.5-12.5S25.5 10.5 27.5 19Z\" fill=\"currentColor\"/><path d=\"M1 19.5h28\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg><span>Μεγάλη</span></button></div>",
+      "css": ".ds-sel { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; } .ds-opt { height: 92px; border-radius: 16px; border: 2px solid var(--color-line, #c8cedb); background: var(--color-bg, #fff); color: var(--color-text, #0d1220); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 4px 12px; font-family: var(--font-display, 'Sofia Sans Extra Condensed', 'Sofia Sans', 'Arial Narrow', sans-serif); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: 20px; line-height: 1; cursor: pointer; transition: transform 160ms cubic-bezier(0.23,1,0.32,1); } .ds-opt svg { color: var(--color-absent, #8b92a3); } .ds-opt:hover:not([aria-checked='true']) { background: var(--color-bg-alt, #f3f5f9); } .ds-opt:active { transform: scale(0.97); } .ds-opt:focus-visible { outline: 3px solid #ff5a1f; outline-offset: 2px; } .ds-opt[aria-checked='true'] { background: var(--color-navy, #101c45); border-color: var(--color-navy, #101c45); color: #fff; } .ds-opt[aria-checked='true'] svg { color: var(--color-primary, #ff5a1f); }"
+    },
+    {
+      "name": "Labels and Group Chip",
+      "kind": "chip",
+      "refersTo": "ai-label",
+      "description": "Magenta AI label, ink 'you added' label, green present-group chip.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-ai\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linejoin=\"round\"><path d=\"M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z\"/></svg>πρόταση AI</span><span class=\"ds-you\">πρόσθεσες εσύ</span><span class=\"ds-g\">Φρούτα</span></div>",
+      "css": ".ds-chips { display: flex; gap: 8px; align-items: center; font-family: var(--font-body, 'Sofia Sans', sans-serif); } .ds-ai, .ds-you { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px; color: #fff; font-weight: 800; font-size: 12px; } .ds-ai { background: var(--color-secondary, #b1318e); } .ds-you { background: var(--color-ink, #0d1220); color: var(--color-on-ink, #fff); } .ds-g { height: 34px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; background: var(--color-positive, #23843a); color: #fff; font-weight: 700; font-size: 13.5px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "56px field; navy border and orange glow on focus; errors in ink, never red.",
+      "html": "<label class=\"ds-field\"><span>Τι έφαγες;</span><input class=\"ds-input\" placeholder=\"π.χ. φακές\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: var(--font-body, 'Sofia Sans', sans-serif); font-weight: 700; font-size: 14px; } .ds-input { min-height: 56px; border-radius: 14px; border: 2px solid var(--color-absent, #8b92a3); padding: 0 16px; font: inherit; font-weight: 400; font-size: 18px; background: var(--color-bg, #fff); color: var(--color-text, #0d1220); } .ds-input:focus, .ds-input:focus-visible { outline: none; border-color: var(--color-navy, #101c45); box-shadow: 0 0 0 3px rgba(255,90,31,0.35); }"
+    },
+    {
+      "name": "Day Page",
+      "kind": "card",
+      "description": "A history day as an album page: title, green group icons, meal rows with overlapping stickers.",
+      "html": "<article class=\"ds-day\"><header class=\"ds-dh\"><h3>Τρίτη</h3><span class=\"ds-gi\">✓</span></header><a class=\"ds-meal\" href=\"#\"><span class=\"ds-mt\"><b>Μεσημεριανό</b><span>Φακές, ψωμί</span></span><span class=\"ds-th\"><span class=\"ds-s\">Φ</span><span class=\"ds-s\">Ψ</span></span></a></article>",
+      "css": ".ds-day { border-radius: 18px; background: var(--color-bg, #fff); box-shadow: 0 0 0 1.5px var(--color-line, #c8cedb); overflow: hidden; font-family: var(--font-body, 'Sofia Sans', sans-serif); } .ds-dh { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px 14px; } .ds-dh h3 { margin: 0; font-family: var(--font-display, 'Sofia Sans Extra Condensed', 'Sofia Sans', 'Arial Narrow', sans-serif); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 26px; line-height: 1; } .ds-gi { margin-left: auto; width: 26px; height: 26px; border-radius: 8px; background: var(--color-positive, #23843a); color: #fff; display: inline-grid; place-items: center; font-size: 13px; } .ds-meal { min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 14px; border-top: 1px solid var(--color-surface, #e8ebf2); color: inherit; text-decoration: none; } .ds-meal:hover { background: var(--color-bg-alt, #f3f5f9); } .ds-meal:focus-visible { outline: 3px solid #ff5a1f; outline-offset: -3px; } .ds-mt { flex: 1; display: flex; flex-direction: column; gap: 3px; } .ds-mt b { font-weight: 800; font-size: 15px; } .ds-mt span { font-size: 13.5px; color: var(--color-text-muted, #4f5770); } .ds-th { display: flex; padding-left: 10px; } .ds-s { margin-left: -10px; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid #fff; border-radius: 44% 52% 48% 50% / 50% 46% 54% 48%; background: var(--color-sticker, #ffe6d8); box-shadow: 0 4px 7px -2px rgba(13,18,32,0.32); display: inline-grid; place-items: center; font-family: var(--font-display, 'Sofia Sans Extra Condensed', 'Sofia Sans', 'Arial Narrow', sans-serif); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 18px; transform: rotate(-4deg); } .ds-s + .ds-s { transform: rotate(4deg); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Sticker Album",
+    "overview": "Logging a meal is filling a sticker album. A navy cover holds every header and the navigation; the pages are white, with recessed grey slots waiting to be filled. Each food is a die-cut sticker. The child checks one food at a time, and «Σωστό» sticks the meal onto that day's page. History is the album: one page per day.\n\nThe system is kiosk-plain and tactile, not playful-cute. Display type is tall, heavy, italic caps; UI type is a calm grotesque. Colour is spent by role, never by mood: one orange for the one action, yellow only for Help, magenta only for AI and cards, green only for a food group that is present. Nothing is scored, ranked, counted or marked red. Slight tilts (−6° to +5°) on stickers, the cover mark and the log button are the world's native \"hand-stuck\" gesture.\n\nFonts and logo are served from the app itself: no third-party font or asset requests, because a request to a third party would leak the child's IP address outside the university.",
+    "keyCharacteristics": [
+      "Navy cover shell (TopBar, BottomNav, SideNav) over white album pages.",
+      "Recessed grey slots (inset shadow) and raised white-edged stickers (soft drop shadow): the only two depths.",
+      "Sofia Sans Extra Condensed 900 italic caps for names, titles and the main action; Sofia Sans for everything else.",
+      "One-at-a-time confirmation (S08) with a strip on the cover kept in sync with the focused sticker.",
+      "Fixed semantic colour roles, identical in light and dark themes for text on orange and yellow."
+    ],
+    "rules": [
+      {
+        "name": "The One Job Rule",
+        "body": "Each hue has one meaning. Orange is the action, yellow is Help, magenta is AI and cards, green is \"present\". Never borrow a hue for decoration or emphasis.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-On-Orange Rule",
+        "body": "Text on orange or yellow is always ink (`--color-on-primary`), in every theme. White on orange is forbidden.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Red Rule",
+        "body": "Nothing missing, absent or wrong is ever red. Absent is grey outline; an error is ink on slot grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Caps-Are-Names Rule",
+        "body": "Condensed italic caps are for names, titles and the main action. Instructions, statuses and secondary buttons stay in Sofia Sans sentence case. Greek caps drop their accents (lang=\"el\").",
+        "section": "typography"
+      },
+      {
+        "name": "The Waiting-Voice Rule",
+        "body": "When the primary CTA cannot act yet, it drops to Sofia Sans 800 sentence case on slot grey and says what is missing.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Depths Rule",
+        "body": "Something waiting is recessed; something placed is raised. Do not add a third elevation level for emphasis.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put text on orange and yellow through `--color-on-primary` (ink), in every theme.",
+      "**Do** keep one orange action per screen; when it cannot act yet, make it name what is missing and jump there.",
+      "**Do** show foods as die-cut stickers with the group pictogram, falling back to the initial letter.",
+      "**Do** draw anything still waiting as a recessed slot or a dashed outline.",
+      "**Do** keep the navy cover on every header and navigation surface, and Help on the cover's right edge.",
+      "**Do** scale every type size by `--text-scale` and keep touch targets at 44px or more.",
+      "**Do** zero all motion through `--motion` and `--motion-slide` so reduced motion covers it.",
+      "**Do** self-host every font and image."
+    ],
+    "donts": [
+      "**Don't** use yellow for anything but Help, or magenta for anything but AI and cards.",
+      "**Don't** use red, or any colour, to mark something missing or absent; absent is a grey outline.",
+      "**Don't** show grams, calories, percentages, scores, streak counts or rarity.",
+      "**Don't** invent per-food sticker illustrations; none are approved.",
+      "**Don't** use foil anywhere except a newly granted card.",
+      "**Don't** set instructions or secondary buttons in condensed italic caps.",
+      "**Don't** load fonts or assets from a third-party CDN."
+    ]
+  }
+}

@@ -29,9 +29,9 @@ from app.services.food_catalog import FoodCatalog
 
 MAX_ITEMS_PER_MEAL = 10       # όπως η προδιαγραφή
 MAX_LIST_RANGE_DAYS = 31      # ΠΡΟΣΧΕΔΙΟ: μέγιστο εύρος του GET /meals και του GET /days
-# ΠΡΟΣΧΕΔΙΟ: «πλήρης ημέρα» μόνο με τουλάχιστον ένα γεύμα. Μια ημέρα «πλήρης» χωρίς γεύματα θα μετρούσε στον rule
-# engine ως μηδενική πρόσληψη και θα έβγαζε «φάε περισσότερο» χωρίς λόγο.
-MIN_MEALS_FOR_COMPLETE_DAY = 1
+# «Πλήρης ημέρα» μόνο με τουλάχιστον δύο γεύματα (ίδιο όριο με το κουμπί «Κατέγραψες όλα τα σημερινά;» του PWA). Μια
+# ημέρα «πλήρης» με ελάχιστα γεύματα θα μετρούσε στον rule engine ως πολύ χαμηλή πρόσληψη χωρίς λόγο.
+MIN_MEALS_FOR_COMPLETE_DAY = 2
 
 
 class MealError(Exception):
@@ -138,7 +138,7 @@ def complete_day(db: Session, participant: Participant, day: date, settings: Set
     _check_day(day, settings, now, "day_out_of_range")
     n_meals = _count_meals(db, participant, day)
     if n_meals < MIN_MEALS_FOR_COMPLETE_DAY:
-        raise MealError(422, "day_has_no_meals")
+        raise MealError(422, "day_has_too_few_meals")
     status = _day_status(db, participant, day)
     if status is None:
         status = DayStatus(participant_id=participant.id, day=day)

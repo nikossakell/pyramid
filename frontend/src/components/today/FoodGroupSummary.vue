@@ -42,7 +42,7 @@ const sentence = computed(() => {
 .ico { position: relative; width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--color-absent); color: var(--color-absent); }
 .cell--on .ico { background: var(--color-positive); color: #fff; border: 0; }
 .tick { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-ink); color: var(--color-on-ink); border: 2px solid var(--color-bg); display: flex; align-items: center; justify-content: center; }
-.lbl { font-size: calc(13px * var(--text-scale)); line-height: 1.25; color: var(--color-text-muted); hyphens: auto; }
-.cell--on .lbl { color: var(--color-text); font-weight: 600; }
+.lbl { font-size: calc(13px * var(--text-scale)); line-height: 1.25; color: var(--color-text-muted); font-weight: 600; hyphens: auto; }
+.cell--on .lbl { color: var(--color-text); }
 .sentence { font-size: calc(15px * var(--text-scale)); line-height: 1.4; padding: 0 4px; }
 </style>

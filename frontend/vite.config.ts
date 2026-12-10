@@ -49,8 +49,22 @@ function serviceWorker(): Plugin {
   }
 }
 
+/** Η σελίδα υποδοχής (public/landing/index.html) σερβίρεται στο / και στο dev server / preview, όπως στον Nginx.
+ *  Η εφαρμογή ξεκινά από το /app. */
+function landingAtRoot(): Plugin {
+  const rewrite = (req: { url?: string }, _res: unknown, next: () => void): void => {
+    if (req.url === '/' || req.url?.startsWith('/?')) req.url = '/landing/index.html'
+    next()
+  }
+  return {
+    name: 'pyramid-landing-at-root',
+    configureServer(server) { server.middlewares.use(rewrite) },
+    configurePreviewServer(server) { server.middlewares.use(rewrite) },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), serviceWorker()],
+  plugins: [landingAtRoot(), vue(), serviceWorker()],
   publicDir: 'public',
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

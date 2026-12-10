@@ -6,7 +6,7 @@
    Το όνομα του cache αλλάζει σε κάθε build (το γράφει το vite.config.ts στη σταθερά VERSION· πηγή: src/sw/sw.js). */
 const VERSION = '__SW_VERSION__';
 const SHELL = `pyramid-shell-${VERSION}`;
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/fonts/fonts.css', '/icons/icon-192.png', '/icons/icon-512.png', '/mark.svg'];
+const PRECACHE = ['/', '/index.html', '/manifest.json', '/fonts/fonts.css', '/icons/icon-192.png', '/icons/icon-512.png', '/logo-mark.svg'];
 const MODEL_SHA256 = '__FOOD_GATE_SHA256__';            // '' σε build χωρίς μοντέλο: το MODELS δεν γράφεται ούτε σβήνεται
 const MODELS_PREFIX = 'pyramid-food-gate-';
 const FACE_SHA256 = '__FACE_GATE_SHA256__';             // face gate (face_gate_params.json)· '' σε build χωρίς μοντέλο

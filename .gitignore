@@ -17,6 +17,7 @@ htmlcov/
 
 # --- Environment / secrets ---
 .env
+.env.txt
 *.env
 !.env.example
 nginx/ssl/*
@@ -92,3 +93,9 @@ frontend/public/models/
 # --- Responsive screenshots (frontend, Στάδιο 4) ---
 frontend/screenshots/
 .claude/
+# design-taste-frontend skill: checker output, Chrome profiles, screenshots, deal history
+.taste-skill/
+
+# impeccable: local cache and personal settings
+.impeccable/hook.cache.json
+.impeccable/config.local.json

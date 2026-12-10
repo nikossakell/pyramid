@@ -88,6 +88,7 @@ function add(f: Food): void {
     router.replace({ name: 'confirm' })
     return
   }
+  if (log.hasFood(f.food_id)) { log.removeFood(f.food_id); return }      // δεύτερο πάτημα στο ✓: βγαίνει από τη λίστα
   if (!log.addFood(f)) ui.toast('Μέχρι εδώ για αυτό το γεύμα. Αποθήκευσέ το και ξεκίνα άλλο.', 'info')
 }
 
@@ -119,7 +120,7 @@ onMounted(() => { if (!meals.groups.length) meals.loadToday().catch(() => {}) })
           <ul class="list">
             <li v-for="f in recent" :key="f.food_id" class="item">
               <span class="txt"><span class="name">{{ f.name_el }}</span><span class="t-caption muted">{{ groupLabel(f.food_group) }}</span></span>
-              <button type="button" class="addbtn" :class="{ 'addbtn--on': log.hasFood(f.food_id) }" :aria-label="`Πρόσθεσε: ${f.name_el}`" @click="add(f)"><Icon :name="log.hasFood(f.food_id) ? 'check' : 'plus'" :size="20" :stroke="2.4" /></button>
+              <button type="button" class="addbtn" :class="{ 'addbtn--on': log.hasFood(f.food_id) }" :aria-pressed="log.hasFood(f.food_id)" :aria-label="log.hasFood(f.food_id) ? `Βγάλε: ${f.name_el}` : `Πρόσθεσε: ${f.name_el}`" @click="add(f)"><Icon :name="log.hasFood(f.food_id) ? 'check' : 'plus'" :size="20" :stroke="2.4" /></button>
             </li>
           </ul>
         </template>
@@ -133,7 +134,7 @@ onMounted(() => { if (!meals.groups.length) meals.loadToday().catch(() => {}) })
                 <span class="name name--light">{{ highlight(f.name_el).pre }}<b>{{ highlight(f.name_el).hit }}</b>{{ highlight(f.name_el).post }}</span>
                 <span class="t-caption muted">{{ groupLabel(f.food_group) }}</span>
               </span>
-              <button type="button" class="addbtn" :class="{ 'addbtn--on': log.hasFood(f.food_id) }" :aria-label="`Πρόσθεσε: ${f.name_el}`" @click="add(f)"><Icon :name="log.hasFood(f.food_id) ? 'check' : 'plus'" :size="20" :stroke="2.4" /></button>
+              <button type="button" class="addbtn" :class="{ 'addbtn--on': log.hasFood(f.food_id) }" :aria-pressed="log.hasFood(f.food_id)" :aria-label="log.hasFood(f.food_id) ? `Βγάλε: ${f.name_el}` : `Πρόσθεσε: ${f.name_el}`" @click="add(f)"><Icon :name="log.hasFood(f.food_id) ? 'check' : 'plus'" :size="20" :stroke="2.4" /></button>
             </li>
           </ul>
           <div v-else-if="noResults" class="notfound">

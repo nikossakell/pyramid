@@ -1,16 +1,15 @@
 <script setup lang="ts">
-// S12β Λεπτομέρεια γεύματος: τρόφιμα με μερίδα ως λέξη, πρόταση ομάδων, χωρίς γραμμάρια. «Διόρθωσε» είναι ΑΠΟΦΑΣΗ
-// και δεν υλοποιείται. M07 DeleteMeal → DELETE /meals/{id}· με ALLOW_MEAL_DELETE=false ο server απαντά 403 → μαύρο toast.
+// S12β Λεπτομέρεια γεύματος: τρόφιμα, πρόταση ομάδων, χωρίς γραμμάρια ή μερίδες. «Διόρθωσε» είναι ΑΠΟΦΑΣΗ
+// και δεν υλοποιείται. M07 DeleteMeal → DELETE /meals/{id} (soft delete στον server, με audit· ALLOW_MEAL_DELETE=true).
 // Κοινό περιεχόμενο για τη σελίδα MealDetailView (compact/medium) και το πάνελ δεξιά του S12 (expanded).
-// Άλμπουμ: τα τρόφιμα ως αυτοκόλλητα σε θέσεις (όνομα + σωρός μερίδας), οι ομάδες ως πράσινα chips.
+// Άλμπουμ: τα τρόφιμα ως αυτοκόλλητα σε θέσεις, οι ομάδες ως πράσινα chips.
 import { computed, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import FoodSticker from '@/components/album/FoodSticker.vue'
-import PortionHeap from '@/components/album/PortionHeap.vue'
 import CenterDialog from '@/components/ui/CenterDialog.vue'
 import { ApiError } from '@/api/client'
-import { deleteMeal, PORTIONS, slotLabel, type Meal } from '@/api/meals'
+import { deleteMeal, slotLabel, type Meal } from '@/api/meals'
 import { weekdayName } from '@/lib/dates'
 import { useMealsStore } from '@/stores/meals'
 import { useUiStore } from '@/stores/ui'
@@ -24,7 +23,6 @@ const confirmOpen = ref(false)
 const deleting = ref(false)
 
 const SOURCE = { camera: 'με φωτογραφία', text: 'με κείμενο', manual: 'με αναζήτηση' } as const
-const portionLabel = (p: string) => PORTIONS.find((x) => x.value === p)?.label ?? p
 const groupList = computed(() => {
   const codes = new Set(props.meal.items.map((i) => i.food_group).filter(Boolean) as string[])
   return meals.shownGroups.filter((g) => codes.has(g.code))
@@ -68,7 +66,6 @@ async function doDelete(): Promise<void> {
       <li v-for="(i, n) in meal.items" :key="i.food_id" class="cell">
         <FoodSticker :name="i.name_el" :group="i.food_group" :size="heading ? 64 : 72" :tilt="n % 2 ? 4 : -5" />
         <b class="name">{{ i.name_el }}</b>
-        <span class="portion"><PortionHeap :portion="i.portion" :width="20" />{{ portionLabel(i.portion) }}</span>
       </li>
     </ul>
     <p v-if="sentence" class="t-body sentence">{{ sentence }}</p>
@@ -97,7 +94,6 @@ async function doDelete(): Promise<void> {
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .cell { border-radius: 16px; background: var(--color-surface); padding: 12px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
 .name { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: calc(18px * var(--text-scale)); line-height: 1; overflow-wrap: anywhere; margin-top: 4px; }
-.portion { display: flex; align-items: center; gap: 4px; font-weight: 700; font-size: calc(12.5px * var(--text-scale)); color: var(--color-text-muted); }
 .sentence { font-weight: 600; }
 .gchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .gchip { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--color-positive); color: #fff; font-weight: 700; font-size: calc(13.5px * var(--text-scale)); }

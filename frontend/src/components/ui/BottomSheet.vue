@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Sheet από κάτω (M01, M02, M04–M06, M08, M10, S05): radius 28, λαβή, scrim που ΞΕΚΙΝΑ ΚΑΤΩ ΑΠΟ ΤΟ TOPBAR, ώστε το HelpButton
-// να μένει ορατό (R7). Esc / scrim κλείνουν (εκτός αν dismissible=false). Focus trap με Tab και επιστροφή της εστίασης
+// Sheet από κάτω (M01, M02, M04–M06, M08, M10, S05): radius 28, λαβή, scrim που ΞΕΚΙΝΑ ΚΑΤΩ ΑΠΟ ΤΟ TOPBAR, ώστε το μενού του
+// να μένει ορατό. Esc / scrim κλείνουν (εκτός αν dismissible=false). Focus trap με Tab και επιστροφή της εστίασης
 // στο στοιχείο που το άνοιξε, σε κάθε πλάτος.
 // expanded (≥ 1024): το component αποφασίζει μόνο του τη μορφή: κεντραρισμένο dialog (max 560 px) ή, με tone='help',
 // συρτάρι 400 px δεξιά (M01), πάνω από όλα. Σε compact/medium η διάταξη είναι η ίδια με πριν.
@@ -87,7 +87,7 @@ watch(() => props.open, async (o) => {
   .panel { width: 100%; max-width: var(--content-max-medium); margin-inline: auto; }
 }
 
-/* expanded: dialog στο κέντρο (max 560 px)· το scrim ξεκινά κάτω από την κεφαλίδα, ώστε το HelpButton να μένει ορατό (R7) */
+/* expanded: dialog στο κέντρο (max 560 px)· το scrim ξεκινά κάτω από την κεφαλίδα */
 @media (min-width: 1024px) {
   .layer { align-items: center; justify-content: center; padding: 24px; }
   .scrim { top: var(--header-height); }

@@ -1,0 +1,102 @@
+<script setup lang="ts">
+// Μενού προφίλ στο TopBar (δεξιά, στη θέση που είχε η «Βοήθεια»): το avatar ανοίγει dropdown με Εμφάνιση, Ρυθμίσεις,
+// Απόρρητο & AI και Έξοδο. Κλείνει με Esc, με κλικ έξω και μόλις διαλέξεις κάτι. Πλήκτρα ↑ ↓ μέσα στο μενού.
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import AvatarBadge from './AvatarBadge.vue'
+import Icon from './Icon.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useMeStore } from '@/stores/me'
+
+const router = useRouter()
+const auth = useAuthStore()
+const me = useMeStore()
+const open = ref(false)
+const root = ref<HTMLElement | null>(null)
+const trigger = ref<HTMLButtonElement | null>(null)
+
+const ITEMS = [
+  { key: 'appearance', label: 'Εμφάνιση', icon: 'user', to: { name: 'profile', query: { s: 'appearance' } } },
+  { key: 'settings', label: 'Ρυθμίσεις', icon: 'settings', to: { name: 'profile', query: { s: 'settings' } } },
+  { key: 'privacy', label: 'Απόρρητο & AI', icon: 'shield', to: { name: 'privacy' } },
+] as const
+
+function items(): HTMLElement[] { return Array.from(root.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []) }
+async function toggle(): Promise<void> {
+  open.value = !open.value
+  if (open.value) { await nextTick(); items()[0]?.focus() }
+}
+function close(refocus = false): void {
+  open.value = false
+  if (refocus) trigger.value?.focus()
+}
+function go(to: (typeof ITEMS)[number]['to']): void { close(); router.push(to) }
+function logout(): void {
+  close()
+  auth.logout()
+  me.clear()
+  router.replace({ name: 'login' })
+}
+function onKey(e: KeyboardEvent): void {
+  if (!open.value) return
+  if (e.key === 'Escape') { e.preventDefault(); close(true); return }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+  e.preventDefault()
+  const list = items()
+  const i = list.indexOf(document.activeElement as HTMLElement)
+  list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus()
+}
+function onOutside(e: PointerEvent): void { if (open.value && !root.value?.contains(e.target as Node)) close() }
+
+watch(open, (o) => {
+  if (o) { document.addEventListener('pointerdown', onOutside); document.addEventListener('keydown', onKey) }
+  else { document.removeEventListener('pointerdown', onOutside); document.removeEventListener('keydown', onKey) }
+})
+onBeforeUnmount(() => { document.removeEventListener('pointerdown', onOutside); document.removeEventListener('keydown', onKey) })
+</script>
+
+<template>
+  <div ref="root" class="pm">
+    <button ref="trigger" type="button" class="trigger" aria-label="Προφίλ" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
+      <AvatarBadge :avatar-id="me.avatarId" :size="36" />
+      <Icon name="chevron" :size="16" :stroke="2.6" class="caret" :class="{ 'caret--open': open }" />
+    </button>
+    <div v-if="open" class="menu" role="menu" aria-label="Προφίλ">
+      <div class="head">
+        <AvatarBadge :avatar-id="me.avatarId" :size="40" />
+        <span class="who">
+          <b>Το προφίλ σου</b>
+          <small v-if="me.favouriteFood">Αγαπημένο: {{ me.favouriteFood }}</small>
+        </span>
+      </div>
+      <button v-for="it in ITEMS" :key="it.key" type="button" role="menuitem" class="item" @click="go(it.to)">
+        <Icon :name="it.icon" :size="20" /><span>{{ it.label }}</span>
+      </button>
+      <button type="button" role="menuitem" class="item item--exit" @click="logout">
+        <Icon name="exit" :size="20" /><span>Έξοδος</span>
+      </button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.pm { position: relative; margin-left: auto; flex: none; }
+.trigger { height: 44px; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px 0 4px; border: 0; border-radius: 999px; background: transparent; color: inherit; }
+@media (hover: hover) { .trigger:hover { background: var(--color-navy-2); } }
+.caret { transform: rotate(90deg); transition: transform var(--motion) ease; }
+.caret--open { transform: rotate(-90deg); }
+.menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; width: 248px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px; border-radius: 16px;
+  background: var(--color-bg); color: var(--color-text);
+  box-shadow: 0 0 0 1.5px var(--color-line), 0 18px 36px -16px rgba(13, 18, 32, 0.45);
+}
+.head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--color-line); }
+.who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.who b { font-weight: 800; font-size: 15px; }
+.who small { font-weight: 600; font-size: 13px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; font-weight: 600; font-size: 15px; text-align: left; }
+.item:focus-visible { outline: 3px solid var(--color-primary); outline-offset: -3px; }
+@media (hover: hover) { .item:hover { background: var(--color-surface); } }
+.item--exit { margin-top: 4px; border-top: 1px solid var(--color-line); border-radius: 0 0 10px 10px; padding-top: 4px; }
+</style>

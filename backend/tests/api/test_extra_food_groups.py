@@ -27,6 +27,7 @@ from app.services.food_data import load_food_tables
 from rule_engine.card_rules import ENCOURAGED_GROUPS
 
 from .conftest import DATA, FIXTURE_FILES, add_participant, build_app, login
+from .test_feedback import split_menu
 
 NEW_GROUPS = ("refined_grains", "potatoes", "sweets_snacks", "sugary_drinks", "fats_oils")
 NEW_LABELS = ("Ψωμί και δημητριακά (λευκά)", "Πατάτες", "Γλυκά", "Αναψυκτικά", "Λίπη και έλαια",
@@ -59,10 +60,12 @@ def _run(app, menu, days=3):
         headers = login(client, key)
         for k in range(days):
             day = (_today() - timedelta(days=k)).isoformat()
-            r = client.post("/api/v1/meals/confirm", headers=headers, json={
-                "client_meal_id": str(uuid.uuid4()), "eaten_on": day, "meal_slot": "lunch", "source": "manual",
-                "items": [{"food_id": f, "portion": p} for f, p in menu]})
-            assert r.status_code == 201, r.text
+            items = [{"food_id": f, "portion": p} for f, p in menu]
+            for slot, part in split_menu(items):        # πλήρης ημέρα: ≥ 2 γεύματα, ίδια σύνολα
+                r = client.post("/api/v1/meals/confirm", headers=headers, json={
+                    "client_meal_id": str(uuid.uuid4()), "eaten_on": day, "meal_slot": slot, "source": "manual",
+                    "items": part})
+                assert r.status_code == 201, r.text
             assert client.post(f"/api/v1/days/{day}/complete", headers=headers).status_code == 200
         body = client.get("/api/v1/feedback/today", headers=headers).json()
         with app.state.sessionmaker() as db:

@@ -49,7 +49,7 @@ async function go(): Promise<void> {
   <div class="screen">
     <TopBar title="Γράψε τι έφαγες" back :avatar="false" back-to="/log" />
     <main class="screen__body body">
-      <SlotPicker v-model="log.slot" />
+      <SlotPicker :model-value="log.slot" @update:model-value="log.chooseSlot" />
       <p v-if="log.photoPassed" class="t-body passed" role="status"><Icon name="info" :size="20" /><span>Τέλεια, φαίνεται για φαγητό! Γράψε μας τι είναι.</span></p>
       <label class="lbl" for="meal-text">Τι έφαγες;</label>
       <textarea id="meal-text" v-model="log.text" class="ta" :class="{ 'ta--err': nothing }" :maxlength="TEXT_MAX_LENGTH" rows="5"
