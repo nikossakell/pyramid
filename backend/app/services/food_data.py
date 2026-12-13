@@ -17,7 +17,8 @@ CSV formats (UTF-8, header row; documented in `docs/database.md`):
 Checks (any failure raises FoodDataError and nothing is written): food_id format, food_group is one of the display
 groups, nutrient units equal the numerator of the efsa_drv.csv unit (what the rule engine sums), amounts and grams
 are numbers >= 0 (> 0 for grams), portion size and method from the closed lists, every reference points to a loaded
-row, no duplicates.
+row, no duplicates, and every food_id already used in meal_items (soft-deleted rows included) is still in foods.csv
+(Decision 2026-12-13, item 2: a food_id is frozen once a child has logged it; new foods may be added).
 """
 import csv
 import hashlib
@@ -28,13 +29,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ai_pipeline.food_resolver import key as alias_key
 from app.core.clock import utcnow
-from app.db.models import (DatasetVersion, Food, FoodAlias, FoodNutrient, FoodPortion, FoodSource, Nutrient,
-                           OliveGemmaLabel)
+from app.db.models import (DatasetVersion, Food, FoodAlias, FoodNutrient, FoodPortion, FoodSource, MealItem,
+                           Nutrient, OliveGemmaLabel)
 from app.db.models.food import ALIAS_SOURCES, PORTION_SIZES
 
 TABLES = ("food_sources", "nutrients", "foods", "food_nutrients", "food_portions", "food_aliases",
@@ -104,6 +105,11 @@ def _unique(seen: set, key: object, where: str) -> None:
     seen.add(key)
 
 
+def used_food_ids(db: Session) -> set[str]:
+    """Every food_id in meal_items, soft-deleted rows included (Decision 2026-12-13, item 2: food_ids are frozen)."""
+    return set(db.scalars(select(MealItem.food_id).distinct()))
+
+
 def load_food_tables(db: Session, files: Mapping[str, Path], *, display_groups: set[str],
                      drv_units: Mapping[str, str]) -> LoadSummary:
     """files: table name -> CSV path, for every name in TABLES. Replaces all food tables in one transaction
@@ -159,6 +165,10 @@ def load_food_tables(db: Session, files: Mapping[str, Path], *, display_groups: 
                           food_group=r["food_group"], source_id=r["source_id"], source_food_id=r["source_food_id"],
                           is_composite=r["is_composite"].lower() == "true", notes=r["notes"] or None))
     food_ids = {f.food_id for f in foods}
+    frozen = sorted(used_food_ids(db) - food_ids)
+    if frozen:
+        raise FoodDataError(f"{name['foods']}: food_ids used in meal_items are missing (food_ids are frozen once "
+                            f"used; new foods may be added): {', '.join(frozen)}")
 
     amounts: list[FoodNutrient] = []
     seen = set()
