@@ -23,13 +23,14 @@ JWT (bearer). Δεν υπάρχει εγγραφή μέσω API: οι συμμε
 | Method | Path | Notes |
 |---|---|---|
 | GET / PATCH | `/me` | Μόνο `{arm, avatar_id, photo_available, photo_status}`. `photo_status`: `available` / `suspended` / `unavailable` (το PWA δείχνει ίδιο κείμενο για τα δύο τελευταία). Avatar από κλειστή λίστα. |
+| POST | `/me/withdraw` | Ανάκληση συγκατάθεσης = διαγραφή λογαριασμού (Απόφαση 2026-12-13, `docs/withdrawal.md`). `{access_key}`: το κλειδί του συμμετέχοντα του token (ίδιο HMAC με το login). → `204`. Λάθος κλειδί: `403 {"detail": "key_mismatch"}` (audit `withdraw_key_mismatch`), μετρά στο ίδιο όριο αποτυχιών ανά IP με το login → `429 too_many_attempts` + `Retry-After`. Μία συναλλαγή: audit `consent_withdrawn` (χωρίς payload), γραμμή στο `withdrawals`, hard delete σε `meal_items`, `meals`, `day_status`, `feedback_records`, `card_drops`, `participants`, `alerts.participant_id` → NULL. Μετά: κάθε token του → `401`, το κλειδί στο login → ίδιο `401` με κάθε άγνωστο κλειδί. |
 | GET | `/food-groups` | Οι 11 κύριες ομάδες στη σειρά εμφάνισης: `[{code, label_el, shown, sort}]`. `shown=false`: όχι ως «ομάδα που είχες». `sort`: ακέραια σειρά εμφάνισης από το CSV (δεν είναι τιμή θρεπτικού· η μόνη ακέραια τιμή σε απάντηση προς το παιδί). |
 | GET | `/foods/search?q=&group=` | `[{food_id, name_el, food_group}]`, χωρίς θρεπτικά. Με `group` και χωρίς `q`: τα τρόφιμα της ομάδας, αλφαβητικά (έως 50). Άγνωστη ομάδα: `422 unknown_group`. |
 | POST | `/meals/photo` | Raw `image/jpeg` (όχι multipart), ≤ 1 MB, πλευρά ≤ 448 px. Προτάσεις, **τίποτα δεν αποθηκεύεται**. Κάθε απόρριψη: `422 {"rejected": true}`. Αναστολή: `403`· χωρίς φίλτρα: `503 {"photo_unavailable": true}`. |
 | POST | `/meals/text` | `{text ≤ 300}` → ίδια μορφή προτάσεων. Τίποτα δεν αποθηκεύεται. |
 | POST | `/meals/confirm` | `{client_meal_id, eaten_on, meal_slot, source, items:[{food_id, portion, ai_suggested}], analysis_id?}` → `{meal_id, eaten_on, meal_slot, food_groups, created}`. Idempotent (βλ. παρακάτω). `portion`: `small` / `medium` / `large`, η επιλογή του παιδιού στο S08 (προεπιλογή του PWA `medium`). Τα γραμμάρια από τη μερίδα (server). **Η μερίδα δεν αλλάζει ποτέ μετά** (Απόφαση 2026-12-10): δεν υπάρχει `PATCH`/`PUT` σε γεύματα. |
 | GET | `/meals?from=&to=` | Μόνο τα γεύματα του ίδιου παιδιού: `{meal_id, eaten_on, meal_slot, source, created_at, items:[{item_id, food_id, name_el, portion, food_group, ai_suggested}]}`. Χωρίς γραμμάρια. Τα διαγραμμένα τρόφιμα και γεύματα δεν εμφανίζονται. |
-| DELETE | `/meals/{meal_id}` | Soft delete όλου του γεύματος → `204`. **Μόνο αν `eaten_on` == σήμερα** (`APP_TIMEZONE`, ρολόι του server), αλλιώς `409 {"detail": "meal_locked"}`· και για backdated γεύμα (καταγράφηκε σήμερα για χθες). Ξένο, ανύπαρκτο ή ήδη διαγραμμένο: `404 not_found`. Audit `meal_deleted`. Αν η ημέρα ήταν πλήρης και μένει με < 2 τρόφιμα, γίνεται μη πλήρης (βλ. `/days/{day}/complete`). Χωρίς ρύθμιση (το `ALLOW_MEAL_DELETE` αφαιρέθηκε). |
+| DELETE | `/meals/{meal_id}` | Soft delete όλου του γεύματος → `204`. **Μόνο αν `eaten_on` == σήμερα** (today-only deletion, Απόφαση 2026-12-10) (`APP_TIMEZONE`, ρολόι του server), αλλιώς `409 {"detail": "meal_locked"}`· και για backdated γεύμα (καταγράφηκε σήμερα για χθες). Ξένο, ανύπαρκτο ή ήδη διαγραμμένο: `404 not_found`. Audit `meal_deleted`. Αν η ημέρα ήταν πλήρης και μένει με < 2 τρόφιμα, γίνεται μη πλήρης (βλ. `/days/{day}/complete`). Χωρίς ρύθμιση (το `ALLOW_MEAL_DELETE` αφαιρέθηκε). |
 | DELETE | `/meals/{meal_id}/items/{item_id}` | Soft delete ενός τροφίμου → `200 {"meal_deleted": bool}` (`true`: ήταν το τελευταίο, διαγράφηκε και το γεύμα). Ίδιοι κανόνες: σήμερα μόνο (`409 meal_locked`), αλλιώς `404`· ήδη διαγραμμένο τρόφιμο `404` (όχι `200`). Audit `meal_item_deleted` (`meal_id`, `food_id`, `eaten_on`, `at`, χωρίς κείμενο). Το διαγραμμένο τρόφιμο φεύγει από `/meals`, `/feedback/today`, rule engine και κάρτες· οι γραμμές μένουν στη βάση (`meal_items.deleted_at`, μετάβαση 006). |
 | GET | `/days?from=&to=` | `[{day, completed}]` για κάθε ημέρα του εύρους (έως 31, προεπιλογή σήμερα). |
 | POST | `/days/{day}/complete` | Δήλωση «πλήρης ημέρα» (με τουλάχιστον δύο γεύματα, αλλιώς `422 day_has_too_few_meals`). Διαθέσιμη και με `COMPLETE_DAY_MODE=auto`· υπερισχύει. Πλήρης ημέρα που μετά από διαγραφή (τροφίμου ή γεύματος) μένει με λιγότερα από 2 τρόφιμα γίνεται ξανά μη πλήρης (`GET /days` → `completed: false`, audit `day_reopened {day, n_foods, was, reason}`)· μπορεί να δηλωθεί ξανά. Με ≥ 2 τρόφιμα μένει πλήρης, ακόμα κι αν έμεινε ένα γεύμα. |
@@ -90,8 +91,9 @@ offline).
 | GET | `/admin/alerts/{id}` | Το alert και το χρονολόγιό του: `events:[{event, from_status, to_status, at}]`, `event = created \| status_changed \| note_updated`. Χωρίς το κείμενο της σημείωσης. |
 | POST | `/admin/alerts/{id}/status` | `{status, note}`· κλείσιμο ενός safety alert επαναφέρει την ανατροφοδότηση. Γράφει γεγονός στο χρονολόγιο. |
 | GET | `/admin/participants` | `[{participant_id, arm, active, enrolled_on, study_ended, photo_suspended_until}]`. |
-| POST | `/admin/participants/{id}/deactivate` | Ανάκληση συγκατάθεσης: `active=false`, ακύρωση όλων των tokens. |
-| GET | `/admin/photo-suspensions` | Κωδικός, έως πότε, πλήθος απορρίψεων. |
+| POST | `/admin/participants/{id}/deactivate` | Ανάκληση μέσω της ομάδας: `active=false`, ακύρωση όλων των tokens (τα δεδομένα μένουν· η διαγραφή από την εφαρμογή είναι το `POST /me/withdraw`). |
+| GET | `/admin/photo-suspensions` | Κωδικός, έως πότε, πλήθος απορρίψεων. Το πλήθος είναι το `n_rejections` του payload του `photo_suspended` (γράφεται τη στιγμή της αναστολής)· ποτέ μέτρηση των `photo_rejected`. |
+| GET | `/admin/withdrawals` | Ανακλήσεις από την εφαρμογή: `[{participant_id, withdrawn_at}]` (από τον πίνακα `withdrawals`), για να καταστρέψει ο Κύριος Ερευνητής την αντιστοίχιση ονόματος ↔ κωδικού και τα έντυπα. Τίποτα άλλο για τον συμμετέχοντα. |
 | GET | `/admin/system-status` | `photo_components` (`real` / `missing` per component), `versions` (sha256 of the reference CSVs and food tables, `rag_sources.csv`, prompt/presenter versions, models), `services` (`db`, `llm`, `photo_pipeline` `available` / `unavailable`, `last_card_job`), `foods` (`rows`, `loggable`, `excluded`) and `dataset_versions` (one row per loaded food CSV). Κανένα δεδομένο συμμετέχοντα. |
 
 Κανένα admin endpoint δεν επιστρέφει γεύματα ή κείμενα παιδιών.
@@ -133,11 +135,13 @@ There is no demo mode (removed 2026-12-04). The label map (label → `food_id`) 
 Ποτέ bytes εικόνας, διαστάσεις, EXIF ή hash εικόνας, ποτέ το κείμενο του παιδιού ή όνομα που δεν βρέθηκε στον πίνακα.
 Μια ανάλυση συνδέεται με παιδί **μόνο** μέσω `suggestion_outcome`, δηλαδή μόνο αν κατέληξε σε επιβεβαιωμένο γεύμα.
 Κανένα endpoint (ούτε admin) δεν διαβάζει αυτές τις εγγραφές· πρόσβαση μόνο με εξαγωγή από τη βάση από τον Κύριο
-Ερευνητή (`docs/dpia.md`, «Αλλαγές 12–13/11/2026»).
+Ερευνητή (`docs/dpia.md`, «Αλλαγές 12–13/11/2026»). Από 2026-12-13 αυτό ελέγχεται στον κώδικα: τα endpoints διαβάζουν
+μόνο το allow-list του `app/core/audit.py` (`photo_suspended`, `consent_withdrawn`)· οι εσωτερικοί μετρητές των
+services δεν εκθέτουν τίποτα (`docs/database.md`, «Who reads `audit_log`»).
 
 ## Δεν υπάρχουν ακόμα
 
-Logout (το token λήγει μόνο του· ανάκληση με το admin deactivate), `/game/*` (decks, μάχες: the game will be a
+Logout (το token λήγει μόνο του· ανάκληση με το admin deactivate ή, από τον ίδιο τον συμμετέχοντα, με το `POST /me/withdraw`), `/game/*` (decks, μάχες: the game will be a
 JavaScript framework later; no API is designed). Κατάλογος καρτών (`/cards/catalog`,
 περιεχόμενο κάρτας): μόνο πρόταση, `docs/card_catalog_proposal.md`. Επίσης εκτός: Αποστολές, αποτελέσματα παιχνιδιού.
 **Επεξεργασία γεύματος δεν θα υπάρξει** (Απόφαση 2026-12-10): διόρθωση = διαγραφή τροφίμου/γεύματος σήμερα και νέα

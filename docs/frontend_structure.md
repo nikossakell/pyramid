@@ -37,7 +37,7 @@ src/
 ├── api/                    λεπτά modules ανά resource πάνω από τον client
 │   ├── client.ts           fetch wrapper: /api/v1, Bearer, ApiError, 401/403/429, 503 → ένα detail, timeout
 │   ├── auth.ts             POST /auth/login
-│   ├── me.ts               GET/PATCH /me
+│   ├── me.ts               GET/PATCH /me, POST /me/withdraw (ανάκληση συγκατάθεσης)
 │   ├── meals.ts            /meals, /days, /meals/photo, /meals/text, /meals/confirm, DELETE γεύματος/τροφίμου·
 │   │                       τύποι, MEAL_SLOTS, PORTIONS, canDeleteMeal
 │   ├── foods.ts            /food-groups, /foods/search
@@ -52,7 +52,8 @@ src/
 │   ├── history/MealDetail.vue     S12β περιεχόμενο + M07 διαγραφή (σελίδα και πάνελ)
 │   ├── log/                       NewLogSheet (S05), SlotChips, SlotPicker, PortionChoice (μερίδα στο S08)
 │   ├── modals/                    M01 HelpSheet, M04 CameraPermission, M05 NotFoodDetected, M06 LowConfidence,
-│   │                              M08 AIDisclosure, M09 SessionExpired, M10 LeaveStudyInfo
+│   │                              M08 AIDisclosure, M09 SessionExpired, M10 LeaveStudyInfo,
+│   │                              WithdrawDialog (ανάκληση συγκατάθεσης, δύο βήματα)
 │   ├── today/                     C11 MealSlotList, C12 FoodGroupSummary, C13 WeekDots, C14 FeedbackMessage,
 │   │                              C17 CardTeaser, C30 DayCompletePrompt
 │   └── ui/                        βασικά δομικά (βλ. §6), avatars.ts (8 avatars → avatar_01…08)
@@ -61,6 +62,7 @@ src/
 │   ├── copy.ts             κείμενα προς έγκριση (PRIVACY_PHOTO_COPY, PHOTO_UNAVAILABLE_COPY, κείμενα 503, MEAL_LOCKED_COPY …)
 │   ├── serviceMessages.ts  detail ενός 503 → ουδέτερο κείμενο (serviceMessage, isServiceUnavailable)
 │   ├── jwt.ts              subjectOf: το `sub` του JWT χωρίς επαλήθευση (ιδιοκτήτης της ουράς offline)
+│   ├── accessKey.ts        μορφή κλειδιού πρόσβασης (Crockford, ίδια με τον server): normalizeAccessKey, isValidAccessKey
 │   ├── dates.ts            ISO ημερομηνίες τοπικής ζώνης, addDays, weekStart
 │   └── uuid.ts             UUID v4 για client_meal_id
 ├── ml/
@@ -103,6 +105,7 @@ OfflineBanner.
 | `/cards` | cards | PlaceholderView (μόνο Κάρτες) | S14 (placeholder) | |
 | `/profile` | profile | ProfileView | S17 | |
 | `/privacy` | privacy | PrivacyView | S18 | |
+| `/withdrawn` | withdrawn | WithdrawnView | τέλος μετά την ανάκληση (χωρίς επιστροφή) | ✓ |
 | `/study-ended` | study-ended | StudyEndView | S19 | ✓ |
 | `/error` | error | ErrorView | S20β | ✓ |
 | `/not-yet` | not-yet | NotYetOpenView | S21 | ✓ |
@@ -137,6 +140,7 @@ flowchart TD
   S04 --> S13["/chat S13"]
   S04 --> S14["/cards S14 placeholder"]
   S04 --> S17["/profile S17"] --> S18["/privacy S18"]
+  S17 -->|Ρυθμίσεις → ανάκληση, κλειδί, 204| WD["/withdrawn"]
   API{{"API client"}} -.->|403 study_ended| S19["/study-ended S19"]
   API -.->|403 not_yet_available| S21["/not-yet S21"]
   API -.->|401| M09["M09 → /login"]
@@ -149,7 +153,7 @@ view βάζει μόνο του `TopBar` και `BottomNav`.
 
 | Store | Τι κρατά | Πού μένει |
 |---|---|---|
-| `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/markOnboarded` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
+| `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/withdraw/markOnboarded` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
 | `me` | `/me` (`arm`, `avatar_id`, `photo_status`)· `favouriteFood` | `me` στη μνήμη· `pyramid.favourite_food` σε localStorage (δεν στέλνεται στον server) |
 | `meals` | γεύματα εβδομάδας (+ εύρη του S12), ημέρες, ομάδες, feedback, κάρτες | μνήμη + cache `pyramid.cache.v1` σε localStorage για offline S04δ· σβήνει στο logout |
 | `log` | πρόχειρη καταγραφή: slot, ημέρα, source, `analysis_id`, `client_meal_id`, items (με `portion`), κείμενο, `image` (Blob) | **μόνο μνήμη**· η εικόνα μηδενίζεται πάντα μέσα στο `analyzeImage()` (S07) |
@@ -172,6 +176,14 @@ server. Το `ConfirmView` καλεί `queue.enqueue({body, names, groups})` ό�
 M09): σβήνει token και cache, **κρατά** την ουρά. Στην είσοδο `queue.claim(sub)`: ίδιος συμμετέχων → η ουρά μένει και
 στέλνεται· άλλος → σβήνεται με toast. Η ανατροφοδότηση της cache δείχνεται μόνο την ίδια ημέρα (`feedbackOn`)· χθεσινή
 ποτέ, ούτε εκτός σύνδεσης, γιατί ο έλεγχος ανοιχτού safety alert γίνεται μόνο στον server (DPIA §7.8).
+
+**Ανάκληση συγκατάθεσης (Απόφαση 2026-12-13, `docs/withdrawal.md`).** Προφίλ → Ρυθμίσεις → «Ανάκληση συγκατάθεσης και
+διαγραφή λογαριασμού» → `WithdrawDialog` (ένα alertdialog): βήμα 1 «Είστε σίγουρος/η;» με «Όχι» στην εστίαση· βήμα 2
+`AccessKeyInput`, κουμπί ενεργό μόνο με έγκυρη μορφή (`lib/accessKey.ts`) και σύνδεση· `403 key_mismatch` → μήνυμα στο
+πεδίο, `429` → κλείδωμα, εκτός σύνδεσης → κείμενο. Μετά το `204`: `auth.withdraw()` = logout (token, cache, ουρά) +
+`me.clear()` + `chat.reset()` + σβήσιμο **κάθε** κλειδιού `pyramid.*` (και `pyramid.prefs`, σημάδια M04/M08,
+`pyramid.onboarded`) → `/withdrawn`, χωρίς κουμπί ή σύνδεσμο πίσω. Η Cache Storage του SW (app shell, μοντέλα) δεν έχει
+δεδομένα του παιδιού και μένει.
 
 ## 5. API layer
 
@@ -196,6 +208,7 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 | `POST /auth/login` | `auth.login` | `stores/auth` ← `LoginView` |
 | `GET /me` | `getMe` | `stores/me.load` ← Splash, Login, Onboarding, Today, NewLogSheet, Analysis, Profile |
 | `PATCH /me` | `updateMe` | `stores/me.setAvatar` ← Onboarding, Profile |
+| `POST /me/withdraw` | `withdraw` | `stores/auth.withdraw` ← `WithdrawDialog` ← Profile (Ρυθμίσεις) |
 | `GET /meals` | `listMeals` | `stores/meals.loadToday/loadRange` ← Today, Search, Confirm, History, MealDetailView (items με `item_id`) |
 | `GET /days` | `listDays` | `stores/meals` (ίδιοι) |
 | `POST /days/{day}/complete` | `completeDay` | `stores/meals.completeToday` ← TodayView (C30) |
@@ -223,8 +236,9 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 | `ui/BottomNav` | `active`, `badge` | | Today, History, Chat, Profile, Placeholder (Κάρτες) |
 | `ui/SideNav` | `active: NavKey` | | `App.vue` (expanded) |
 | `ui/BottomSheet` | `open`, `title`, `dismissible`, `tone` (default/help), `closeButton`, `labelledBy` | `close` | S05, M01, M04–M06, M08, M10 |
-| `ui/CenterDialog` | `open`, `labelledBy`, `describedBy` | | M07, M09 |
-| `ui/AccessKeyInput` | `modelValue`, `error`, `locked`, `lockedText` | `update:modelValue` | LoginView |
+| `ui/CenterDialog` | `open`, `labelledBy`, `describedBy`, `initialFocus` (selector που παίρνει την εστίαση) | | M07, M09, WithdrawDialog |
+| `ui/AccessKeyInput` | `modelValue`, `error`, `locked`, `lockedText` | `update:modelValue` | LoginView, WithdrawDialog |
+| `modals/WithdrawDialog` | `open` | `close`, `withdrawn` | ProfileView (Ρυθμίσεις) |
 | `ui/AvatarPicker` / `AvatarBadge` | `modelValue` / `avatarId`, `size` | `update:modelValue` | Onboarding, Profile / TopBar, ProfileMenu |
 | `ui/EmptyState` | `icon`, `text` | | History κ.ά. |
 | `ui/Icon`, `ui/LogoMark`, `ui/StepDots` | `name,size,stroke` / `height,wordmark` / `total,current` | | παντού / Splash, SideNav / Onboarding |
@@ -315,7 +329,7 @@ PYRAMID_KEY=<κλειδί> node scripts/screenshots.mjs   # Playwright, 360/768/
 
 Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
 
-**Tests** (`frontend/tests/`, 14 αρχεία, 175 tests, όλα περνούν στις 2026-12-10). Οι περισσότερες τρέχουν σε Node με
+**Tests** (`frontend/tests/`, 15 αρχεία, 184 tests, όλα περνούν στις 2026-12-13). Οι περισσότερες τρέχουν σε Node με
 `tests/helpers/browser.ts` (localStorage, `navigator.onLine`, `window` στη μνήμη)· οι δοκιμές mount δηλώνουν
 `// @vitest-environment jsdom` και χρησιμοποιούν `@vue/test-utils` και `tests/helpers/dom.ts` (`matchMedia`):
 - `components.test.ts` (mount): PortionChoice (radio, βελάκια, ετικέτα)· MealDetail (διαγραφή μόνο σήμερα, M07,
@@ -329,6 +343,8 @@ Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
 - `mealDelete.test.ts`: διαγραφή μόνο σήμερα, τρόφιμο / τελευταίο τρόφιμο, 409 meal_locked, 404, offline, ουρά,
   πλήρης ημέρα που ξαναγίνεται μη πλήρης (από το `/days`).
 - `serviceMessages.test.ts`: 503 → detail → κείμενο.
+- `withdraw.test.ts` (mount): μορφή κλειδιού· βήμα 1 («Όχι» με εστίαση, κλείνει χωρίς αίτημα), βήμα 2 στο ίδιο πλαίσιο,
+  κουμπί μόνο με έγκυρη μορφή, `403 key_mismatch`, `429`, εκτός σύνδεσης, επιτυχία → κανένα `pyramid.*` στη συσκευή.
 - `localData.test.ts`: M09 σβήνει cache και κρατά ουρά, ίδιος / άλλος συμμετέχων, χθεσινή ανατροφοδότηση κρυφή.
 - `cleanups.test.ts`: χρώματα avatars από tokens, παλιές προτιμήσεις.
 - `chatStore.test.ts` (5): χαιρετισμός, απάντηση με πηγή, suggestions, 501/429/503 (busy / μη διαθέσιμος), timeout και offline.

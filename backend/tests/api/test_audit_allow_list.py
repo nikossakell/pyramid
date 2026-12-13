@@ -3,7 +3,7 @@
 - Κανένα module του app/api (ούτε τα scripts) δεν αγγίζει απευθείας το AuditLog· ένα endpoint διαβάζει ΜΟΝΟ μέσω του
   audit.latest_for_endpoint() και ΜΟΝΟ γεγονότα του ENDPOINT_READABLE_EVENTS (ρητό όνομα, όχι μεταβλητή).
 - Τα γεγονότα εξόδου μοντέλου / φίλτρου (NEVER_ENDPOINT_EVENTS) δεν είναι στο allow-list.
-- Οι εσωτερικές αναγνώσεις των services είναι ακριβώς οι INTERNAL_READERS.
+- Οι εσωτερικές αναγνώσεις των services είναι ακριβώς οι INTERNAL_READERS (ίδια λίστα με το docs/database.md).
 """
 import ast
 from datetime import datetime, timezone
@@ -94,6 +94,14 @@ def test_internal_readers_are_exactly_the_documented_ones():
         consts = {n.value for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Constant)}
         assert events <= consts, module
         assert not module.startswith("app.api")
+
+
+def test_internal_readers_are_listed_in_docs():
+    doc = (ROOT / "docs" / "database.md").read_text(encoding="utf-8")
+    for module, events in INTERNAL_READERS.items():
+        assert module.rsplit(".", 1)[1] in doc, module
+        for e in events:
+            assert f"`{e}`" in doc, e
 
 
 def test_admin_get_endpoints_read_no_forbidden_event(app, client, child, db):
