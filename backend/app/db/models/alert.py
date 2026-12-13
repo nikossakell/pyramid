@@ -30,7 +30,8 @@ class Alert(Base):
     __tablename__ = "alerts"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    participant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("participants.id"), index=True)
+    # NULL μόνο μετά από ανάκληση συγκατάθεσης (μετάβαση 007): το alert μένει ως καταγραφή ασφάλειας, αποσυνδεδεμένο.
+    participant_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("participants.id"), index=True)
     kind: Mapped[str] = mapped_column(String(16))
     category: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(16), default=AlertStatus.NEW.value)

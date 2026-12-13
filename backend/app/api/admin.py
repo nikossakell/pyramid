@@ -14,11 +14,11 @@ from sqlalchemy import select
 
 from app.core import audit
 from app.core.clock import aware
-from app.db.models import Alert, AuditLog, Participant
+from app.db.models import Alert, AuditLog, Participant, Withdrawal
 from app.db.models.enums import AlertStatus
 from app.dependencies import DbDep, NowDep, OptionalCatalogDep, SettingsDep
 from app.schemas.admin import (AlertDetailOut, AlertEventOut, AlertOut, AlertStatusUpdate, DeactivatedOut, ParticipantOut,
-                               PhotoSuspensionOut, SystemStatusOut)
+                               PhotoSuspensionOut, SystemStatusOut, WithdrawalOut)
 from app.services import alert_service
 from app.services.auth_service import study_ended
 from app.services.system_status import system_status
@@ -113,3 +113,11 @@ def photo_suspensions(db: DbDep, now: NowDep):
         out.append(PhotoSuspensionOut(participant_id=p.id, suspended_until=until,
                                       n_rejections=(last.payload or {}).get("n_rejections", 0) if last else 0))
     return sorted(out, key=lambda x: x.suspended_until)
+
+
+@router.get("/withdrawals", response_model=list[WithdrawalOut],
+            summary="Ανακλήσεις συγκατάθεσης από την εφαρμογή: κωδικός και ημερομηνία (για την καταστροφή της αντιστοίχισης "
+                    "ονόματος ↔ κωδικού και των εντύπων από τον Κύριο Ερευνητή)")
+def withdrawals(db: DbDep):
+    return [WithdrawalOut(participant_id=w.participant_id, withdrawn_at=w.withdrawn_at)
+            for w in db.scalars(select(Withdrawal).order_by(Withdrawal.withdrawn_at, Withdrawal.participant_id))]

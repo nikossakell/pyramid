@@ -36,6 +36,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/cards', name: 'cards', component: () => import('@/views/PlaceholderView.vue') },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue') },
   { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },
+  { path: '/withdrawn', name: 'withdrawn', component: () => import('@/views/WithdrawnView.vue'), meta: { public: true } },
   { path: '/study-ended', name: 'study-ended', component: () => import('@/views/StudyEndView.vue'), meta: { public: true } },
   { path: '/not-yet', name: 'not-yet', component: () => import('@/views/NotYetOpenView.vue'), meta: { public: true } },
   { path: '/error', name: 'error', component: () => import('@/views/ErrorView.vue'), meta: { public: true } },

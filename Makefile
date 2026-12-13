@@ -1,5 +1,5 @@
 .PHONY: help krikri dev up down logs test test-unit test-integration test-postgres lint format \
-        db-up db-down db-reset migrate migration food-tables seed smoke models rag frontend build-frontend check-ephemeral deploy clean
+        db-up db-down db-reset migrate migration food-tables seed apply-withdrawals smoke models rag frontend build-frontend check-ephemeral deploy clean
 
 COMPOSE      := docker compose
 COMPOSE_PROD := docker compose -f docker-compose.yml -f docker-compose.prod.yml
@@ -69,6 +69,9 @@ food-tables:  ## Rebuild data/foods.csv etc. and the label map from data/raw/ (n
 
 seed:  ## Load the food tables (data/*.csv) into DATABASE_URL, default: the development database (idempotent)
 	DATABASE_URL="$${DATABASE_URL:-$(DEV_DATABASE_URL)}" $(PY) scripts/seed_database.py
+
+apply-withdrawals:  ## Re-delete the data of every withdrawn participant in DATABASE_URL (default: dev); RUN AFTER EVERY RESTORE
+	DATABASE_URL="$${DATABASE_URL:-$(DEV_DATABASE_URL)}" $(PY) scripts/apply_withdrawals.py $(if $(IDS_FILE),--ids-file "$(IDS_FILE)")
 
 smoke:  ## End-to-end check in a temporary database (created, migrated, seeded, dropped); needs make db-up
 	PY=$(PY) scripts/smoke_test.sh

@@ -8,7 +8,8 @@
 #
 # Path: health -> login -> /me -> /food-groups -> /foods/search?q=ψωμί -> /meals/text («φακές με ψωμί και φέτα»)
 # -> /meals/photo (503 here) -> /meals/confirm (and the same body again: idempotent) -> /days -> /feedback/today
-# -> DELETE /meals/{id}/items/{item_id} (today only)
+# -> DELETE /meals/{id}/items/{item_id} (today only) -> POST /me/withdraw (wrong key 403, right key 204, token and key
+# refused afterwards) -> /admin/withdrawals -> scripts/apply_withdrawals.py (nothing left to delete)
 # -> /admin/system-status -> negative checks (wrong key, wrong admin token: 401, nothing written) -> exactly one meal.
 # Exits non-zero on any unexpected HTTP status or content. Needs curl, the project venv and the dev PostgreSQL.
 #
@@ -179,5 +180,17 @@ check 'd == {"meal_deleted": False}' "DELETE item: the meal keeps its other food
 call DELETE "/meals/$MEAL_ID/items/$ITEM_ID" 404 "" "${AUTH[@]}"
 call GET "/meals?from=$TODAY&to=$TODAY" 200 "" "${AUTH[@]}"
 check 'len(d) == 1 and len(d[0]["items"]) == '"$((N_ITEMS - 1))" "the deleted food is left out of /meals"
+
+# ---------------------------------------------------------------- consent withdrawal = account deletion (decision 2026-12-13)
+call POST /me/withdraw 403 "$(login_body "WRNG-WRNG-WRNG")" "${AUTH[@]}"
+check 'd == {"detail": "key_mismatch"}' "withdraw with a wrong key: key_mismatch expected"
+call POST /me/withdraw 204 "$(login_body "$KEY")" "${AUTH[@]}"
+call GET /me 401 "" "${AUTH[@]}"
+call POST /auth/login 401 "$(login_body "$KEY")"
+call GET /admin/withdrawals 200 "" -H "X-Admin-Token: $ADMIN_TOKEN"
+check 'len(d) == 1 and set(d[0]) == {"participant_id", "withdrawn_at"}' "admin withdrawals: one row, pseudonym and date"
+"$PY" "$ROOT/scripts/apply_withdrawals.py" > "$WORK/apply.log" 2>&1 || fail "apply_withdrawals failed: $(tail -3 "$WORK/apply.log")"
+grep -q "0 row(s) deleted" "$WORK/apply.log" || fail "apply_withdrawals: nothing should be left to delete: $(cat "$WORK/apply.log")"
+echo "ok   apply_withdrawals.py: $(tail -1 "$WORK/apply.log")"
 
 echo "SMOKE TEST PASSED"

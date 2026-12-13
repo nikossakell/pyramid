@@ -125,3 +125,43 @@ def test_find_analysis_json_lookup_works_on_postgresql(pg_engine):
         s.commit()
         assert analysis_audit.find_analysis(s, aid)["resolved_food_ids"] == ["lentils"]
         assert analysis_audit.find_analysis(s, uuid.uuid4()) is None
+
+
+def test_withdrawal_works_with_the_append_only_triggers(pg_engine):
+    """Απόφαση 2026-12-13: η ανάκληση σβήνει τα δεδομένα μελέτης και αποσυνδέει το alert χωρίς να αγγίξει audit_log ή
+    alert_events (τα triggers μένουν και ισχύουν)."""
+    from app.config import Settings
+    from app.core.clock import utcnow
+    from app.core.security import key_hmac, normalize_access_key
+    from app.db.models import Alert, Meal, MealItem, Withdrawal
+    from app.services import withdrawal_service
+    from app.services.auth_service import LoginLimiter
+    from datetime import timedelta
+    key = "ABCD-EFGH-JKMN"
+    settings = Settings(_env_file=None, ENVIRONMENT="test", DATABASE_URL=PG_TEST_URL, JWT_SECRET="j" * 40,
+                        ACCESS_KEY_PEPPER="p" * 40, ADMIN_TOKEN="a" * 40)
+    with Session(pg_engine) as s:
+        p = Participant(key_hmac=key_hmac(normalize_access_key(key), "p" * 40), sex="M", age_years_at_enrollment=13,
+                        arm="intervention", enrollment_date=date(2026, 11, 2))
+        s.add(p)
+        s.flush()
+        meal = Meal(participant_id=p.id, eaten_on=date(2026, 11, 3), meal_slot="lunch", source="manual")
+        meal.items = [MealItem(position=0, food_id="lentils", portion="small", grams=10, ai_suggested=False)]
+        s.add(meal)
+        alert = alert_service.create_alert(s, p.id, "safety", "test")
+        s.commit()
+        pid, alert_id = p.id, alert.id
+        before = _counts(pg_engine)
+        withdrawal_service.withdraw(s, p, key, settings, LoginLimiter(30, timedelta(minutes=15)), "ip", utcnow())
+    with Session(pg_engine) as s:
+        assert s.get(Participant, pid) is None and s.query(Meal).filter_by(participant_id=pid).count() == 0
+        assert s.get(Alert, alert_id).participant_id is None and s.get(Withdrawal, pid) is not None
+    audit_rows, event_rows = _counts(pg_engine)
+    assert (audit_rows, event_rows) == (before[0] + 1, before[1])          # + consent_withdrawn, τίποτα δεν σβήστηκε
+    with pytest.raises(DBAPIError, match="audit_log is append-only"):
+        with pg_engine.begin() as con:
+            con.execute(text("DELETE FROM audit_log WHERE participant_id = :p"), {"p": pid})
+    with Session(pg_engine) as s:                                           # ξανά: idempotent
+        assert all(v == 0 for v in withdrawal_service.purge(s, pid).values())
+        s.commit()
+

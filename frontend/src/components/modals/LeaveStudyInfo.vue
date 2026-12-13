@@ -1,9 +1,11 @@
 <script setup lang="ts">
-// M10 LeaveStudyInfo (από S17 / S18): η εφαρμογή δεν διαγράφει τίποτα μόνη της· η ανάκληση γίνεται μέσω της ομάδας.
+// M10 LeaveStudyInfo (από S17 / S18): η ανάκληση γίνεται μέσω της ομάδας ή, από 2026-12-13, και από την εφαρμογή
+// (Ρυθμίσεις → «Ανάκληση συγκατάθεσης και διαγραφή λογαριασμού», WithdrawDialog).
 // «Επικοινωνία με την ομάδα» ανοίγει το M01 (εκεί είναι τα [*στοιχεία επικοινωνίας]).
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useUiStore } from '@/stores/ui'
+import { LEAVE_STUDY_IN_APP_COPY } from '@/lib/copy'
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const ui = useUiStore()
@@ -21,7 +23,7 @@ function contact(): void { emit('close'); ui.helpOpen = true }
         <li>Συμπληρώνεται το έντυπο ανάκλησης.</li>
       </ol>
     </div>
-    <p class="t-label muted">Η εφαρμογή δεν διαγράφει τίποτα μόνη της. Η ανάκληση γίνεται μέσω της ομάδας.</p>
+    <p class="t-label muted">{{ LEAVE_STUDY_IN_APP_COPY }}</p>
     <AppButton @click="contact">Επικοινωνία με την ομάδα</AppButton>
     <AppButton variant="ghost" @click="emit('close')">Κλείσε</AppButton>
   </BottomSheet>

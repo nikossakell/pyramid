@@ -158,7 +158,8 @@ ADMIN_CALLS = [("get", "/api/v1/admin/alerts", None),
                ("get", "/api/v1/admin/system-status", None),
                ("post", "/api/v1/admin/alerts/00000000-0000-0000-0000-000000000000/status", {"status": "closed"}),
                ("post", "/api/v1/admin/participants/00000000-0000-0000-0000-000000000000/deactivate", None),
-               ("get", "/api/v1/admin/photo-suspensions", None)]
+               ("get", "/api/v1/admin/photo-suspensions", None),
+               ("get", "/api/v1/admin/withdrawals", None)]
 
 
 @pytest.mark.parametrize("headers", [{}, {"X-Admin-Token": "wrong"}, {"X-Admin-Token": ""},

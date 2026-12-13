@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Κεντρικό alertdialog (M07 DeleteMeal, M09 SessionExpired): radius 24, scrim κάτω από το TopBar (expanded: κάτω από την
 // κεφαλίδα). Δεν κλείνει με Esc/scrim (ο χρήστης απαντά με κουμπί)· εστίαση μέσα στο πλαίσιο και επιστροφή στο στοιχείο
-// που το άνοιξε. Το Tab μένει μέσα στο πλαίσιο.
+// που το άνοιξε. Το Tab μένει μέσα στο πλαίσιο. initialFocus: selector στοιχείου μέσα στο πλαίσιο που παίρνει την εστίαση
+// αντί για το ίδιο το πλαίσιο (π.χ. το ασφαλές «Όχι» της ανάκλησης).
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const props = withDefaults(defineProps<{ open: boolean; labelledBy: string; describedBy?: string }>(), {})
+const props = withDefaults(defineProps<{ open: boolean; labelledBy: string; describedBy?: string; initialFocus?: string }>(), {})
 const box = ref<HTMLElement | null>(null)
 let opener: HTMLElement | null = null
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -24,7 +25,10 @@ watch(() => props.open, async (o) => {
   if (o) {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     await nextTick()
-    requestAnimationFrame(() => box.value?.focus())
+    requestAnimationFrame(() => {
+      const target = props.initialFocus ? box.value?.querySelector<HTMLElement>(props.initialFocus) : null
+      ;(target ?? box.value)?.focus()
+    })
   } else if (opener && document.contains(opener)) {
     opener.focus()
     opener = null

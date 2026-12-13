@@ -13,7 +13,7 @@ from app.db.models.enums import AlertEventType, AlertKind, AlertStatus, Arm, Job
 
 class AlertOut(BaseModel):
     id: uuid.UUID
-    participant_id: uuid.UUID
+    participant_id: Optional[uuid.UUID]       # null: ο συμμετέχων ανακάλεσε τη συγκατάθεση (το alert μένει)
     kind: AlertKind
     category: str
     status: AlertStatus
@@ -54,6 +54,17 @@ class AlertStatusUpdate(BaseModel):
 class DeactivatedOut(BaseModel):
     participant_id: uuid.UUID
     active: bool
+
+
+class WithdrawalOut(BaseModel):
+    """Ανάκληση από την εφαρμογή: ΜΟΝΟ κωδικός και χρονοσφραγίδα. Τίποτα άλλο δεν έχει μείνει για τον συμμετέχοντα."""
+    participant_id: uuid.UUID
+    withdrawn_at: datetime
+
+    @field_validator("withdrawn_at")
+    @classmethod
+    def _utc(cls, v: datetime) -> datetime:
+        return aware(v)
 
 
 class PhotoSuspensionOut(BaseModel):

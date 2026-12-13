@@ -3,10 +3,15 @@
  * token_version). Το κλειδί πρόσβασης ΔΕΝ αποθηκεύεται ποτέ. Ακολουθεί και ένα σημάδι «έγινε onboarding».
  * Έξοδος: σβήνει token, cache και ουρά. Λήξη (401, M09): σβήνει token και cache, ΚΡΑΤΑ την ουρά για την επόμενη
  * είσοδο του ίδιου συμμετέχοντα (queue.claim). Ο συμμετέχων αναγνωρίζεται από το `sub` του JWT (lib/jwt.ts).
+ * Ανάκληση συγκατάθεσης (POST /me/withdraw, Απόφαση 2026-12-13): μετά το 204 σβήνει ΟΛΑ τα δεδομένα της συσκευής
+ * (κάθε κλειδί `pyramid.*` του localStorage: token, ουρά, cache, προτιμήσεις, σημάδια) και τη μνήμη των stores.
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as authApi from '@/api/auth'
+import { withdraw as withdrawApi } from '@/api/me'
+import { useChatStore } from '@/stores/chat'
+import { useMeStore } from '@/stores/me'
 import { useMealsStore } from '@/stores/meals'
 import { useQueueStore } from '@/stores/queue'
 import { subjectOf } from '@/lib/jwt'
@@ -18,6 +23,18 @@ const ONBOARDED_KEY = 'pyramid.onboarded'
 function read(key: string): string | null {
   try { return localStorage.getItem(key) } catch { return null }
 }
+/** Σβήνει κάθε κλειδί `pyramid.*` του localStorage. */
+export function wipeDeviceData(): void {
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith('pyramid.')) keys.push(k)
+    }
+    for (const k of keys) localStorage.removeItem(k)
+  } catch { /* private mode */ }
+}
+
 function write(key: string, value: string | null): void {
   try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value) } catch { /* private mode */ }
 }
@@ -61,10 +78,22 @@ export const useAuthStore = defineStore('auth', () => {
     sessionExpired.value = true
   }
 
+  /** Ανάκληση: στέλνει το κλειδί (μόνο με σύνδεση)· σφάλματα (403 key_mismatch, 429, offline) περνούν στον καλούντα
+   *  και τίποτα δεν σβήνεται. Επιτυχία: έξοδος και καθάρισμα όλων των δεδομένων της συσκευής. */
+  async function withdraw(accessKey: string): Promise<void> {
+    await withdrawApi(accessKey.trim())
+    logout()
+    useMeStore().clear()
+    useChatStore().reset()
+    onboarded.value = false
+    sessionExpired.value = false
+    wipeDeviceData()
+  }
+
   function markOnboarded(): void {
     onboarded.value = true
     write(ONBOARDED_KEY, '1')
   }
 
-  return { token, isLoggedIn, onboarded, sessionExpired, login, logout, expire, markOnboarded }
+  return { token, isLoggedIn, onboarded, sessionExpired, login, logout, expire, withdraw, markOnboarded }
 })
