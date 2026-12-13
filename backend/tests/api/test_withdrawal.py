@@ -249,4 +249,6 @@ def test_migration_007_keeps_alerts_and_their_append_only_timeline(tmp_path):
     con.commit()
     with pytest.raises(sqlite3.IntegrityError, match="alert_events is append-only"):
         con.execute("DELETE FROM alert_events")
+    indexes = {r[1] for r in con.execute("PRAGMA index_list(audit_log)")}
+    assert "ix_audit_log_participant_event_ts" in indexes
     con.close()

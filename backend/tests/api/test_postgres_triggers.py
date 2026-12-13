@@ -165,3 +165,31 @@ def test_withdrawal_works_with_the_append_only_triggers(pg_engine):
         assert all(v == 0 for v in withdrawal_service.purge(s, pid).values())
         s.commit()
 
+
+LIMIT_QUERIES = {
+    "photo_rejected": "SELECT count(*) FROM audit_log WHERE participant_id = :p AND event = 'photo_rejected' "
+                      "AND ts > now() - interval '24 hours'",
+    "ask": "SELECT count(*) FROM audit_log WHERE participant_id = :p AND event = 'ask' "
+           "AND ts >= date_trunc('day', now()) AND ts < date_trunc('day', now()) + interval '1 day'",
+    "feedback_generation": "SELECT * FROM audit_log WHERE participant_id = :p AND event = 'feedback_generation' "
+                           "AND payload ->> 'as_of' = '2026-12-13' ORDER BY id",
+}
+
+
+@pytest.mark.parametrize("name", sorted(LIMIT_QUERIES))
+def test_limit_queries_use_the_composite_index(pg_engine, name):
+    """Μετάβαση 008: οι εσωτερικοί μετρητές χρησιμοποιούν το ix_audit_log_participant_event_ts (EXPLAIN)."""
+    with pg_engine.begin() as con:
+        if con.execute(text("SELECT count(*) FROM audit_log WHERE event = 'bulk_test'")).scalar() == 0:
+            # 300 κωδικοί x 6 γεγονότα x 10 γραμμές, ώστε ο planner να διαλέξει δείκτη αντί για seq scan
+            con.execute(text("""
+                INSERT INTO audit_log (ts, participant_id, event, payload)
+                SELECT now() - (g % 72) * interval '1 hour', md5('p' || (g % 300))::uuid,
+                       (ARRAY['photo_rejected','ask','feedback_generation','login_succeeded','meal_confirmed',
+                              'bulk_test'])[1 + (g / 300) % 6],
+                       json_build_object('as_of', '2026-12-13')
+                FROM generate_series(0, 17999) AS g"""))
+            con.execute(text("ANALYZE audit_log"))
+        sample = con.execute(text("SELECT md5('p7')::uuid")).scalar()
+        plan = "\n".join(r[0] for r in con.execute(text("EXPLAIN " + LIMIT_QUERIES[name]), {"p": sample}))
+    assert "ix_audit_log_participant_event_ts" in plan, plan
