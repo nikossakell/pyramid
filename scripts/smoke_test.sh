@@ -8,6 +8,8 @@
 #
 # Path: health -> login -> /me -> /food-groups -> /foods/search?q=ψωμί -> /meals/text («φακές με ψωμί και φέτα»)
 # -> /meals/photo (503 here) -> /meals/confirm (and the same body again: idempotent) -> /days -> /feedback/today
+# -> DELETE /meals/{id}/items/{item_id} (today only) -> POST /me/withdraw (wrong key 403, right key 204, token and key
+# refused afterwards) -> /admin/withdrawals -> scripts/apply_withdrawals.py (nothing left to delete)
 # -> /admin/system-status -> negative checks (wrong key, wrong admin token: 401, nothing written) -> exactly one meal.
 # Exits non-zero on any unexpected HTTP status or content. Needs curl, the project venv and the dev PostgreSQL.
 #
@@ -67,7 +69,7 @@ echo "migrated and seeded: $(grep -o '[0-9]* loggable foods' "$WORK/seed.log")"
 
 eval "$("$PY" -I -c 'import secrets
 for k in ("JWT_SECRET", "ACCESS_KEY_PEPPER", "ADMIN_TOKEN"): print(f"export {k}={secrets.token_urlsafe(36)}")')"
-export ENVIRONMENT=development PHOTO_CONTENT_FILTER="${SMOKE_PHOTO_FILTER:-real}" PHOTO_RECOGNIZER=none
+export ENVIRONMENT=development PHOTO_CONTENT_FILTER="${SMOKE_PHOTO_FILTER:-real}" PHOTO_RECOGNIZER=none DIAGNOSTICS=false   # not from a local .env
 (cd "$ROOT/backend" && exec "$PY" -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT" --no-access-log) \
     > "$WORK/backend.log" 2>&1 &
 BACKEND_PID=$!
@@ -170,5 +172,25 @@ call GET /admin/system-status 401 "" -H "X-Admin-Token: wrong-admin-token"
 call GET "/meals?from=$TODAY&to=$TODAY" 200 "" "${AUTH[@]}"
 check 'len(d) == 1' "exactly one meal expected (replay and negative checks write nothing)"
 echo "     meals today: $(py 'len(d)')"
+
+# ---------------------------------------------------------------- deletion of one food, today only (decision 2026-12-10)
+MEAL_ID="$(py 'd[0]["meal_id"]')"; ITEM_ID="$(py 'd[0]["items"][0]["item_id"]')"; N_ITEMS="$(py 'len(d[0]["items"])')"
+call DELETE "/meals/$MEAL_ID/items/$ITEM_ID" 200 "" "${AUTH[@]}"
+check 'd == {"meal_deleted": False}' "DELETE item: the meal keeps its other foods"
+call DELETE "/meals/$MEAL_ID/items/$ITEM_ID" 404 "" "${AUTH[@]}"
+call GET "/meals?from=$TODAY&to=$TODAY" 200 "" "${AUTH[@]}"
+check 'len(d) == 1 and len(d[0]["items"]) == '"$((N_ITEMS - 1))" "the deleted food is left out of /meals"
+
+# ---------------------------------------------------------------- consent withdrawal = account deletion (decision 2026-12-13)
+call POST /me/withdraw 403 "$(login_body "WRNG-WRNG-WRNG")" "${AUTH[@]}"
+check 'd == {"detail": "key_mismatch"}' "withdraw with a wrong key: key_mismatch expected"
+call POST /me/withdraw 204 "$(login_body "$KEY")" "${AUTH[@]}"
+call GET /me 401 "" "${AUTH[@]}"
+call POST /auth/login 401 "$(login_body "$KEY")"
+call GET /admin/withdrawals 200 "" -H "X-Admin-Token: $ADMIN_TOKEN"
+check 'len(d) == 1 and set(d[0]) == {"participant_id", "withdrawn_at"}' "admin withdrawals: one row, pseudonym and date"
+"$PY" "$ROOT/scripts/apply_withdrawals.py" > "$WORK/apply.log" 2>&1 || fail "apply_withdrawals failed: $(tail -3 "$WORK/apply.log")"
+grep -q "0 row(s) deleted" "$WORK/apply.log" || fail "apply_withdrawals: nothing should be left to delete: $(cat "$WORK/apply.log")"
+echo "ok   apply_withdrawals.py: $(tail -1 "$WORK/apply.log")"
 
 echo "SMOKE TEST PASSED"

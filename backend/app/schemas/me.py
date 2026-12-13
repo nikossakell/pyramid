@@ -16,3 +16,9 @@ class MeResponse(BaseModel):
 class MeUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"avatar_id": "avatar_03"}]})
     avatar_id: Optional[str] = Field(max_length=32)
+
+
+class WithdrawRequest(BaseModel):
+    """POST /me/withdraw: το κλειδί πρόσβασης ξανά, ως επιβεβαίωση. Ελεύθερο κείμενο έως 64 (όπως το login)."""
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"access_key": "XXXX-XXXX-XXXX"}]})
+    access_key: str = Field(max_length=64)

@@ -9,6 +9,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import SlotPicker from '@/components/log/SlotPicker.vue'
 import { ApiError } from '@/api/client'
+import { isServiceUnavailable, serviceMessage } from '@/lib/serviceMessages'
 import { analyzeText, TEXT_MAX_LENGTH } from '@/api/meals'
 import { useLogStore } from '@/stores/log'
 
@@ -17,6 +18,7 @@ const log = useLogStore()
 const busy = ref(false)
 const nothing = ref(false)
 const failed = ref(false)
+const failedText = ref('')                         // 503: κείμενο από το lib/serviceMessages.ts
 const COMMON = ['τοστ με τυρί', 'γάλα με δημητριακά', 'φακές', 'μακαρόνια με κιμά']
 
 const canGo = computed(() => log.text.trim().length > 0 && log.text.length <= TEXT_MAX_LENGTH && !busy.value)
@@ -38,7 +40,10 @@ async function go(): Promise<void> {
     router.replace({ name: 'confirm' })
   } catch (e) {
     if (e instanceof ApiError && e.status === 422) nothing.value = true
-    else if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) failed.value = true
+    else if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) {
+      failedText.value = isServiceUnavailable(e) ? `${serviceMessage(e.detail)} Το κείμενό σου κρατήθηκε.` : ''
+      failed.value = true
+    }
   } finally {
     busy.value = false
   }
@@ -49,7 +54,7 @@ async function go(): Promise<void> {
   <div class="screen">
     <TopBar title="Γράψε τι έφαγες" back :avatar="false" back-to="/log" />
     <main class="screen__body body">
-      <SlotPicker v-model="log.slot" />
+      <SlotPicker :model-value="log.slot" @update:model-value="log.chooseSlot" />
       <p v-if="log.photoPassed" class="t-body passed" role="status"><Icon name="info" :size="20" /><span>Τέλεια, φαίνεται για φαγητό! Γράψε μας τι είναι.</span></p>
       <label class="lbl" for="meal-text">Τι έφαγες;</label>
       <textarea id="meal-text" v-model="log.text" class="ta" :class="{ 'ta--err': nothing }" :maxlength="TEXT_MAX_LENGTH" rows="5"
@@ -62,7 +67,7 @@ async function go(): Promise<void> {
         <button type="button" class="errbtn" @click="router.replace({ name: 'search' })"><Icon name="search" :size="18" />Ψάξ' το</button>
       </div>
       <div v-else-if="failed" class="banner dark" role="alert">
-        <Icon name="warning" :size="20" /><span>Δεν μπορώ να το διαβάσω τώρα. Ψάξε τα φαγητά σου ή δοκίμασε ξανά σε λίγο. Το κείμενό σου κρατήθηκε.</span>
+        <Icon name="warning" :size="20" /><span>{{ failedText || 'Δεν μπορώ να το διαβάσω τώρα. Ψάξε τα φαγητά σου ή δοκίμασε ξανά σε λίγο. Το κείμενό σου κρατήθηκε.' }}</span>
       </div>
 
       <template v-if="!nothing && !failed">

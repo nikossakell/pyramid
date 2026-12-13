@@ -43,9 +43,11 @@ img, svg { display: block; }
 /* Κάρτες και chips */
 .card { border: 1px solid var(--color-line); border-radius: 18px; padding: 14px 16px; }
 .card--surface { background: var(--color-surface); border-color: transparent; }
-.chip { min-height: var(--touch); border-radius: var(--radius-pill); border: 1.5px solid var(--color-absent); background: var(--color-bg); padding: 0 14px; font-weight: 500; font-size: calc(14px * var(--text-scale)); display: inline-flex; align-items: center; gap: 6px; }
-.chip[aria-checked='true'], .chip--selected { background: var(--color-navy); color: #fff; border: 2px solid var(--color-navy); font-weight: 800; }
-.chip--outline { border-color: var(--color-ink); font-weight: 600; }
+/* Ίδιο περίγραμμα (2px) και ίδιο βάρος γραμμάτων σε κάθε κατάσταση: ένα chip δεν αλλάζει πλάτος όταν επιλέγεται, άρα
+   οι γειτονικές επιλογές δεν μετακινούνται (S05 «Γεύμα»). Αλλάζουν μόνο τα χρώματα. */
+.chip { min-height: var(--touch); border-radius: var(--radius-pill); border: 2px solid var(--color-absent); background: var(--color-bg); padding: 0 14px; font-weight: 700; font-size: calc(14px * var(--text-scale)); display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-checked='true'], .chip--selected { background: var(--color-navy); color: #fff; border-color: var(--color-navy); }
+.chip--outline { border-color: var(--color-ink); }
 
 /* Πεδία */
 .field { display: flex; flex-direction: column; gap: 8px; }

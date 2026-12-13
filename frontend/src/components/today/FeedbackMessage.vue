@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // C14 FeedbackMessage (ΑΛΛΑΞΕ): τα κείμενα του /feedback/today όπως έρχονται (εγκεκριμένα πρότυπα, presenter στον server).
 // Το API δεν ξεχωρίζει ενθάρρυνση / πρόταση: το πρώτο μήνυμα σε surface με το σήμα, τα επόμενα με περίγραμμα.
-import PyramidMark from '@/components/ui/PyramidMark.vue'
+import LogoMark from '@/components/ui/LogoMark.vue'
 import Icon from '@/components/ui/Icon.vue'
 import type { FeedbackMessage } from '@/api/feedback'
 defineProps<{ messages: FeedbackMessage[] }>()
@@ -10,7 +10,7 @@ defineProps<{ messages: FeedbackMessage[] }>()
 <template>
   <ul class="list" aria-label="Μηνύματα για σήμερα">
     <li v-for="(m, i) in messages" :key="m.id" class="msg" :class="i === 0 ? 'msg--surface' : 'msg--outline'">
-      <PyramidMark v-if="i === 0" :height="28" />
+      <LogoMark v-if="i === 0" :height="28" />
       <Icon v-else name="sparkle" :size="22" />
       <p class="t-body">{{ m.text }}</p>
     </li>

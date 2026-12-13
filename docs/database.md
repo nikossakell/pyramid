@@ -2,15 +2,29 @@
 
 PostgreSQL 16 (development: `docker-compose.dev.yml`, `make db-up && make migrate`; production: the `postgres`
 service of `docker-compose.yml`). Schema = SQLAlchemy models in `backend/app/db/models/` and Alembic migrations
-`001`–`005` in `backend/alembic/versions/`. SQLite is used only by the unit-test suite.
+`001`–`008` in `backend/alembic/versions/`. SQLite is used only by the unit-test suite.
+
+| Migration | What |
+|---|---|
+| 001 | initial schema, `audit_log` append-only triggers |
+| 002 | `meals.client_meal_id` (idempotent confirm) |
+| 003 | `day_status.completed_by` |
+| 004 | `alert_events` (append-only triggers), `job_runs` |
+| 005 | food reference tables, `dataset_versions` |
+| 006 | `meal_items.deleted_at` (soft delete, today only; decision 2026-12-10) |
+| 007 | `withdrawals`; `alerts.participant_id` nullable (consent withdrawal; decision 2026-12-13) |
+| 008 | index `audit_log (participant_id, event, ts)` for the internal counters (decision 2026-12-13) |
 
 Retention classes:
 
 - **Study data** — pseudonymised participant data, kept for the duration of the study (`docs/gdpr-compliance.md`).
-- **Audit** — append-only; never updated or deleted (triggers in PostgreSQL, tested with `make test-postgres`).
+- **Audit** — append-only; never updated or deleted (triggers in PostgreSQL, tested with `make test-postgres`), not
+  even on consent withdrawal. Also operational: a few services read it (see «Who reads `audit_log`»).
 - **Reference data** — not personal; replaced as a whole by `make seed` (food tables) and versioned in
   `dataset_versions`.
 - **Operational** — not personal; job bookkeeping.
+- **Withdrawal record** — `withdrawals`: pseudonym and time only, kept after the participant's data is deleted
+  (`docs/withdrawal.md`).
 
 No table holds an image, an image hash, the child's free text, a name, an email or a date of birth.
 
@@ -18,16 +32,17 @@ No table holds an image, an image hash, the child's free text, a name, an email 
 
 | Table | Columns | Written by | Read by | Class | Migration |
 |---|---|---|---|---|---|
-| `participants` | id (pseudonym), key_hmac, sex, age_years_at_enrollment, enrollment_date, arm, active, token_version, avatar_id, photo_suspended_until, created_at | `scripts/create_participant.py`; `PATCH /me` (avatar), admin deactivate, photo suspension (`suggestion_service`) | auth, every request with a token, admin | Study data | 001 |
-| `meals` | id, participant_id, eaten_on, meal_slot, source, client_meal_id, created_at, deleted_at | `POST /meals/confirm`, `DELETE /meals/{id}` (soft) — `meal_service` | `GET /meals`, feedback, cards | Study data | 001, 002 |
-| `meal_items` | id, meal_id, position, food_id, portion, grams, ai_suggested | `meal_service` | as above | Study data | 001 |
+| `participants` | id (pseudonym), key_hmac, sex, age_years_at_enrollment, enrollment_date, arm, active, token_version, avatar_id, photo_suspended_until, created_at | `scripts/create_participant.py`; `PATCH /me` (avatar), admin deactivate, photo suspension (`suggestion_service`); hard-deleted by `POST /me/withdraw` | auth, every request with a token, admin | Study data | 001 |
+| `meals` | id, participant_id, eaten_on, meal_slot, source, client_meal_id, created_at, deleted_at | `POST /meals/confirm`, `DELETE /meals/{id}` (soft, today only) — `meal_service` | `GET /meals`, feedback, cards | Study data | 001, 002 |
+| `meal_items` | id (UUID), meal_id, position, food_id, portion, grams, ai_suggested, deleted_at | `meal_service`; `DELETE /meals/{id}/items/{item_id}` (soft, today only). `Meal.items` = only rows with `deleted_at IS NULL` | as above. Every `food_id` here, soft-deleted rows included, is frozen: `make seed` refuses a `foods.csv` without it | Study data | 001, 006 |
 | `day_status` | id, participant_id, day, completed, completed_at, completed_by | `POST /days/{day}/complete`; nightly job in `auto` mode | `GET /days`, rule engine (complete days), cards | Study data | 001, 003 |
 | `feedback_records` | id, participant_id, as_of, engine_audit, presented, created_at | `feedback_service` (`GET /feedback/today`, Krikri in the background) | `feedback_service` (reuse) | Study data | 001 |
 | `card_drops` | id, participant_id, day, rule_id, rule_version, tier, reason, opened_at, created_at | nightly job (`card_service`); `POST /cards/{id}/open` | `GET /cards` | Study data | 001 |
-| `alerts` | id, participant_id, kind, category, status, note, created_at, updated_at | `scripts/create_alert.py`, admin status change (`alert_service`) | feedback (open safety alert silences messages), admin | Study data | 001 |
+| `alerts` | id, participant_id (NULL after the participant withdrew), kind, category, status, note, created_at, updated_at | `scripts/create_alert.py`, admin status change (`alert_service`); `participant_id` set to NULL on withdrawal | feedback (open safety alert silences messages), admin | Study data | 001, 007 |
 | `alert_events` | id, alert_id, event, from_status, to_status, at | `alert_service` | admin alert timeline | Audit | 004 |
 | `job_runs` | id, job, day, started_at, finished_at, status, count | nightly job (`card_service`) | `/admin/system-status` | Operational | 004 |
-| `audit_log` | id, ts, participant_id (nullable), event, payload | only `app/core/audit.py` | export by the principal investigator only | Audit | 001 |
+| `audit_log` | id, ts, participant_id (nullable), event, payload | only `app/core/audit.py` | export by the principal investigator; endpoints only the allow-list; internal counters (below) | Audit | 001, 008 |
+| `withdrawals` | participant_id (PK, no FK), withdrawn_at | `POST /me/withdraw` (`withdrawal_service`); `scripts/apply_withdrawals.py --ids-file` | `GET /admin/withdrawals`, `scripts/apply_withdrawals.py` | Withdrawal record | 007 |
 | `food_sources` | id, name, version, licence, url, file_sha256, retrieved_at | `make seed` (`app/services/food_data.py`) | food catalog | Reference data | 005 |
 | `nutrients` | code, name_en, name_el, unit, source_nutrient_id | `make seed` | food catalog (unit must equal the `efsa_drv.csv` numerator) | Reference data | 005 |
 | `foods` | food_id, name_el, name_en, food_group (a `display_food_groups.csv` code: 11 shown or hidden groups + 5 classification-only groups, decision 2026-12-04), source_id → food_sources, source_food_id, is_composite, notes | `make seed` | food catalog: search, text, photo, confirm, rule engine, cards | Reference data | 005 |
@@ -41,6 +56,42 @@ Reference files still read from CSV (not food composition; see `docs/cleanup_202
 `efsa_ul.csv`, `food_groups.csv`, `display_food_groups.csv`, the presenter/validator lexicons and the RAG source list.
 
 `meal_items.food_id` has no foreign key to `foods`: confirmed meals must survive a reload of the reference tables.
+Instead food_ids are **frozen** (decision 2026-12-13): `make seed` (`load_food_tables`) refuses, and prints the ids,
+when a `food_id` used in `meal_items` (soft-deleted rows included) is missing from the new `foods.csv`. New foods may
+be added.
+
+## Who reads `audit_log`
+
+The audit log is the record of what happened (export by the Principal Investigator, `docs/dpia.md`) and is also
+read by the app, under rules in `app/core/audit.py` (decision 2026-12-13, item 3), enforced by
+`backend/tests/api/test_audit_allow_list.py`:
+
+- **HTTP endpoints** read only events in `ENDPOINT_READABLE_EVENTS` (`photo_suspended`, `consent_withdrawn`), only
+  through `audit.latest_for_endpoint()`. No module in `app/api/` and no script touches `AuditLog` directly. Today the
+  only such read is `/admin/photo-suspensions`: the `n_rejections` it shows is stored in the `photo_suspended` payload
+  at suspension time; it never counts `photo_rejected`.
+- **Never read by an endpoint** (`NEVER_ENDPOINT_EVENTS`): model output and screening — `photo_processed`,
+  `text_processed`, `suggestion_outcome`, `photo_rejected`, `screening_rejected`.
+- **Internal, not exposed** (`INTERNAL_READERS`): services that read audit rows to decide something and return no row
+  or payload to anyone:
+
+| Service | Events | Why |
+|---|---|---|
+| `suggestion_service` | `photo_rejected` | photo rejection limit → suspension (`PHOTO_REJECT_LIMIT` in `PHOTO_REJECT_WINDOW_HOURS`) |
+| `ask_service` | `ask` | Βοηθός daily limit (`ASK_MAX_PER_DAY`) |
+| `feedback_service` | `feedback_generation` | LLM generation retries / back-off per message and day |
+| `analysis_audit` | `photo_processed`, `text_processed` | during `POST /meals/confirm`: finds the analysis by `analysis_id` (rows without participant) to write `suggestion_outcome`; nothing is returned |
+
+The three counters filter `participant_id = ? AND event = ? AND ts` (range); index `ix_audit_log_participant_event_ts`
+(migration 008) serves them (EXPLAIN checked on PostgreSQL in `test_postgres_triggers.py`).
+
+## Consent withdrawal
+
+`POST /me/withdraw` (`docs/withdrawal.md`): one transaction appends `consent_withdrawn` to `audit_log`, inserts the
+`withdrawals` row, hard-deletes the participant's rows in `meal_items`, `meals`, `day_status`, `feedback_records`,
+`card_drops` and `participants`, and sets `alerts.participant_id` to NULL. `audit_log` and `alert_events` are not
+touched. `make apply-withdrawals` (`scripts/apply_withdrawals.py`) repeats the deletion for every id in `withdrawals`
+and **must run after every database restore**.
 
 ## How the food tables are built
 
@@ -76,6 +127,7 @@ erDiagram
     participants ||--o{ alerts : "may have"
     alerts ||--o{ alert_events : timeline
     participants |o--o{ audit_log : "some events"
+    participants |o..o| withdrawals : "pseudonym only (no FK)"
 
     food_sources ||--o{ foods : provides
     food_sources |o--o{ food_portions : "portion source"
@@ -95,11 +147,16 @@ erDiagram
         string arm
     }
     meal_items {
-        int id PK
+        uuid id PK
         uuid meal_id FK
         string food_id
         string portion
         float grams
+        datetime deleted_at
+    }
+    withdrawals {
+        uuid participant_id PK
+        datetime withdrawn_at
     }
     foods {
         string food_id PK

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // S19 Τέλος μελέτης (ΚΡΑΤΑ): και όταν ο server απαντά 403 {"study_ended": true} σε οποιοδήποτε αίτημα.
 import TopBar from '@/components/ui/TopBar.vue'
-import PyramidMark from '@/components/ui/PyramidMark.vue'
+import LogoMark from '@/components/ui/LogoMark.vue'
 import Icon from '@/components/ui/Icon.vue'
 </script>
 
@@ -9,7 +9,7 @@ import Icon from '@/components/ui/Icon.vue'
   <div class="screen">
     <TopBar :avatar="false" />
     <main class="screen__body body">
-      <PyramidMark :height="120" />
+      <LogoMark :height="120" />
       <h2 class="t-display headline">Οι 12 εβδομάδες τελείωσαν. Ευχαριστούμε!</h2>
       <div class="card card--surface meet">
         <Icon name="clock" :size="28" />

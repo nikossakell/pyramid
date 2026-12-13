@@ -4,7 +4,7 @@
      Μόνο αυτά τα χρώματα· κανένα κόκκινο σφάλματος. */
   --color-primary: #ff5a1f;        /* κουμπί καταγραφής, ενεργά tabs, primary. Κείμενο πάνω του ΜΟΝΟ μαύρο (ink) */
   --color-primary-pressed: #e84a12;
-  --color-help: #ffc629;           /* μόνο HelpButton / HelpSheet */
+  --color-help: #ffc629;           /* μόνο HelpSheet */
   --color-help-pressed: #eab106;
   --color-help-surface: #fff4d6;
   --color-help-handle: #e2c98a;
@@ -48,7 +48,7 @@
   --motion: 180ms;
   --motion-slide: 240ms;           /* S08: το επόμενο φαγητό μπαίνει από το πλάι */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --text-scale: 1;                 /* S17: Κανονικό 1 · Μεγάλο 1.125 · Πολύ μεγάλο 1.25 */
+  --text-scale: 1;                 /* σταθερό: ένα μέγεθος κειμένου σε όλη την εφαρμογή */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -81,7 +81,5 @@
   --color-scrim: rgba(0, 0, 0, 0.6);
 }
 
-:root[data-text='large'] { --text-scale: 1.125; }
-:root[data-text='xlarge'] { --text-scale: 1.25; }
 :root[data-motion='reduce'] { --motion: 0ms; --motion-slide: 0ms; }
-@media (prefers-reduced-motion: reduce) { :root:not([data-motion='full']) { --motion: 0ms; --motion-slide: 0ms; } }
+@media (prefers-reduced-motion: reduce) { :root { --motion: 0ms; --motion-slide: 0ms; } }

@@ -43,6 +43,7 @@ class ConfirmOut(BaseModel):
 
 
 class MealItemOut(BaseModel):
+    item_id: uuid.UUID                           # για DELETE /meals/{meal_id}/items/{item_id} (μόνο σήμερα)
     food_id: str
     name_el: str
     portion: Portion
@@ -62,6 +63,10 @@ class MealOut(BaseModel):
     @classmethod
     def _utc(cls, v: datetime) -> datetime:      # το SQLite δεν κρατά ζώνη: πάντα UTC με offset στην έξοδο
         return aware(v)
+
+
+class DeleteItemOut(BaseModel):
+    meal_deleted: bool                           # true: ήταν το τελευταίο τρόφιμο, διαγράφηκε και το γεύμα
 
 
 class DayOut(BaseModel):

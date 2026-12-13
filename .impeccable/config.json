@@ -1,0 +1,19 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "docs/design/concepts/**"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "files": [
+          "docs/design/concepts/shared/board.css"
+        ],
+        "createdAt": "2026-12-06T14:56:03.031Z",
+        "reason": "Claude: Roboto Flex is the neutral grotesk the Κάναβος direction's Crouwel grammar calls for, and the board scaffolding around the concepts, not a shipped surface"
+      }
+    ]
+  }
+}

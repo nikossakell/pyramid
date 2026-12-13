@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // S12β Λεπτομέρεια γεύματος ως σελίδα (compact/medium· σε expanded το S12 τη δείχνει σε πάνελ δεξιά). Το περιεχόμενο και το
 // M07 DeleteMeal είναι στο components/history/MealDetail.vue. Άλμπουμ: ο τίτλος του γεύματος μεγάλος μέσα στο εξώφυλλο·
-// η διαγραφή δευτερεύουσα (υπογραμμισμένο κουμπί).
+// η διαγραφή δευτερεύουσα (υπογραμμισμένο κουμπί) και μόνο για σημερινό γεύμα (Απόφαση 2026-12-10).
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import MealDetail from '@/components/history/MealDetail.vue'
-import { slotLabel } from '@/api/meals'
+import { canDeleteMeal, slotLabel } from '@/api/meals'
 import { weekdayName, weekStart } from '@/lib/dates'
 import { useMealsStore } from '@/stores/meals'
 
@@ -43,7 +43,7 @@ onMounted(async () => {
       </MealDetail>
       <EmptyState v-else-if="looked" icon="history" text="Δεν βρήκα αυτό το γεύμα." />
     </main>
-    <footer v-if="meal" class="screen__footer">
+    <footer v-if="meal && canDeleteMeal(meal, meals.today)" class="screen__footer">
       <AppButton variant="ghost" icon="trash" @click="detail?.openDelete()">Διαγραφή γεύματος</AppButton>
     </footer>
   </div>

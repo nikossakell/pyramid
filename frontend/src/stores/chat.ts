@@ -7,6 +7,8 @@ import { ref } from 'vue'
 import { ApiError, OFFLINE } from '@/api/client'
 import { askQuestion, type AskKind, type AskSource, type Helpline } from '@/api/ask'
 import { useDiagnosticsStore } from './diagnostics'
+import { ASK_UNAVAILABLE_COPY } from '@/lib/copy'
+import { isServiceUnavailable, serviceMessage } from '@/lib/serviceMessages'
 
 export type ChatMessage =
   | { id: number; role: 'user'; text: string; failed?: boolean }
@@ -15,8 +17,6 @@ export type ChatMessage =
 // [*εγκεκριμένη λίστα] C25: 2-4 chips
 export const DEFAULT_SUGGESTIONS = ['Γιατί χρειάζομαι σίδηρο;', 'Τι κάνει η βιταμίνη D;', 'Γιατί να τρώω όσπρια;']
 const GREETING = 'Γεια! Είμαι ο βοηθός του PYRAMID. Είμαι πρόγραμμα AI, όχι άνθρωπος. Μπορώ να σου εξηγήσω πράγματα για τα τρόφιμα. Ρώτα με ό,τι θες.'
-const UNAVAILABLE = 'Ο βοηθός δεν είναι διαθέσιμος αυτή τη στιγμή. Δοκίμασε ξανά αργότερα.'
-const BUSY = 'Ο βοηθός απαντά σε κάποιον άλλον. Δοκίμασε ξανά σε λίγο.'
 const LIMIT = 'Έκανες πολλές ερωτήσεις σήμερα! Τα λέμε αύριο.'
 
 export const useChatStore = defineStore('chat', () => {
@@ -50,10 +50,8 @@ export const useChatStore = defineStore('chat', () => {
       diag.askError(e)
       if (e instanceof ApiError && e.status === 501) disabled.value = true
       else if (e instanceof ApiError && e.status === 429) push({ role: 'ai', kind: 'limit', text: LIMIT })
-      else if (e instanceof ApiError && e.status === 503) {
-        const busy = (e.body as { ask_busy?: boolean } | null)?.ask_busy === true
-        push({ role: 'ai', kind: 'unavailable', text: busy ? BUSY : UNAVAILABLE })
-      } else if (e instanceof ApiError && e.status === OFFLINE && e.detail === 'aborted') {
+      else if (isServiceUnavailable(e)) push({ role: 'ai', kind: 'unavailable', text: serviceMessage(e.detail, ASK_UNAVAILABLE_COPY) })
+      else if (e instanceof ApiError && e.status === OFFLINE && e.detail === 'aborted') {
         timedOut.value = question                                           // λήξη χρόνου (F9)
       } else {
         const last = messages.value[messages.value.length - 1]

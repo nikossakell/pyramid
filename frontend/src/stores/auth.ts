@@ -1,12 +1,20 @@
 /**
  * Συνεδρία: JWT σε localStorage (η PWA δεν πρέπει να ζητά το κλειδί σε κάθε άνοιγμα· ο server το ακυρώνει με
  * token_version). Το κλειδί πρόσβασης ΔΕΝ αποθηκεύεται ποτέ. Ακολουθεί και ένα σημάδι «έγινε onboarding».
+ * Έξοδος: σβήνει token, cache και ουρά. Λήξη (401, M09): σβήνει token και cache, ΚΡΑΤΑ την ουρά για την επόμενη
+ * είσοδο του ίδιου συμμετέχοντα (queue.claim). Ο συμμετέχων αναγνωρίζεται από το `sub` του JWT (lib/jwt.ts).
+ * Ανάκληση συγκατάθεσης (POST /me/withdraw, Απόφαση 2026-12-13): μετά το 204 σβήνει ΟΛΑ τα δεδομένα της συσκευής
+ * (κάθε κλειδί `pyramid.*` του localStorage: token, ουρά, cache, προτιμήσεις, σημάδια) και τη μνήμη των stores.
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as authApi from '@/api/auth'
+import { withdraw as withdrawApi } from '@/api/me'
+import { useChatStore } from '@/stores/chat'
+import { useMeStore } from '@/stores/me'
 import { useMealsStore } from '@/stores/meals'
 import { useQueueStore } from '@/stores/queue'
+import { subjectOf } from '@/lib/jwt'
 
 const TOKEN_KEY = 'pyramid.token'
 const EXPIRES_KEY = 'pyramid.token_expires_at'
@@ -15,6 +23,18 @@ const ONBOARDED_KEY = 'pyramid.onboarded'
 function read(key: string): string | null {
   try { return localStorage.getItem(key) } catch { return null }
 }
+/** Σβήνει κάθε κλειδί `pyramid.*` του localStorage. */
+export function wipeDeviceData(): void {
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith('pyramid.')) keys.push(k)
+    }
+    for (const k of keys) localStorage.removeItem(k)
+  } catch { /* private mode */ }
+}
+
 function write(key: string, value: string | null): void {
   try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value) } catch { /* private mode */ }
 }
@@ -26,6 +46,7 @@ export const useAuthStore = defineStore('auth', () => {
   const sessionExpired = ref(false)         // M09
 
   const isLoggedIn = computed(() => !!token.value && (expiresAt.value === null || expiresAt.value > Date.now()))
+  if (token.value) useQueueStore().claim(subjectOf(token.value))      // συνεδρία από πριν: η ουρά είναι δική της
 
   async function login(accessKey: string): Promise<void> {
     const res = await authApi.login(accessKey.trim())
@@ -34,22 +55,39 @@ export const useAuthStore = defineStore('auth', () => {
     sessionExpired.value = false
     write(TOKEN_KEY, token.value)
     write(EXPIRES_KEY, String(expiresAt.value))
+    useQueueStore().claim(subjectOf(token.value))       // άλλος συμμετέχων: η ουρά του προηγούμενου σβήνεται
   }
 
-  function logout(): void {
+  function dropSession(): void {
     token.value = null
     expiresAt.value = null
     write(TOKEN_KEY, null)
     write(EXPIRES_KEY, null)
     useMealsStore().clear()                 // τα αποθηκευμένα του S04δ φεύγουν μαζί με τη συνεδρία
+  }
+
+  function logout(): void {
+    dropSession()
     useQueueStore().clear()
   }
 
-  /** 401 με token: η σύνδεση έληξε ή ανακλήθηκε → M09, μετά είσοδος. */
+  /** 401 με token: η σύνδεση έληξε ή ανακλήθηκε → M09, μετά είσοδος. Η ουρά μένει (βλ. πάνω). */
   function expire(): void {
     if (!token.value) return
-    logout()
+    dropSession()
     sessionExpired.value = true
+  }
+
+  /** Ανάκληση: στέλνει το κλειδί (μόνο με σύνδεση)· σφάλματα (403 key_mismatch, 429, offline) περνούν στον καλούντα
+   *  και τίποτα δεν σβήνεται. Επιτυχία: έξοδος και καθάρισμα όλων των δεδομένων της συσκευής. */
+  async function withdraw(accessKey: string): Promise<void> {
+    await withdrawApi(accessKey.trim())
+    logout()
+    useMeStore().clear()
+    useChatStore().reset()
+    onboarded.value = false
+    sessionExpired.value = false
+    wipeDeviceData()
   }
 
   function markOnboarded(): void {
@@ -57,5 +95,5 @@ export const useAuthStore = defineStore('auth', () => {
     write(ONBOARDED_KEY, '1')
   }
 
-  return { token, isLoggedIn, onboarded, sessionExpired, login, logout, expire, markOnboarded }
+  return { token, isLoggedIn, onboarded, sessionExpired, login, logout, expire, withdraw, markOnboarded }
 })

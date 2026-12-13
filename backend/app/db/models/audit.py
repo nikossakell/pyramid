@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import JSON, BigInteger, DateTime, Integer, String, Uuid
+from sqlalchemy import JSON, BigInteger, DateTime, Index, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.clock import utcnow
@@ -29,6 +29,10 @@ class AuditLog(Base):
     participant_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, index=True)
     event: Mapped[str] = mapped_column(String(64), index=True)
     payload: Mapped[dict] = mapped_column(JSON, default=dict)
+
+    # Οι εσωτερικοί μετρητές (όριο φωτογραφίας, όριο Βοηθού, επαναλήψεις LLM) ψάχνουν πάντα
+    # participant_id = ? AND event = ? AND ts (εύρος): μετάβαση 008.
+    __table_args__ = (Index("ix_audit_log_participant_event_ts", "participant_id", "event", "ts"),)
 
 
 append_only(AuditLog)

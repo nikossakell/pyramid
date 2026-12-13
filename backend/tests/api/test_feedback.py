@@ -30,13 +30,20 @@ def settings_overrides():
     return {"MEAL_BACKDATE_DAYS": 6}            # για να μπουν συνθετικά γεύματα σε προηγούμενες ημέρες
 
 
+def split_menu(menu):
+    """Το μενού της ημέρας σε δύο γεύματα (πλήρης ημέρα = ≥ 2 γεύματα)· τα σύνολα της ημέρας μένουν ίδια."""
+    half = max(1, len(menu) // 2)
+    return [("lunch", menu[:half]), ("dinner", menu[half:])] if len(menu) > 1 else [("lunch", menu)]
+
+
 def log_days(client, headers, n_days, complete=True, menu=MENU):
     for k in range(n_days):
         day = (today() - timedelta(days=k)).isoformat()
-        r = client.post("/api/v1/meals/confirm", json={"client_meal_id": str(uuid.uuid4()), "eaten_on": day,
-                                                       "meal_slot": "lunch", "source": "manual",
-                                                       "items": menu}, headers=headers)
-        assert r.status_code == 201, r.text
+        for slot, items in split_menu(menu):
+            r = client.post("/api/v1/meals/confirm", json={"client_meal_id": str(uuid.uuid4()), "eaten_on": day,
+                                                           "meal_slot": slot, "source": "manual",
+                                                           "items": items}, headers=headers)
+            assert r.status_code == 201, r.text
         if complete:
             assert client.post(f"/api/v1/days/{day}/complete", headers=headers).status_code == 200
 

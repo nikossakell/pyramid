@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // S07 Ανάλυση σε εξέλιξη (ΚΡΑΤΑ) + C08 AnalysisLoader. POST /meals/photo (raw image/jpeg από τη μνήμη).
 // επιτυχία → S08 · 422 rejected → M05 (ίδιο κείμενο για κάθε αιτία) · χαμηλή βεβαιότητα → M06 · λήξη/σφάλμα → «Άργησε πολύ»
-// · 403/503 photo_unavailable → ίδιο ουδέτερο κείμενο με το S05 (mockups_delta §2). Η εικόνα ξεχνιέται μετά την απάντηση.
+// · 403 photo_unavailable και κάθε 503 (photo_unavailable, photo_busy, foods_unavailable…) → ουδέτερο κείμενο από το
+// lib/serviceMessages.ts (mockups_delta §2). Η εικόνα ξεχνιέται μετά την απάντηση.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
@@ -9,8 +10,9 @@ import AppButton from '@/components/ui/AppButton.vue'
 import NotFoodDetected from '@/components/modals/NotFoodDetected.vue'
 import LowConfidence from '@/components/modals/LowConfidence.vue'
 import { ApiError } from '@/api/client'
-import { analyzePhoto, type Alternative, type Suggestions } from '@/api/meals'
+import { type Alternative, type Suggestions } from '@/api/meals'
 import { PHOTO_UNAVAILABLE_COPY } from '@/lib/copy'
+import { isServiceUnavailable, serviceMessage } from '@/lib/serviceMessages'
 import { useLogStore } from '@/stores/log'
 import { useMeStore } from '@/stores/me'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
@@ -22,6 +24,7 @@ const diag = useDiagnosticsStore()
 
 type State = 'running' | 'slow' | 'timeout' | 'unavailable' | 'rejected' | 'lowconf'
 const state = ref<State>('running')
+const unavailableText = ref(PHOTO_UNAVAILABLE_COPY)
 const lowOptions = ref<Alternative[]>([])
 let result: Suggestions | null = null
 let controller: AbortController | null = null
@@ -34,14 +37,13 @@ function toSearch(): void { log.setImage(null); router.replace({ name: 'search' 
 function retry(): void { log.setImage(null); router.replace({ name: 'camera' }) }
 
 async function run(): Promise<void> {
-  const blob = log.image
-  if (!blob) { router.replace({ name: 'log' }); return }
+  if (!log.image) { router.replace({ name: 'log' }); return }
   state.value = 'running'
   controller = new AbortController()
   slowTimer = setTimeout(() => { if (state.value === 'running') state.value = 'slow' }, 8000)
   try {
-    const res = await analyzePhoto(blob, controller.signal)
-    log.setImage(null)
+    const res = await log.analyzeImage(controller.signal)          // η εικόνα ξεχνιέται εκεί, σε κάθε περίπτωση
+    if (!res) { router.replace({ name: 'log' }); return }
     result = res
     diag.server(res.diagnostics)
     const s = res.suggestions
@@ -57,12 +59,12 @@ async function run(): Promise<void> {
     log.applySuggestions('camera', res.analysis_id, s)
     router.replace({ name: 'confirm' })
   } catch (e) {
-    log.setImage(null)
     diag.serverFromError(e)
     if (e instanceof ApiError && e.status === 422) state.value = 'rejected'
-    else if (e instanceof ApiError && (e.status === 403 || e.status === 503) && e.detail === 'photo_unavailable') {
+    else if (isServiceUnavailable(e) || (e instanceof ApiError && e.status === 403 && e.detail === 'photo_unavailable')) {
+      unavailableText.value = serviceMessage(e.detail)
       state.value = 'unavailable'
-      me.load(true).catch(() => {})
+      if (e.detail === 'photo_unavailable') me.load(true).catch(() => {})
     } else if (e instanceof ApiError && (e.status === 401 || e.status === 403)) { /* πλοήγηση από τον client */ }
     else state.value = 'timeout'
   } finally {
@@ -102,7 +104,7 @@ onBeforeUnmount(() => { controller?.abort(); if (slowTimer) clearTimeout(slowTim
       </template>
       <template v-else-if="state === 'unavailable'">
         <span class="blob blob--still" aria-hidden="true" />
-        <p class="t-body center">{{ PHOTO_UNAVAILABLE_COPY }} <span class="muted">[*προς έγκριση]</span></p>
+        <p class="t-body center">{{ unavailableText }} <span class="muted">[*προς έγκριση]</span></p>
       </template>
       <span v-else class="blob blob--still" aria-hidden="true" />
     </main>

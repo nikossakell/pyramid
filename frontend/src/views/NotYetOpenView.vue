@@ -2,7 +2,7 @@
 // S21 «Δεν έχει ανοίξει ακόμα» (ΝΕΟ, mockups_delta §6): ομάδα ελέγχου πριν το CONTROL_ACCESS_FROM. Χωρίς τη λέξη «ομάδα
 // ελέγχου». Ο server δεν δίνει ημερομηνία (403 not_yet_available): μένει placeholder.
 import TopBar from '@/components/ui/TopBar.vue'
-import PyramidMark from '@/components/ui/PyramidMark.vue'
+import LogoMark from '@/components/ui/LogoMark.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useRouter } from 'vue-router'
 const router = useRouter()
@@ -12,7 +12,7 @@ const router = useRouter()
   <div class="screen">
     <TopBar :avatar="false" />
     <main class="screen__body body">
-      <PyramidMark :height="120" />
+      <LogoMark :height="120" />
       <h2 class="t-display headline">Η εφαρμογή θα ανοίξει για σένα [*ημερομηνία].</h2>
       <p class="t-body">Ευχαριστούμε που συμμετέχεις! <span class="muted">[*προς έγκριση]</span></p>
     </main>

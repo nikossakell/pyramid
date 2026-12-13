@@ -3,7 +3,7 @@
   "short_name": "PYRAMID",
   "description": "Κατέγραψε τι τρως, μάθε για το φαγητό, κέρδισε κάρτες.",
   "lang": "el",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

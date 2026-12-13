@@ -1,0 +1,65 @@
+DECISION: CONSENT WITHDRAWAL FROM THE APP; AUDIT READ ALLOW-LIST; FROZEN FOOD_IDS; AUDIT INDEX
+Date: 13/12/2026
+Status: decided by the team; texts marked [*προς έγκριση] (frontend/src/lib/copy.ts) wait for approval
+Context: docs/withdrawal.md, docs/database.md («Who reads audit_log»), docs/api.md; branch db-checks (fast-forwarded
+         to frontend-optimizations, so migration 006 and today-only deletion are included). docs/dpia.md not edited.
+
+Decision 1: Consent withdrawal = account deletion, from the app.
+  - POST /api/v1/me/withdraw {access_key}: valid JWT AND the participant's own key (HMAC compared with key_hmac, same
+    code as login, constant-time). Wrong key: 403 {"detail": "key_mismatch"} and audit withdraw_key_mismatch; counted
+    in the login failure limiter (per IP, same LOGIN_MAX_FAILURES), so 429 too_many_attempts afterwards for withdraw
+    and login. Online only (the PWA disables the button offline; there is no queue for it).
+  - One transaction (app/services/withdrawal_service.py): audit consent_withdrawn (participant_id, ts, empty payload);
+    row in the new table withdrawals (participant_id PK, withdrawn_at; no FK, no other column); hard delete of the
+    participant's rows in meal_items (soft-deleted included), meals, day_status, feedback_records, card_drops and
+    participants. audit_log is not touched (append-only), the pseudonym becomes orphaned.
+  - alerts / alert_events: alerts.participant_id becomes nullable (migration 007) and is set to NULL. The alert and
+    its append-only timeline stay. No trigger was changed or disabled. Migration 007 downgrade keeps the column
+    nullable if an unlinked alert already exists (the alert cannot be deleted and the pseudonym cannot come back).
+  - After withdrawal every token returns 401 (row gone) and the old key at login returns the same 401 as any wrong key.
+  - GET /admin/withdrawals: [{participant_id, withdrawn_at}] only, for the Principal Investigator to destroy the
+    name <-> code mapping and paper forms.
+  - scripts/apply_withdrawals.py (make apply-withdrawals [IDS_FILE=...]): repeats the deletion for every id in
+    withdrawals; idempotent; MUST run after every database restore (backups, decision 6). --ids-file adds ids from the
+    PI's exported list when the backup is older than the withdrawals rows.
+  - Frontend: Profile -> Ρυθμίσεις -> «Ανάκληση συγκατάθεσης και διαγραφή λογαριασμού» -> WithdrawDialog (step 1
+    «Είστε σίγουρος/η;», «Όχι» focused; step 2 AccessKeyInput, button enabled only for a valid key format;
+    key_mismatch / 429 / offline states). On 204: logout, every pyramid.* localStorage key removed, /withdrawn final
+    screen without a way back. New texts in lib/copy.ts are [*προς έγκριση]. M10 LeaveStudyInfo said «Η εφαρμογή
+    δεν διαγράφει τίποτα μόνη της», no longer true: replaced by LEAVE_STUDY_IN_APP_COPY [*προς έγκριση].
+  - The study_ended / control-arm checks of every token request still apply: after the study end (or before
+    CONTROL_ACCESS_FROM) withdrawal goes through the research team.
+
+Decision 2: food_ids are frozen once used.
+  - load_food_tables (make seed) refuses, prints the ids and writes nothing, if a food_id in meal_items (soft-deleted
+    rows included) is missing from the new foods.csv. New foods may be added.
+
+Decision 3: Audit read rules (compliance with docs/dpia.md, which is not edited).
+  - app/core/audit.py: ENDPOINT_READABLE_EVENTS = {photo_suspended, consent_withdrawn}; endpoints read audit only
+    through audit.latest_for_endpoint(), which refuses any other event. NEVER_ENDPOINT_EVENTS = {photo_processed,
+    text_processed, suggestion_outcome, photo_rejected, screening_rejected}.
+  - /admin/photo-suspensions already read n_rejections from the photo_suspended payload (written at suspension
+    time); it now goes through the helper. It never counted photo_rejected.
+  - Internal readers (INTERNAL_READERS, listed in docs/database.md, not exposed): suggestion_service (photo_rejected:
+    rejection limit), ask_service (ask: daily limit), feedback_service (feedback_generation: LLM retries),
+    analysis_audit (photo_processed / text_processed: during POST /meals/confirm, to write suggestion_outcome).
+  - backend/tests/api/test_audit_allow_list.py: no app/api module or script uses AuditLog; endpoint reads name only
+    allowed events; the internal readers are exactly the documented ones; admin GET endpoints issue no audit query
+    with another event (runtime capture).
+
+Decision 4: Index audit_log (participant_id, event, ts) (migration 008). EXPLAIN on PostgreSQL: the photo limit, ask
+  limit and feedback retry queries use ix_audit_log_participant_event_ts (Bitmap Index Scan; tested in
+  test_postgres_triggers.py).
+
+Decision 5: Documentation: docs/database.md (migrations 006–008, meal_items.deleted_at, UUID ids in the diagram,
+  withdrawals, audit as also operational with the allow-list), docs/api.md, docs/frontend_structure.md,
+  docs/withdrawal.md (flow, deleted, kept, restore).
+
+Open points for the team:
+  - The audit log keeps pseudonym-linked events after withdrawal (list in docs/withdrawal.md, «What stays»), including
+    alert_created / alert_status_changed with the alert_id, which link the unlinked alert back to the pseudonym. The
+    step-1 text says «όλα τα δεδομένα σου στην εφαρμογή»: check against the DPIA wording.
+  - analysis_audit.find_analysis reads photo_processed / text_processed inside an endpoint's request (internal, nothing
+    returned). Kept as an internal reader; the DPIA sentence «κανένα endpoint δεν διαβάζει» is read as «no endpoint
+    returns».
+  - Step 1 title is formal («Είστε σίγουρος/η;», as decided); the rest of the app speaks informally («σου»).

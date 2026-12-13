@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // S12 Ιστορικό (ΑΛΛΑΞΕ) · κατεύθυνση Β «Άλμπουμ»: κάθε μέρα μια σελίδα, τα γεύματα με τα αυτοκόλλητά τους. Χωρίς γραφήματα θρεπτικών. Προβολή Ημέρα / Εβδομάδα, κενή μέρα ουδέτερη (ποτέ κόκκινο),
-// ένδειξη «ολοκληρωμένη μέρα» όταν δηλώθηκε (mockups_delta §1), κενό ιστορικό → C26. API: GET /meals, GET /days.
+// ένδειξη «ολοκληρωμένη μέρα» (εικονίδιο ημερολογίου με ✓) όταν δηλώθηκε (mockups_delta §1), κενό ιστορικό → C26. API: GET /meals, GET /days.
 // expanded: η εβδομάδα ως 7 στήλες (ημέρες) με τα γεύματα ως κάρτες μέσα στη στήλη· κλικ σε γεύμα → πάνελ λεπτομέρειας
 // δεξιά (MealDetail) αντί για νέα σελίδα. Σε compact/medium μένει η σημερινή λίστα και η πλοήγηση στο S12β.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
@@ -84,7 +84,7 @@ const panelEl = ref<HTMLElement | null>(null)
 watch(selectedId, async (id) => {
   if (!id || !panelEl.value) return
   await nextTick()
-  if (window.innerWidth < 1280) panelEl.value.scrollIntoView({ block: 'start', behavior: ui.prefs.reduceMotion ? 'auto' : 'smooth' })
+  if (window.innerWidth < 1280) panelEl.value.scrollIntoView({ block: 'start', behavior: ui.reduceMotion ? 'auto' : 'smooth' })
   panelEl.value.focus({ preventScroll: true })
 })
 </script>
@@ -119,7 +119,7 @@ watch(selectedId, async (id) => {
             <div class="colhead">
               <span class="caps coltitle">{{ colTitle(d.iso) }}</span>
               <span class="t-caption muted">{{ d.iso === meals.today ? 'σήμερα' : colDate(d.iso) }}</span>
-              <span v-if="d.completed" class="done">ολοκληρωμένη</span>
+              <span v-if="d.completed" class="done" role="img" aria-label="Ολοκληρωμένη μέρα" title="Ολοκληρωμένη μέρα"><Icon name="calendar-check" :size="18" :stroke="2.2" /></span>
               <span v-if="d.groups.length" class="gicons" :aria-label="`Ομάδες: ${d.groups.map((g) => g.label_el.toLowerCase()).join(', ')}`">
                 <span v-for="g in d.groups" :key="g.code" class="gico"><Icon :name="g.code" :size="14" :stroke="2.2" /></span>
               </span>
@@ -147,7 +147,7 @@ watch(selectedId, async (id) => {
             <div class="dayhead">
               <span class="caps daytitle">{{ weekdayName(d.iso) }}</span>
               <small v-if="d.iso === meals.today && view === 'week'">σήμερα</small>
-              <span v-if="d.completed" class="done"><Icon name="check" :size="13" :stroke="3" />ολοκληρωμένη μέρα</span>
+              <span v-if="d.completed" class="done" role="img" aria-label="Ολοκληρωμένη μέρα" title="Ολοκληρωμένη μέρα"><Icon name="calendar-check" :size="20" :stroke="2.2" /></span>
               <span v-if="d.groups.length" class="gicons" :aria-label="`Ομάδες: ${d.groups.map((g) => g.label_el.toLowerCase()).join(', ')}`">
                 <span v-for="g in d.groups" :key="g.code" class="gico"><Icon :name="g.code" :size="15" :stroke="2.2" /></span>
               </span>
@@ -185,7 +185,7 @@ watch(selectedId, async (id) => {
 /* εξώφυλλο: tabs με λευκό κείμενο και πορτοκαλί υπογράμμιση */
 .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--color-navy-line); margin: 0 -12px -14px -16px; padding: 0 16px; }
 .tab { position: relative; height: 46px; border: 0; background: transparent; color: var(--color-on-navy-muted); font-weight: 700; font-size: calc(15px * var(--text-scale)); padding: 0 2px; }
-.tab[aria-selected='true'] { color: #fff; font-weight: 800; }
+.tab[aria-selected='true'] { color: #fff; }
 .tab[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; border-radius: 4px 4px 0 0; background: var(--color-primary); }
 
 .body { gap: 10px; padding: 8px 16px 20px; background: var(--color-bg-alt); }
@@ -204,7 +204,9 @@ watch(selectedId, async (id) => {
 .daytitle { font-size: calc(26px * var(--text-scale)); line-height: 1; padding-top: 2px; }
 .dayhead small { font-weight: 700; font-size: calc(13px * var(--text-scale)); color: var(--color-text-muted); }
 .dayhead .none { margin-left: auto; font-weight: 600; }
-.done { margin-left: auto; height: 26px; display: inline-flex; align-items: center; gap: 4px; padding: 0 9px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--color-navy); color: var(--color-navy); font-weight: 800; font-size: calc(12px * var(--text-scale)); white-space: nowrap; }
+/* ολοκληρωμένη μέρα: εικονίδιο ημερολογίου με ✓ σε κύκλο στο χρώμα του κειμένου (αντεστραμμένο), ώστε να ξεχωρίζει από
+   τα πράσινα εικονίδια ομάδων και να διαβάζεται σε φωτεινό και σκοτεινό θέμα */
+.done { margin-left: auto; width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-text); color: var(--color-bg); }
 .gicons { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 .done + .gicons { margin-left: 0; }
 .gico { width: 26px; height: 26px; border-radius: 8px; background: var(--color-positive); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
@@ -243,7 +245,7 @@ watch(selectedId, async (id) => {
   .colhead { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 2px 2px 8px; border-bottom: 1px solid var(--color-surface); }
   .col--quiet .colhead { border-color: var(--color-line); }
   .coltitle { font-size: calc(20px * var(--text-scale)); line-height: 1; overflow-wrap: anywhere; }
-  .colhead .done { margin-left: 0; height: 22px; font-size: calc(11px * var(--text-scale)); padding: 0 7px; }
+  .colhead .done { margin-left: 0; width: 26px; height: 26px; }
   .colhead .gicons { margin-left: 0; }
   .colhead .gico { width: 22px; height: 22px; border-radius: 7px; }
   .mealcard { display: flex; flex-direction: column; gap: 3px; width: 100%; border: 0; border-radius: 12px; background: var(--color-bg-alt); color: inherit; padding: 8px; text-align: left; min-height: 44px; }

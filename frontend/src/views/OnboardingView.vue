@@ -8,7 +8,7 @@ import TopBar from '@/components/ui/TopBar.vue'
 import StepDots from '@/components/ui/StepDots.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AvatarPicker from '@/components/ui/AvatarPicker.vue'
-import PyramidMark from '@/components/ui/PyramidMark.vue'
+import LogoMark from '@/components/ui/LogoMark.vue'
 import Icon from '@/components/ui/Icon.vue'
 import { AVATARS } from '@/components/ui/avatars'
 import { ApiError, OFFLINE } from '@/api/client'
@@ -68,7 +68,7 @@ async function finish(): Promise<void> {
             <span class="bubble" style="background: var(--color-positive); color: #000"><Icon name="leaf" :size="40" :stroke="1.8" /></span>
             <span class="bubble" style="background: var(--color-secondary); color: #fff"><Icon name="cards" :size="40" :stroke="1.8" /></span>
           </template>
-          <PyramidMark v-else-if="step === 2" :height="144" />
+          <LogoMark v-else-if="step === 2" :height="144" />
           <span v-else-if="step === 3" class="frame"><Icon name="camera" :size="64" :stroke="1.4" /></span>
           <template v-else>
             <span class="ai"><Icon name="chat" :size="52" :stroke="1.8" /></span>

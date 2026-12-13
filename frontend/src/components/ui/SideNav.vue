@@ -1,17 +1,14 @@
 <script setup lang="ts">
 // SideNav (expanded ≥ 1024 μόνο· αντικαθιστά το C02 BottomNav): 240 px σταθερό αριστερά. Λογότυπο, «+ Καταγραφή» (ίδιο χρώμα
-// με το κεντρικό κουμπί του BottomNav), Σήμερα, Ιστορικό, Βοηθός, Κάρτες (ίδια σειρά), και κάτω το Προφίλ με avatar.
+// με το κεντρικό κουμπί του BottomNav), Σήμερα, Ιστορικό, Βοηθός, Κάρτες (ίδια σειρά). Το προφίλ είναι στο μενού του TopBar.
 // Άλμπουμ: ναυτικό μπλε «εξώφυλλο», λογότυπο με λευκή γραφή (public/logo-full-dark.png). Ενεργό = pill πορτοκαλί + κείμενο 800
 // + aria-current="page". Ίδια δεδομένα: badge καρτών από το meals store.
 import { RouterLink } from 'vue-router'
 import Icon from './Icon.vue'
-import AvatarBadge from './AvatarBadge.vue'
-import { useMeStore } from '@/stores/me'
 import { useMealsStore } from '@/stores/meals'
 
 export type NavKey = 'today' | 'history' | 'chat' | 'cards' | 'profile' | 'log' | 'none'
 withDefaults(defineProps<{ active?: NavKey }>(), { active: 'none' })
-const me = useMeStore()
 const meals = useMealsStore()
 
 const ITEMS = [
@@ -41,11 +38,6 @@ const ITEMS = [
         </RouterLink>
       </li>
     </ul>
-
-    <RouterLink to="/profile" class="item item--profile pressable" :class="{ 'item--active': active === 'profile' }" :aria-current="active === 'profile' ? 'page' : undefined">
-      <AvatarBadge :avatar-id="me.avatarId" :size="36" />
-      <span class="label">Προφίλ</span>
-    </RouterLink>
   </nav>
 </template>
 
@@ -65,10 +57,7 @@ const ITEMS = [
 @media (hover: hover) { .item:hover { background: var(--color-navy-2); color: #fff; filter: none; } }
 .pill { position: relative; width: 56px; height: 32px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex: none; }
 .item--active .pill { background: var(--color-primary); color: var(--color-on-primary); }
-.label { font-size: calc(15.5px * var(--text-scale)); font-weight: 600; }
-.item--active .label { font-weight: 800; }
+.label { font-size: calc(15.5px * var(--text-scale)); font-weight: 700; }
 /* όχι «.badge»: είναι η root κλάση του AvatarBadge και τα scoped styles πιάνουν και τη ρίζα του παιδιού */
 .newdot { position: absolute; top: 1px; right: 10px; width: 12px; height: 12px; border-radius: 999px; background: var(--color-secondary); border: 2px solid var(--color-navy); }
-.item--profile { margin-top: auto; padding-left: 10px; border-top: 1px solid var(--color-navy-line); border-radius: 0 0 14px 14px; padding-top: 14px; }
-.item--profile.item--active { background: var(--color-navy-2); }
 </style>

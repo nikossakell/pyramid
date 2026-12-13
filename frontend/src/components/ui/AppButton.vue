@@ -28,7 +28,7 @@ withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'ghost' | 'destru
 .btn--destructive { background: var(--color-ink); color: var(--color-on-ink); }
 .btn--destructive:active { background: var(--color-ink-pressed); }
 .btn:disabled { background: var(--color-surface); color: var(--color-text-muted); border-color: var(--color-surface); cursor: default; }
-.btn--primary:disabled { font-family: var(--font-body); font-style: normal; text-transform: none; font-weight: 800; font-size: calc(16px * var(--text-scale)); }
+/* ανενεργό primary: ίδια γραμματοσειρά και μέγεθος, αλλάζει μόνο το χρώμα (κανένα «πήδημα» όταν ενεργοποιείται) */
 .btn--ghost:disabled { background: transparent; }
 .btn--secondary:disabled { background: var(--color-bg); }
 .spin { width: 18px; height: 18px; border-radius: 999px; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin 0.6s linear infinite; }

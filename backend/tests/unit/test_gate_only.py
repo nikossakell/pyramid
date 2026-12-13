@@ -109,5 +109,5 @@ def test_env_overrides_lists_names_only(tmp_path, monkeypatch):
 
 def test_diagnostics_refused_in_production():
     with pytest.raises(ValueError, match="DIAGNOSTICS"):
-        Settings(_env_file=None, ENVIRONMENT="production", DIAGNOSTICS=True, JWT_SECRET="x" * 64,
+        Settings(_env_file=None, ENVIRONMENT="production", DIAGNOSTICS=True, JWT_SECRET="x" * 64, ACCESS_KEY_PEPPER="z" * 64,
                  ADMIN_TOKEN="y" * 64, DATABASE_URL="postgresql+psycopg://u:p@h/db")

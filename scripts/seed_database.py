@@ -9,6 +9,9 @@ and replaces the food tables in one transaction (app/services/food_data.py), rec
 count in `dataset_versions`. Idempotent: when every sha256 already equals `dataset_versions`, nothing is written
 (--force reloads anyway). A running backend picks the new tables up without a restart (CatalogStore).
 
+Frozen food_ids (Decision 2026-12-13): the load is refused, and the missing ids printed, if any food_id used in
+meal_items (soft-deleted rows included) is missing from the new foods.csv. New foods may be added.
+
 Test fixtures (backend/tests/fixtures/fixture_*) are never loaded: only the files above, from --data-dir, and a source
 named "fixture" is refused.
 

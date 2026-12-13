@@ -1,18 +1,22 @@
 <script setup lang="ts">
 // C11 MealSlotList (ΚΡΑΤΑ): 6 θέσεις. Γεμάτη = surface + πράσινο σημάδι + ονόματα τροφίμων → λεπτομέρεια γεύματος (S12).
-// Κενή = διακεκομμένο περίγραμμα + «+» → S05 με προεπιλεγμένη θέση. «σε αναμονή αποστολής» για την ουρά offline (Στάδιο C).
+// Κενή = διακεκομμένο περίγραμμα + «+» → S05 με προεπιλεγμένη θέση. «σε αναμονή αποστολής» για την ουρά offline (Στάδιο C):
+// καταγραφή που δεν στάλθηκε ποτέ αφαιρείται μόνο από τη συσκευή (emit removeQueued). Τα σημερινά αποθηκευμένα γεύματα
+// διαγράφονται από τη λεπτομέρεια (S12β), όπου οδηγεί η γραμμή.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Icon from '@/components/ui/Icon.vue'
 import { MEAL_SLOTS, type Meal, type MealSlot } from '@/api/meals'
 
-const props = defineProps<{ meals: Meal[]; pending?: { slot: MealSlot; names: string[] }[] }>()
+const props = defineProps<{ meals: Meal[]; pending?: { id: string; slot: MealSlot; names: string[] }[] }>()
+const emit = defineEmits<{ removeQueued: [ids: string[], label: string] }>()
 
 const rows = computed(() => MEAL_SLOTS.map(({ slot, label }) => {
   const filled = props.meals.filter((m) => m.meal_slot === slot)
   const queued = (props.pending ?? []).filter((p) => p.slot === slot)
   const names = [...filled.flatMap((m) => m.items.map((i) => i.name_el)), ...queued.flatMap((p) => p.names)]
-  return { slot, label, meal: filled[0] ?? null, queued: queued.length > 0 && filled.length === 0, summary: names.join(', ') }
+  return { slot, label, meal: filled[0] ?? null, queued: queued.length > 0 && filled.length === 0, queuedIds: queued.map((p) => p.id),
+    summary: names.join(', ') }
 }))
 </script>
 
@@ -29,6 +33,9 @@ const rows = computed(() => MEAL_SLOTS.map(({ slot, label }) => {
         <div v-else-if="r.queued" class="row row--filled">
           <span class="mark mark--queued"><Icon name="clock" :size="16" /></span>
           <span class="txt"><span class="label">{{ r.label }}</span><span class="sub">{{ r.summary }} · σε αναμονή αποστολής</span></span>
+          <button type="button" class="rm pressable" :aria-label="`Αφαίρεσε: ${r.label} (δεν στάλθηκε)`" @click="emit('removeQueued', r.queuedIds, r.label)">
+            <Icon name="trash" :size="18" :stroke="2.2" />
+          </button>
         </div>
         <RouterLink v-else :to="{ name: 'log', query: { slot: r.slot } }" class="row row--empty pressable">
           <span class="mark mark--empty"><Icon name="plus" :size="16" :stroke="2.4" /></span>
@@ -50,6 +57,7 @@ const rows = computed(() => MEAL_SLOTS.map(({ slot, label }) => {
 .mark--done { background: var(--color-positive); color: #fff; }
 .mark--queued { border: 2px solid var(--color-ink); }
 .mark--empty { border: 1.5px solid var(--color-absent); }
+.rm { width: var(--touch); height: var(--touch); flex: none; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--color-text-muted); margin-right: -6px; }
 .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .label { font-weight: 600; font-size: calc(15px * var(--text-scale)); }
 .sub { color: var(--color-text-muted); font-size: calc(13px * var(--text-scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

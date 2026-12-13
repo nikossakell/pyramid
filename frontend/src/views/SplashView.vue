@@ -4,7 +4,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
-import PyramidMark from '@/components/ui/PyramidMark.vue'
+import LogoMark from '@/components/ui/LogoMark.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMeStore } from '@/stores/me'
@@ -41,7 +41,7 @@ onMounted(start)
     <TopBar :avatar="false" />
     <main class="screen__body body">
       <div class="logo">
-        <PyramidMark :height="112" />
+        <LogoMark :height="112" />
         <span class="word">pyramid</span>
       </div>
       <span v-if="!offline" class="spinner" role="status" aria-label="Φόρτωση" />

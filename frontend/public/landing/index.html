@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="el" data-type="software" data-radius="round" data-ground="sage" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>PYRAMID: ημερολόγιο φαγητού για νέους αθλητές</title>
+<meta name="description" content="Η εφαρμογή της πιλοτικής μελέτης PYRAMID: καταγράφεις τα γεύματά σου με φωτογραφία, αναζήτηση ή κείμενο και βλέπεις ποιες ομάδες τροφίμων έφαγες.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PYRAMID: ημερολόγιο φαγητού για νέους αθλητές">
+<meta property="og:description" content="Φωτογράφισε ή γράψε τι έφαγες, η εφαρμογή προτείνει, εσύ επιβεβαιώνεις. Για τη μελέτη 12 εβδομάδων σε αθλητικές ακαδημίες.">
+<meta property="og:image" content="/landing/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/logo-mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<!-- <link rel="canonical" href="https://[the study's domain]/"> : the domain is not known yet -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<!-- Fonts are served from this server only (no Google Fonts link: a third-party request would send the child's IP
+     outside the university). Sofia Sans is the app's own text face (/fonts/fonts.css); the display face is the
+     brand's Sofia Sans Extra Condensed Italic at 400-700, kept in /landing/fonts. -->
+<style>
+@font-face { font-family: 'Sofia Sans'; src: url('/fonts/SofiaSans-greek.woff2') format('woff2'); font-weight: 400 800; font-style: normal; font-display: swap; unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; }
+@font-face { font-family: 'Sofia Sans'; src: url('/fonts/SofiaSans-latin.woff2') format('woff2'); font-weight: 400 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Sofia Display'; src: url('/landing/fonts/SofiaSansExtraCondensed-Italic-var-greek.woff2') format('woff2'); font-weight: 400 700; font-style: italic; font-display: swap; unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; }
+@font-face { font-family: 'Sofia Display'; src: url('/landing/fonts/SofiaSansExtraCondensed-Italic-var-latin.woff2') format('woff2'); font-weight: 400 700; font-style: italic; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+</style>
+<link rel="stylesheet" href="/landing/assets/system.css">
+<link rel="stylesheet" href="/landing/assets/ui/cards.css">
+<link rel="stylesheet" href="/landing/assets/motion/motion.css">
+<link rel="stylesheet" href="/landing/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/landing/assets/layout/layout.css">
+<!-- start.mjs brand --page software (the client's own colours: page white, ink, the orange action with black text on
+     it); the faces are the brand's, the inverse ground is the brand's cover navy -->
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f3f5f9; --p-ink: #0d1220; --p-muted: #4f5770;
+  --p-accent: #ff5a1f; --p-accent-ink: #111111; --p-action: #ff5a1f; --p-action-ink: #111111;
+  --p-inv-bg: #101c45; --p-inv-surface: #1c2c66; --p-inv-ink: #ffffff; --p-inv-muted: #b9c0d6;
+  --p-inv-accent: #ff5a1f; --p-inv-accent-ink: #111111; --p-inv-action: #ff5a1f; --p-inv-action-ink: #111111;
+  --font-display: "Sofia Display", "Sofia Sans", "Arial Narrow", sans-serif;
+  --font-text: "Sofia Sans", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.005em;
+  --display-tracking-xl: -0.01em;
+}
+</style>
+<link rel="stylesheet" href="/landing/assets/ui/base.css">
+<link rel="stylesheet" href="/landing/assets/ui/window/fragment.css">
+<link rel="stylesheet" href="/landing/assets/ui/search/fragment.css">
+<link rel="stylesheet" href="/landing/assets/ui/chat/fragment.css">
+<link rel="stylesheet" href="/landing/assets/ui/notify/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/landing/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/landing/assets/moments/moments.js">
+<link rel="modulepreload" href="/landing/assets/moments/lib.js">
+<link rel="modulepreload" href="/landing/assets/moments/liquid-type/moment.js">
+<link rel="modulepreload" href="/landing/assets/moments/pinned-chapters/moment.js">
+<!-- page CSS: only inside visuals (the phone, the app window's panes, the small drawn screens) and the card group's --p-h -->
+<style>
+  .nav__logo img { display: block; width: 22px; height: 29px; }
+  .footer .nav__logo img { width: 26px; height: 34px; }
+
+  /* the hero's phone: the app's Today screen as live HTML, rising out of the frame's foot */
+  .device { position: absolute; left: 50%; top: var(--s-8); width: 320px; transform: translateX(-50%); z-index: 1;
+    background: #ffffff; color: #0d1220; border: 8px solid #101c45; border-bottom: 0; border-radius: 40px 40px 0 0;
+    padding: var(--s-5) var(--s-5) 0; font-family: var(--font-text); box-shadow: 0 30px 60px -30px rgba(16, 28, 69, .45); }
+  .device__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+  .device__title { font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 30px; line-height: 1; }
+  .av-dot { width: 26px; height: 26px; flex: none; border-radius: 999px; background: #b1318e; box-shadow: 0 0 0 2px #fff; }
+  .device__hello { margin: var(--s-5) 0 var(--s-4); font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 34px; line-height: 1; }
+  .cards-banner { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4); border-radius: 16px; background: #b1318e; color: #ffffff; font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .cards-banner small { display: block; font-weight: 400; opacity: .9; font-size: 13px; }
+  .cards-banner i { flex: none; width: 28px; height: 36px; border-radius: 6px; border: 2px solid #ffffff; background: rgba(255,255,255,.25); }
+  .meals { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: grid; gap: var(--s-2); }
+  .meals__label { margin: var(--s-5) 0 0; font-size: 14px; font-weight: 600; }
+  .meal { display: flex; align-items: center; gap: var(--s-3); padding: 10px var(--s-3); border-radius: 14px; border: 1.5px dashed #c8cedb; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .meal small { display: block; color: #4f5770; font-weight: 400; font-size: 13px; }
+  .meal__ico { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #0d1220; }
+  .meal__ico svg { width: 14px; height: 14px; }
+  .meal.is-done { border-style: solid; border-color: transparent; background: #f3f5f9; }
+  .meal.is-done .meal__ico { background: #23843a; border-color: #23843a; color: #ffffff; }
+
+  /* app-frame (sections-library.md, app-frame: the recipe's CSS) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+  .ui-win__crumb img { width: 12px; height: 16px; }
+
+  /* the open pane: the app's confirm screen (S08) */
+  .cf { padding: var(--s-6) var(--s-6) 0; font-family: var(--font-text); color: #0d1220; }
+  .cf__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+  .cf__title { font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 26px; line-height: 1.05; margin: 0; }
+  .cf__q { margin: var(--s-4) 0 var(--s-4); font-size: 18px; font-weight: 600; }
+  .cf__meal { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; line-height: 1.25; border-radius: 999px; border: 1.5px solid #0d1220; font-size: 14px; font-weight: 600; }
+  .cf__items { display: grid; gap: var(--s-3); margin-top: var(--s-4); }
+  .cf__item { border: 1px solid #c8cedb; border-radius: 16px; padding: var(--s-4); display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+  .cf__rm { flex: none; font-size: 13px; font-weight: 600; color: #4a5163; white-space: nowrap; }
+  .cf__name { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: 18px; font-weight: 700; }
+  .ai-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1.5px solid #b1318e; color: #b1318e; font-size: 13px; font-weight: 600; }
+  .cf__sure { color: #4f5770; font-size: 13px; font-weight: 400; }
+  .cf__save { display: grid; place-items: center; height: 48px; margin-top: var(--s-4); border-radius: 14px; background: #ff5a1f; color: #111111; font-weight: 700; font-size: 16px; }
+
+  /* the food groups card: the app's group chips (green = there today, grey = not yet; never red) */
+  .groups { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-5); background: #ffffff; border-radius: 16px; border: 1px solid #c8cedb; font-family: var(--font-text); color: #0d1220; }
+  .groups__head { width: 100%; margin: 0 0 var(--s-2); font-size: 15px; font-weight: 700; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; line-height: 1.25; border-radius: 999px; font-size: 14px; font-weight: 600; background: #e8ebf2; color: #4f5770; }
+  .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #8b92a3; }
+  .chip.is-on { background: #e3f2e6; color: #165c27; }
+  .chip.is-on::before { background: #23843a; }
+
+  /* the third step's small drawn screen: the meal once saved */
+  .saved { height: 100%; display: grid; align-content: start; gap: var(--s-4); padding: var(--s-7); background: #f3f5f9; font-family: var(--font-text); color: #0d1220; }
+  .saved__tick { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #23843a; color: #ffffff; }
+  .saved__tick svg { width: 28px; height: 28px; }
+  .saved__title { font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 34px; line-height: 1; margin: 0; }
+  .saved__line { margin: 0; font-size: 16px; color: #4f5770; }
+
+  /* the privacy frame: the photo's checks as the app's diagnostics list them */
+  .pc { width: 100%; padding: var(--s-6); background: #ffffff; font-family: var(--font-text); color: #0d1220; }
+  .pc__head { margin: 0 0 var(--s-4); font-size: 16px; font-weight: 700; }
+  .pc__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+  .pc__list li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid #e8ebf2; font-size: 16px; font-weight: 600; line-height: 1.3; }
+  .pc__list small { display: block; color: #4f5770; font-weight: 400; font-size: 14px; }
+  .pc__tick { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #23843a; color: #ffffff; }
+  .pc__tick svg { width: 14px; height: 14px; }
+  .pc__list li.is-gone .pc__tick { background: #101c45; }
+
+  /* the statement's four plates: one square ratio, line to line; two by two on a phone */
+  .plates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); margin-top: var(--s-7); }
+  .plates img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-lg); }
+  @media (min-width: 640px) and (max-width: 1023px) { .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 639px) { .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-6); } }
+
+  .faq__photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-lg); margin-top: var(--s-5); }
+  @media (max-width: 639px) { .faq__photo { aspect-ratio: 4 / 5; } }
+
+  @media (min-width: 640px) and (max-width: 1023px) { #faq { --h: 2 } }
+  #features .panel { --p-h: 300px; }
+  @media (max-width: 639px) { #features .panel { --p-h: 196px; } #features .ui-chat__day { display: none; } }
+  @media (max-width: 639px) { .hero__media > .ly-float { display: none; } }
+  @media (max-width: 639px) { .device { width: 260px; top: var(--s-5); border-width: 6px; } }
+</style>
+</head>
+<body>
+<!-- type: software (site-kind software): the PWA of the PYRAMID pilot study; the main action is Σύνδεση (/login)
+     deal: hero split, nav nav-centre, close close-type, footer footer-columns, rhythm space, buttons arrow,
+     mark: the client's own logo (logo-mark.svg) in place of the dealt dots; palette: the client's own colours
+     (start.mjs brand); lit ground sage; effect silk-folds (the hero's frame, behind the phone)
+     moments: liquid-type (#rules, the statement), pinned-chapters (#how, three steps) -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Μετάβαση στο περιεχόμενο</a>
+    <a class="nav__logo" href="#top"><img src="/logo-mark.svg" alt="" width="22" height="29">pyramid</a>
+    <nav class="nav__links" aria-label="Κύριο μενού">
+      <div class="nav__item"><a class="nav__link" href="#app">Εφαρμογή</a></div>
+      <div class="nav__item"><a class="nav__link" href="#how">Βήματα</a></div>
+      <div class="nav__item"><a class="nav__link" href="#privacy">Ιδιωτικότητα</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Ερωτήσεις</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="/login">Σύνδεση</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Μενού">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Πιλοτική μελέτη 12 εβδομάδων</p>
+        <h1 id="hero-h">Ημερολόγιο φαγητού για νέους αθλητές</h1>
+        <p class="hero__lead">Φωτογράφισε ή γράψε τι έφαγες. Η εφαρμογή προτείνει τα τρόφιμα και εσύ πατάς «Σωστό». Για αθλητές 10 έως 16 ετών σε ακαδημίες.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/login">Σύνδεση<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#how">Δες τα 3 βήματα</a></div>
+      </div>
+      <div class="hero__media span-6 start-7" data-fx="silk-folds" data-fx-seed="7" data-fx-params='{"calmX":0.5,"calmY":0.6}'>
+        <div class="device" role="img" aria-label="Η οθόνη «Σήμερα» της εφαρμογής: τρία γεύματα καταγεγραμμένα, δύο ακόμη ανοιχτά">
+          <div class="device__bar"><span class="device__title">Σήμερα</span><span class="av-dot" aria-hidden="true"></span></div>
+          <p class="device__hello">Καλησπέρα!</p>
+          <div class="cards-banner"><i></i><span>Έχεις 3 κάρτες να ανοίξεις<small>Πάτα για να τις δεις</small></span></div>
+          <p class="meals__label">Τα γεύματα σήμερα</p>
+          <ul class="meals">
+            <li class="meal is-done"><span class="meal__ico"><svg viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Πρωινό<small>Γιαούρτι, μπανάνα, μέλι</small></span></li>
+            <li class="meal is-done"><span class="meal__ico"><svg viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Δεκατιανό<small>Μήλο, κουλούρι</small></span></li>
+            <li class="meal is-done"><span class="meal__ico"><svg viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Μεσημεριανό<small>Φακές, ψωμί ολικής, φέτα</small></span></li>
+            <li class="meal"><span class="meal__ico"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Απογευματινό<small>Πάτα για καταγραφή</small></span></li>
+            <li class="meal"><span class="meal__ico"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Βραδινό<small>Πάτα για καταγραφή</small></span></li>
+          </ul>
+        </div>
+        <div class="ly-float">
+          <div class="ly-float__row"><span>Μεσημεριανό</span><span>14:05</span></div>
+          <div class="ly-float__title">Η φωτογραφία αναλύθηκε και σβήστηκε</div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="app" aria-labelledby="app-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="app-h">Τα γεύματά σου σε μία οθόνη</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Αριστερά οι μέρες και τα γεύματά σου. Δεξιά όσα βρήκε η εφαρμογή στη φωτογραφία: βγάζεις ό,τι δεν έφαγες και αποθηκεύεις.</p>
+          <a class="link" href="#how">Δες πώς γίνεται</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="Το ιστορικό γευμάτων δίπλα στην οθόνη επιβεβαίωσης ενός μεσημεριανού με φακές, ψωμί ολικής και φέτα" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Σε αναμονή" data-work="Ελέγχεις" data-done="Σωστό">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb"><img src="/logo-mark.svg" alt="" width="12" height="16" loading="lazy">pyramid <i>/</i> <b>Ιστορικό</b></span>
+              <span class="ui-spacer"></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Σήμερα</span>
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 3.5h10v9H3z"/><path d="M3 6.5h10"/></svg>Ιστορικό</span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4.5 2.5h7v11h-7z"/><path d="M6.5 5.5h3"/></svg>Κάρτες</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Γεύμα</span><span>Τρόφιμα</span><span>Κατάσταση</span><span>Ώρα</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">Π</span><span class="ui-win__who">Πρωινό</span><span class="ui-win__sub">Γιαούρτι, μπανάνα, μέλι</span><span class="ui-win__st is-done" data-st>Σωστό</span><span class="ui-win__age">07:40</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">Δ</span><span class="ui-win__who">Δεκατιανό</span><span class="ui-win__sub">Μήλο, κουλούρι</span><span class="ui-win__st is-done" data-st>Σωστό</span><span class="ui-win__age">10:15</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">Μ</span><span class="ui-win__who">Μεσημεριανό</span><span class="ui-win__sub">Φακές, ψωμί ολικής, φέτα</span><span class="ui-win__st is-you" data-st>Ελέγχεις</span><span class="ui-win__age">14:05</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">Α</span><span class="ui-win__who">Απογευματινό</span><span class="ui-win__sub">Πάτα για καταγραφή</span><span class="ui-win__st" data-st>Κενό</span><span class="ui-win__age">–</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">Β</span><span class="ui-win__who">Βραδινό</span><span class="ui-win__sub">Πάτα για καταγραφή</span><span class="ui-win__st" data-st>Κενό</span><span class="ui-win__age">–</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">Β</span><span class="ui-win__who">Χθες, βραδινό</span><span class="ui-win__sub">Κοτόπουλο, ρύζι, σαλάτα</span><span class="ui-win__st is-done" data-st>Σωστό</span><span class="ui-win__age">20:30</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">Α</span><span class="ui-win__who">Χθες, απογευματινό</span><span class="ui-win__sub">Πορτοκάλι, κράκερ</span><span class="ui-win__st is-done" data-st>Σωστό</span><span class="ui-win__age">17:10</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">Μ</span><span class="ui-win__who">Χθες, μεσημεριανό</span><span class="ui-win__sub">Μακαρόνια με κιμά</span><span class="ui-win__st is-done" data-st>Σωστό</span><span class="ui-win__age">14:20</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">Π</span><span class="ui-win__who">Χθες, πρωινό</span><span class="ui-win__sub">Γάλα, βρώμη</span><span class="ui-win__st is-done" data-st>Σωστό</span><span class="ui-win__age">07:30</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">Β</span><span class="ui-win__who">Δευτέρα, βραδινό</span><span class="ui-win__sub">Ψάρι, πατάτες, ντομάτα</span><span class="ui-win__st is-done" data-st>Σωστό</span><span class="ui-win__age">20:45</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="ui ui-panel ui-confirm cf">
+            <div class="cf__bar"><p class="cf__title">Επιβεβαίωση</p><span class="av-dot" aria-hidden="true"></span></div>
+            <p class="cf__q">Βρήκα αυτά. Είναι σωστά;</p>
+            <span class="cf__meal">Μεσημεριανό <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
+            <div class="cf__items">
+              <div class="cf__item"><span class="cf__name">Φακές <span class="ai-tag">πρόταση AI</span><span class="cf__sure">σίγουρο</span></span><span class="cf__rm">✕ Δεν το έφαγα</span></div>
+              <div class="cf__item"><span class="cf__name">Ψωμί ολικής άλεσης <span class="ai-tag">πρόταση AI</span><span class="cf__sure">ίσως</span></span><span class="cf__rm">✕ Δεν το έφαγα</span></div>
+              <div class="cf__item"><span class="cf__name">Φέτα <span class="ai-tag">πρόταση AI</span><span class="cf__sure">ίσως</span></span><span class="cf__rm">✕ Δεν το έφαγα</span></div>
+            </div>
+            <span class="cf__save">Σωστό, αποθήκευσε</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rules" aria-labelledby="rules-h">
+    <div class="wrap">
+      <div data-moment="liquid-type" class="section-head" style="max-width:none">
+        <h2 class="mo-lt__type" id="rules-h">Εδώ δεν μετράμε θερμίδες.</h2>
+        <p class="t-lead">Δεν θα δεις αριθμούς για θερμίδες, γραμμάρια ή κιλά. Κανένα φαγητό δεν είναι «καλό» ή «κακό», και δεν συγκρίνεσαι με κανέναν άλλον.</p>
+      </div>
+      <div class="plates">
+        <img src="/landing/assets/img/photo-f61667541-500.webp" srcset="/landing/assets/img/photo-f61667541-500.webp 500w, /landing/assets/img/photo-f61667541-960.webp 960w" sizes="(max-width: 639px) 50vw, 25vw" width="960" height="646" alt="Βατόμουρα και μύρτιλα σε πιάτο" loading="lazy" data-source="stand-in" data-subject="a plate of berries">
+        <img src="/landing/assets/img/photo-f54071586-500.webp" srcset="/landing/assets/img/photo-f54071586-500.webp 500w, /landing/assets/img/photo-f54071586-960.webp 960w" sizes="(max-width: 639px) 50vw, 25vw" width="960" height="640" alt="Ρεβίθια σε κεραμικό μπολ" loading="lazy" data-source="stand-in" data-subject="a bowl of chickpeas">
+        <img src="/landing/assets/img/photo-f129781591-500.webp" srcset="/landing/assets/img/photo-f129781591-500.webp 500w, /landing/assets/img/photo-f129781591-960.webp 960w" sizes="(max-width: 639px) 50vw, 25vw" width="960" height="960" alt="Γιαούρτι με μπανάνα και σταφίδες σε μπολ" loading="lazy" data-source="stand-in" data-subject="a bowl of yogurt with fruit">
+        <img src="/landing/assets/img/photo-f62663324-500.webp" srcset="/landing/assets/img/photo-f62663324-500.webp 500w, /landing/assets/img/photo-f62663324-960.webp 960w" sizes="(max-width: 639px) 50vw, 25vw" width="960" height="720" alt="Σούπα φακής σε λευκό μπολ" loading="lazy" data-source="stand-in" data-subject="a bowl of lentil soup">
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="features-h">Η εφαρμογή στο κινητό σου. <span class="muted">Ψάχνεις, γράφεις, βλέπεις τις ομάδες, ανοίγεις κάρτες.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Βρίσκει ένα τρόφιμο με τρία γράμματα</h3>
+            <p>Γράψε «φακ» και διάλεξε από 194 τρόφιμα, με τα ελληνικά τους ονόματα.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit to-edge" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:48px;--ay-sm:24px" data-ui-loop>
+                <div class="ui ui-panel ui-search" data-ui="search">
+                  <div class="ui-search__field">
+                    <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+                    <span class="ui-search__q"><span data-search-q>φακ</span><i class="ui-search__caret"></i></span>
+                  </div>
+                  <div class="ui-search__group">Τρόφιμα</div>
+                  <ul class="ui-search__list" data-search-list>
+                    <li class="ui-search__row is-sel"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg></span><span class="ui-search__t"><b>Φακ</b>ές</span><span class="ui-search__m">Όσπρια</span></li>
+                    <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg></span><span class="ui-search__t"><b>Φακ</b>ές σούπα</span><span class="ui-search__m">Όσπρια</span></li>
+                    <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg></span><span class="ui-search__t"><b>Φακ</b>όρυζο</span><span class="ui-search__m">Όσπρια</span></li>
+                  </ul>
+                  <div class="ui-search__foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> για να διαλέξεις</span><span><kbd>Enter</kbd> για προσθήκη</span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Καταλαβαίνει ό,τι γράφεις στα ελληνικά</h3>
+            <p>Γράψε όπως μιλάς. Η εφαρμογή βρίσκει τα τρόφιμα και σου τα δείχνει για έλεγχο.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:48px;--ay-sm:24px">
+                <div class="ui ui-panel ui-chat" data-ui="chat">
+                  <div class="ui-head"><img src="/logo-mark.svg" alt="" width="15" height="20" loading="lazy"><div class="ui-title">Γράψε τι έφαγες</div><span class="ui-spacer"></span></div>
+                  <div class="ui-chat__body">
+                    <div class="ui-chat__day">Σήμερα, 14:05</div>
+                    <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">φακές με ψωμί και λίγη φέτα</span></div>
+                    <div class="ui-msg ui-msg--bot" data-chat-a>
+                      <span class="ui-msg__col">
+                        <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="ui-chat__answer">Βρήκα <b>Φακές</b>, <b>Ψωμί</b> και <b>Φέτα</b>. Είναι σωστά;</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Δείχνει τις ομάδες τροφίμων της μέρας</h3>
+            <p>Εννέα ομάδες: πράσινη όσες έφαγες σήμερα, γκρι όσες δεν έφαγες ακόμη.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:420px;--ax:max(24px, 50% - 210px);--ay:48px;--ay-sm:24px">
+                <div class="groups" role="img" aria-label="Οι εννέα ομάδες τροφίμων: πέντε πράσινες, τέσσερις γκρι">
+                  <p class="groups__head">Ομάδες τροφίμων σήμερα</p>
+                  <span class="chip is-on">Φρούτα</span><span class="chip is-on">Όσπρια</span><span class="chip is-on">Δημητριακά ολικής</span><span class="chip is-on">Γαλακτοκομικά</span><span class="chip is-on">Λαχανικά</span><span class="chip">Ψάρι</span><span class="chip">Ξηροί καρποί</span><span class="chip">Κρέας</span><span class="chip">Αυγά</span>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Δίνει κάρτες για κάθε μέρα που γράφεις</h3>
+            <p>Κάθε βράδυ, αν κατέγραψες τη μέρα σου, παίρνεις κάρτες με τρόφιμα. Μετρά να γράφεις τακτικά και να δοκιμάζεις.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:32px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+                <div class="ui ui-notify" data-ui="notify">
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4.5 2.5h7v11h-7z"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Έχεις 3 κάρτες να ανοίξεις<time>21:00</time></span><span class="ui-note__body">Για όσα κατέγραψες σήμερα</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Άνοιξε</span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Νέα κάρτα: Φακές<time>χθες</time></span><span class="ui-note__body">Για όσα κατέγραψες χθες</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Νέα κάρτα: Πορτοκάλι<time>Δευτ.</time></span><span class="ui-note__body">Για όσα κατέγραψες τη Δευτέρα</span></span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how" style="--h: 2; --hm: 2" data-moment="pinned-chapters" aria-labelledby="how-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="how-h">Ένα γεύμα σε 3 βήματα</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Φωτογράφισε το πιάτο</h3>
+            <p>Ή γράψε τι έφαγες, ή ψάξε το τρόφιμο. Η φωτογραφία ελέγχεται πρώτα στο κινητό σου.</p>
+            <figure class="mo-pc__visual"><img src="/landing/assets/img/photo-f92672042-960.webp" srcset="/landing/assets/img/photo-f92672042-500.webp 500w, /landing/assets/img/photo-f92672042-960.webp 960w" sizes="(max-width: 639px) 90vw, 45vw" alt="Χέρια κρατούν ένα κινητό πάνω από ένα πιάτο με χούμους και πίτα" width="960" height="1280" loading="lazy" data-source="stand-in" data-subject="a phone photographing a plate"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Δες τι βρήκε η εφαρμογή</h3>
+            <p>Κάθε τρόφιμο που αναγνωρίζει έχει την ένδειξη «πρόταση AI». Μπορεί να κάνει λάθος, γι’ αυτό ρωτά εσένα.</p>
+            <figure class="mo-pc__visual"><img src="/landing/assets/img/photo-f129726128-960.webp" srcset="/landing/assets/img/photo-f129726128-500.webp 500w, /landing/assets/img/photo-f129726128-960.webp 960w" sizes="(max-width: 639px) 90vw, 45vw" alt="Χωριάτικη σαλάτα με ντομάτα, αγγούρι, κρεμμύδι, πιπεριά και φέτα σε πιάτο" width="960" height="582" loading="lazy" data-source="stand-in" data-subject="a plate of horiatiki salad"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Πάτα «Σωστό»</h3>
+            <p>Βγάλε ό,τι δεν έφαγες ή πρόσθεσε ό,τι λείπει. Τίποτα δεν αποθηκεύεται πριν το πατήσεις.</p>
+            <figure class="mo-pc__visual"><div class="saved" role="img" aria-label="Η οθόνη μετά την αποθήκευση: το μεσημεριανό αποθηκεύτηκε"><span class="saved__tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><p class="saved__title">Αποθηκεύτηκε</p><p class="saved__line">Μεσημεριανό: Όσπρια, Δημητριακά ολικής, Γαλακτοκομικά</p></div></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section" id="privacy" aria-labelledby="privacy-h">
+    <div class="wrap grid">
+      <div class="span-5 stack-5">
+        <h2 id="privacy-h">Οι φωτογραφίες σου δεν αποθηκεύονται</h2>
+        <p class="t-lead">Κάθε φωτογραφία ελέγχεται για ακατάλληλο περιεχόμενο, για πρόσωπα και για το αν δείχνει φαγητό. Αναλύεται στη μνήμη του server του ΑΠΘ και μετά σβήνεται.</p>
+        <p>Κρατάμε μόνο τα τρόφιμα που επιβεβαίωσες εσύ.</p>
+        <a class="link" href="#faq">Διάβασε τις ερωτήσεις</a>
+      </div>
+      <div class="frame frame--split span-6 start-7">
+        <div class="stage stage--fade-br"><div class="at-rise to-edge" style="--w:360px;--ay:56px">
+          <div class="ui ui-panel ui-photocheck pc" role="img" aria-label="Οι έλεγχοι μιας φωτογραφίας: χωρίς ακατάλληλο περιεχόμενο, χωρίς πρόσωπα, δείχνει φαγητό, η φωτογραφία σβήστηκε">
+            <p class="pc__head">Έλεγχος φωτογραφίας</p>
+            <ul class="pc__list">
+              <li><span class="pc__tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Ακατάλληλο περιεχόμενο<small>Δεν βρέθηκε</small></span></li>
+              <li><span class="pc__tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Πρόσωπα<small>Δεν βρέθηκαν</small></span></li>
+              <li><span class="pc__tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Φαγητό<small>Βρέθηκε: φακές, ψωμί</small></span></li>
+              <li class="is-gone"><span class="pc__tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Η φωτογραφία σβήστηκε<small>Δεν κρατήθηκε πουθενά</small></span></li>
+            </ul>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2m" id="faq" aria-labelledby="faq-h">
+    <div class="wrap grid">
+      <div class="span-5 stack-4">
+        <h2 id="faq-h">Ερωτήσεις</h2>
+        <p class="muted">Για εσένα και για τους γονείς σου.</p>
+        <a class="link" href="mailto:omada@pyramid.example">Γράψε στην ερευνητική ομάδα</a>
+        <img class="faq__photo" src="/landing/assets/img/photo-f143044637-960.webp" srcset="/landing/assets/img/photo-f143044637-500.webp 500w, /landing/assets/img/photo-f143044637-960.webp 960w" sizes="(max-width: 639px) 200vw, (max-width: 1023px) 100vw, 40vw" width="960" height="722" alt="Κλειστό κολυμβητήριο με διαδρόμους και βατήρες, χωρίς κόσμο" loading="lazy" data-source="stand-in" data-subject="an indoor training pool">
+      </div>
+      <div class="faq span-6 start-7">
+        <div class="faq__item"><h3>Ποιος μπορεί να μπει;</h3><p>Όσοι συμμετέχουν στη μελέτη, με το κλειδί της ερευνητικής ομάδας. Αν δεν το έχεις, ρώτα τον γονιό σου.</p></div>
+        <div class="faq__item"><h3>Βλέπει κανείς τις φωτογραφίες μου;</h3><p>Όχι. Η φωτογραφία αναλύεται και σβήνεται. Μένουν μόνο τα τρόφιμα που επιβεβαίωσες.</p></div>
+        <div class="faq__item"><h3>Θα μου πει τι να φάω;</h3><p>Όχι. Σου δείχνει ποιες ομάδες τροφίμων έφαγες, χωρίς βαθμούς ή θερμίδες.</p></div>
+        <div class="faq__item"><h3>Χρειάζομαι ίντερνετ;</h3><p>Για την είσοδο, ναι. Μετά, και χωρίς σήμα.</p></div>
+        <div class="faq__item"><h3>Μπορώ να σταματήσω;</h3><p>Ναι, όποτε θέλεις. Πες το στον γονιό σου ή στην ομάδα.</p></div>
+        <div class="faq__item"><h3>Αν κάτι με στενοχωρήσει;</h3><p>Στο προφίλ σου, Ρυθμίσεις, θα βρεις τις γραμμές υποστήριξης. Μίλα και με έναν ενήλικα που εμπιστεύεσαι.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Μπες με το κλειδί σου</h2>
+        <p>Το κλειδί σού το έδωσε η ερευνητική ομάδα.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/login">Σύνδεση<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img src="/logo-mark.svg" alt="" width="26" height="34" loading="lazy">pyramid</a>
+          <p class="footer__lede">Η εφαρμογή της μελέτης PYRAMID.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Εφαρμογή</h3><ul><li><a href="#app">Ιστορικό</a></li><li><a href="#features">Λειτουργίες</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Βήματα</h3><ul><li><a href="#how">Ένα γεύμα</a></li><li><a href="#rules">Χωρίς θερμίδες</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Ιδιωτικότητα</h3><ul><li><a href="#privacy">Φωτογραφίες</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Ερωτήσεις</h3><ul><li><a href="#faq">Απαντήσεις</a></li><li><a href="mailto:omada@pyramid.example">Επικοινωνία</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 PYRAMID, Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης</span>
+        <div class="socials"></div>
+        <a class="credits" href="/landing/credits.html">Φωτογραφίες από Wikimedia Commons</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/landing/assets/system.js"></script>
+<script type="module" src="/landing/assets/motion/motion.js"></script>
+<script type="module" src="/landing/assets/layout/layout.js"></script>
+</body>
+</html>

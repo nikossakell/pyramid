@@ -4,19 +4,22 @@
  */
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { installApiHandlers } from '@/api/client'
+import { authGuard } from './guard'
 import { useAuthStore } from '@/stores/auth'
 import { useMeStore } from '@/stores/me'
 
 declare module 'vue-router' {
   interface RouteMeta {
     public?: boolean          // χωρίς token
-    title?: string
     offlineText?: string      // κείμενο της C28 OfflineBanner για τη συγκεκριμένη οθόνη (S01δ, S02δ)
   }
 }
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'splash', component: () => import('@/views/SplashView.vue'), meta: { public: true, offlineText: 'Είσαι εκτός σύνδεσης.' } },
+  // Το / είναι η σελίδα υποδοχής (public/landing, σερβίρεται από τον Nginx / το Vite). Αν η εφαρμογή φτάσει εκεί
+  // μέσα από τον router (π.χ. εκτός σύνδεσης, από το app shell), πηγαίνει στο S01.
+  { path: '/', redirect: '/app' },
+  { path: '/app', name: 'splash', component: () => import('@/views/SplashView.vue'), meta: { public: true, offlineText: 'Είσαι εκτός σύνδεσης.' } },
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true, offlineText: 'Είσαι εκτός σύνδεσης. Η είσοδος χρειάζεται ίντερνετ.' } },
   { path: '/onboarding', name: 'onboarding', component: () => import('@/views/OnboardingView.vue') },
   { path: '/today', name: 'today', component: () => import('@/views/TodayView.vue') },
@@ -30,13 +33,14 @@ const routes: RouteRecordRaw[] = [
   { path: '/history', name: 'history', component: () => import('@/views/HistoryView.vue') },
   { path: '/history/meal/:id', name: 'meal', component: () => import('@/views/MealDetailView.vue') },
   { path: '/chat', name: 'chat', component: () => import('@/views/ChatView.vue') },
-  { path: '/cards', name: 'cards', component: () => import('@/views/PlaceholderView.vue'), props: { tab: 'cards' } },
+  { path: '/cards', name: 'cards', component: () => import('@/views/PlaceholderView.vue') },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue') },
   { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },
+  { path: '/withdrawn', name: 'withdrawn', component: () => import('@/views/WithdrawnView.vue'), meta: { public: true } },
   { path: '/study-ended', name: 'study-ended', component: () => import('@/views/StudyEndView.vue'), meta: { public: true } },
   { path: '/not-yet', name: 'not-yet', component: () => import('@/views/NotYetOpenView.vue'), meta: { public: true } },
   { path: '/error', name: 'error', component: () => import('@/views/ErrorView.vue'), meta: { public: true } },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  { path: '/:pathMatch(.*)*', redirect: '/app' },
 ]
 
 export const router = createRouter({
@@ -45,14 +49,7 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach((to) => {
-  const auth = useAuthStore()
-  if (to.name === 'login' && auth.isLoggedIn) return { name: auth.onboarded ? 'today' : 'onboarding' }
-  if (to.meta.public) return true
-  if (!auth.isLoggedIn) return { name: 'login' }
-  if (!auth.onboarded && to.name !== 'onboarding') return { name: 'onboarding' }
-  return true
-})
+router.beforeEach((to) => authGuard(to, useAuthStore()))
 
 // S20β: αποτυχία φόρτωσης chunk ή απρόβλεπτο σφάλμα πλοήγησης → γενικό σφάλμα («Δεν φταις εσύ»).
 router.onError(() => { router.replace({ name: 'error' }).catch(() => {}) })

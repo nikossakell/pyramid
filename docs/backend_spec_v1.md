@@ -268,7 +268,9 @@ Endpoints παιδιού (prefix /api/v1, όλα με JWT εκτός από logi
   Έλεγχοι: food_id υπάρχει· 1–10 items· eaten_on από σήμερα έως MEAL_BACKDATE_DAYS πριν· portion έγκυρο.
   Τα grams από τις στήλες portion_*_g του τροφίμου. Audit "meal_confirmed".
 - GET  /meals?from=&to= → τα γεύματα ΜΟΝΟ του ίδιου παιδιού (όνομα τροφίμου + μερίδα ως λέξη, ΟΧΙ γραμμάρια).
-- DELETE /meals/{id} → soft delete + audit, ΜΟΝΟ αν ALLOW_MEAL_DELETE=true (προεπιλογή false, ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ M07).
+- DELETE /meals/{id} και DELETE /meals/{id}/items/{item_id} → soft delete + audit, ΜΟΝΟ αν eaten_on == σήμερα
+  (APP_TIMEZONE), αλλιώς 409 meal_locked. Το ALLOW_MEAL_DELETE αφαιρέθηκε· M07 κλειστή με την απόφαση
+  docs/decisions/2026-12-10_portion_and_deletion.txt.
 - POST /days/{day}/complete → day_status (ΠΡΟΣΧΕΔΙΟ: η «πλήρης ημέρα» τη δηλώνει το παιδί).
 - GET  /feedback/today → εκτελεί NutritionRuleEngine σε EVALUATION_WINDOW_DAYS ημέρες (συνήθης πρόσληψη, ΟΧΙ
   μόνο σήμερα), περνά από KrikriPresenter και επιστρέφει:
