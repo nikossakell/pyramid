@@ -68,7 +68,7 @@ echo "migrated and seeded: $(grep -o '[0-9]* loggable foods' "$WORK/seed.log")"
 
 eval "$("$PY" -I -c 'import secrets
 for k in ("JWT_SECRET", "ACCESS_KEY_PEPPER", "ADMIN_TOKEN"): print(f"export {k}={secrets.token_urlsafe(36)}")')"
-export ENVIRONMENT=development PHOTO_CONTENT_FILTER="${SMOKE_PHOTO_FILTER:-real}" PHOTO_RECOGNIZER=none
+export ENVIRONMENT=development PHOTO_CONTENT_FILTER="${SMOKE_PHOTO_FILTER:-real}" PHOTO_RECOGNIZER=none DIAGNOSTICS=false   # not from a local .env
 (cd "$ROOT/backend" && exec "$PY" -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT" --no-access-log) \
     > "$WORK/backend.log" 2>&1 &
 BACKEND_PID=$!
