@@ -41,7 +41,8 @@ def get_alert(alert_id: uuid.UUID, db: DbDep, staff: AnyStaff):
     alert = db.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(404, "not_found")
-    events = [AlertEventOut(event=e.event, from_status=e.from_status, to_status=e.to_status, at=e.at)
+    events = [AlertEventOut(event=e.event, from_status=e.from_status, to_status=e.to_status, at=e.at,
+                            actor_role=e.actor_role, count=e.count)
               for e in alert_service.events_of(db, alert)]
     return AlertDetailOut(**AlertOut.model_validate(alert, from_attributes=True).model_dump(), events=events)
 
@@ -52,7 +53,21 @@ def set_alert_status(alert_id: uuid.UUID, body: AlertStatusUpdate, db: DbDep, no
     alert = db.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(404, "not_found")
-    alert_service.set_status(db, alert, body.status.value, body.note, now, staff_id=staff.id)
+    alert_service.set_status(db, alert, body.status.value, body.note, now, staff_id=staff.id, actor_role=staff.role)
+    db.commit()
+    db.refresh(alert)
+    return alert
+
+
+@router.post("/alerts/{alert_id}/escalate", response_model=AlertOut,
+             summary="Κλιμάκωση: το alert κρατά πλέον την ανατροφοδότηση πρόσληψης του παιδιού (π.χ. αυτόματο medium)")
+def escalate_alert(alert_id: uuid.UUID, db: DbDep, now: NowDep, staff: AnyStaff):
+    alert = db.get(Alert, alert_id)
+    if alert is None:
+        raise HTTPException(404, "not_found")
+    if alert.status == AlertStatus.CLOSED.value:
+        raise HTTPException(409, "alert_closed")
+    alert_service.escalate(db, alert, now, staff_id=staff.id, actor_role=staff.role)
     db.commit()
     db.refresh(alert)
     return alert

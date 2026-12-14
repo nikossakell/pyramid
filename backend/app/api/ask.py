@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from ai_pipeline.rag.rag_qa import SUGGESTIONS
 from app.dependencies import CurrentParticipant, DbDep, NowDep, SettingsDep
 from app.schemas.ask import AskOut, AskRequest
+from app.services import risk_alerts
 from app.services.ask_service import AskBusy, AskUnavailable
 
 router = APIRouter(tags=["ask"])
@@ -41,6 +42,9 @@ async def ask(request: Request, participant: CurrentParticipant, db: DbDep, sett
     service = request.app.state.ask_service
     if await run_in_threadpool(service.asked_today, db, participant, now) >= settings.ASK_MAX_PER_DAY:
         return JSONResponse({"detail": "ask_limit"}, status_code=429)
+    # Έλεγχος κινδύνου για alerts (RISK_AUTO_ALERTS_ENABLED), πριν από το μοντέλο και ανεξάρτητα από αυτό: ένα σήμα
+    # δεν χάνεται αν ο Βοηθός δεν φόρτωσε. Δεν αλλάζει την απάντηση· το κείμενο δεν αποθηκεύεται.
+    await run_in_threadpool(_risk_check, db, settings, participant.id, body.question, now)
     try:
         result = await run_in_threadpool(service.ask, body.question)
     except AskUnavailable as e:
@@ -54,3 +58,8 @@ async def ask(request: Request, participant: CurrentParticipant, db: DbDep, sett
     return AskOut(kind=result.kind, text=result.text, sources=result.sources, helplines=result.helplines,
                   suggestions=list(SUGGESTIONS) if result.kind in ("no_info", "error") else [],
                   diagnostics={"stages": result.stages} if settings.diagnostics_enabled else None)
+
+
+def _risk_check(db, settings, participant_id, question: str, now) -> None:
+    risk_alerts.check_text(db, settings, participant_id, question, "ask", now)
+    db.commit()

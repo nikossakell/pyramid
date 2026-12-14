@@ -1,10 +1,19 @@
 """
 app/db/models/alert.py — ειδοποιήσεις προς τον ερευνητή/εφημερεύοντα.
 
-Μόνο κωδικός συμμετέχοντα, είδος και κατηγορία· ΠΟΤΕ κείμενο συνομιλίας ή γεύματος. Το note είναι σημείωση του
-ερευνητή για τη διαχείριση (π.χ. «ενημερώθηκε ο παιδίατρος»), όχι περιεχόμενο του παιδιού.
-kind=safety και status≠closed -> καμία ανατροφοδότηση πρόσληψης στο παιδί (/feedback/today). Κανένα αυτόματο
-alert: δημιουργούνται μόνο με scripts/create_alert.py (docs/backend_spec_v1.md, Τροποποίηση 4).
+Μόνο κωδικός συμμετέχοντα, είδος, κατηγορία και προτεραιότητα· ΠΟΤΕ κείμενο συνομιλίας ή γεύματος, απόσπασμα ή
+λέξη που ταίριαξε. Το note είναι ΜΙΑ σημείωση του ερευνητή για τη διαχείριση (π.χ. «ενημερώθηκε ο παιδίατρος»), όχι
+περιεχόμενο του παιδιού.
+
+Δημιουργία (Απόφαση 2026-12-13, docs/decisions/2026-12-13_admin_console.txt, σημεία 1-2· αντικαθιστά το «Κανένα
+αυτόματο alert» της Τροποποίησης 4 του docs/backend_spec_v1.md, σύμφωνα με την Αρχιτεκτονική v0.4: έλεγχος ασφάλειας
+εισόδου -> alerts κινδύνου, κωδικός + κατηγορία -> εφημερεύων ερευνητής):
+  - χειροκίνητα με scripts/create_alert.py (source=manual)·
+  - αυτόματα από τον έλεγχο κινδύνου του /ask και του /meals/text (source=auto, app/services/risk_alerts.py), ΜΟΝΟ με
+    RISK_AUTO_ALERTS_ENABLED=true (προεπιλογή false μέχρι να εγκρίνει ο παιδίατρος το λεξικό).
+Κράτηση ανατροφοδότησης: kind=safety, status≠closed ΚΑΙ blocks_feedback -> καμία ανατροφοδότηση πρόσληψης στο παιδί
+(/feedback/today). Προτεραιότητα high: blocks_feedback από την αρχή (ο κανόνας που υπήρχε). Αυτόματο medium:
+blocks_feedback=false μέχρι να το κλιμακώσει άνθρωπος (POST /admin/alerts/{id}/escalate).
 
 alert_events: το χρονολόγιο κάθε alert (οθόνη A02), append-only όπως το audit_log (ORM, triggers της μετάβασης 004,
 μία συνάρτηση εγγραφής: alert_service.record_event). Μόνο είδος γεγονότος, καταστάσεις και χρόνος· ΠΟΤΕ το κείμενο
@@ -14,14 +23,14 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Integer, String, Uuid
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Uuid, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.clock import utcnow
 
 from ..base import Base
 from .append_only import append_only
-from .enums import AlertEventType, AlertKind, AlertStatus, check_in
+from .enums import ActorRole, AlertEventType, AlertKind, AlertSeverity, AlertSource, AlertStatus, check_in
 
 MAX_NOTE_CHARS = 500   # ΠΡΟΣΧΕΔΙΟ
 
@@ -35,6 +44,11 @@ class Alert(Base):
     kind: Mapped[str] = mapped_column(String(16))
     category: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(16), default=AlertStatus.NEW.value)
+    severity: Mapped[str] = mapped_column(String(8), default=AlertSeverity.HIGH.value,
+                                          server_default=AlertSeverity.HIGH.value)
+    source: Mapped[str] = mapped_column(String(8), default=AlertSource.MANUAL.value,
+                                        server_default=AlertSource.MANUAL.value)
+    blocks_feedback: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     note: Mapped[Optional[str]] = mapped_column(String(MAX_NOTE_CHARS))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
@@ -42,6 +56,8 @@ class Alert(Base):
     __table_args__ = (
         CheckConstraint(check_in("kind", AlertKind), name="kind"),
         CheckConstraint(check_in("status", AlertStatus), name="status"),
+        CheckConstraint(check_in("severity", AlertSeverity), name="severity"),
+        CheckConstraint(check_in("source", AlertSource), name="source"),
     )
 
 
@@ -54,11 +70,14 @@ class AlertEvent(Base):
     from_status: Mapped[Optional[str]] = mapped_column(String(16))     # μόνο στο status_changed
     to_status: Mapped[Optional[str]] = mapped_column(String(16))       # created: η αρχική· note_updated: η τρέχουσα
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    actor_role: Mapped[Optional[str]] = mapped_column(String(8))       # pi | oncall | system· null: CLI ή πριν τη 010
+    count: Mapped[Optional[int]] = mapped_column(Integer)              # μόνο repeat_signal: σήματα συνολικά
 
     __table_args__ = (
         CheckConstraint(check_in("event", AlertEventType), name="event"),
         CheckConstraint(check_in("from_status", AlertStatus), name="from_status"),
         CheckConstraint(check_in("to_status", AlertStatus), name="to_status"),
+        CheckConstraint(check_in("actor_role", ActorRole), name="actor_role"),
     )
 
 

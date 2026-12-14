@@ -73,6 +73,7 @@ def test_every_endpoint_is_documented(openapi):
                 "/api/v1/meals/{meal_id}/items/{item_id}",
                 "/api/v1/days", "/api/v1/days/{day}/complete", "/api/v1/feedback/today", "/api/v1/cards", "/api/v1/cards/{card_id}/open",
                 "/api/v1/ask", "/api/v1/admin/alerts", "/api/v1/admin/alerts/{alert_id}", "/api/v1/admin/alerts/{alert_id}/status",
+                "/api/v1/admin/alerts/{alert_id}/escalate",
                 "/api/v1/admin/participants", "/api/v1/admin/system-status",
                 "/api/v1/admin/participants/{participant_id}/deactivate", "/api/v1/admin/photo-suspensions",
                 "/api/v1/admin/withdrawals"}

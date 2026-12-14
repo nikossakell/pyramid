@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.clock import aware
 
 from app.db.models.alert import MAX_NOTE_CHARS
-from app.db.models.enums import AlertEventType, AlertKind, AlertStatus, Arm, JobStatus
+from app.db.models.enums import ActorRole, AlertEventType, AlertKind, AlertSeverity, AlertSource, AlertStatus, Arm, JobStatus
 
 
 class AlertOut(BaseModel):
@@ -16,6 +16,9 @@ class AlertOut(BaseModel):
     participant_id: Optional[uuid.UUID]       # null: ο συμμετέχων ανακάλεσε τη συγκατάθεση (το alert μένει)
     kind: AlertKind
     category: str
+    severity: AlertSeverity
+    source: AlertSource                       # manual (CLI) | auto (έλεγχος κινδύνου)
+    blocks_feedback: bool                     # κρατά την ανατροφοδότηση πρόσληψης όσο είναι ανοιχτό
     status: AlertStatus
     note: Optional[str]
     created_at: datetime
@@ -28,11 +31,13 @@ class AlertOut(BaseModel):
 
 
 class AlertEventOut(BaseModel):
-    """Γεγονός του χρονολογίου (A02). Χωρίς το κείμενο της σημείωσης."""
+    """Γεγονός του χρονολογίου (A02). Χωρίς το κείμενο της σημείωσης και χωρίς label ή όνομα: μόνο ρόλος."""
     event: AlertEventType
     from_status: Optional[AlertStatus]
     to_status: Optional[AlertStatus]
     at: datetime
+    actor_role: Optional[ActorRole]           # pi | oncall | system· null: CLI ή γεγονός πριν τη μετάβαση 010
+    count: Optional[int]                      # μόνο repeat_signal: σήματα συνολικά
 
     @field_validator("at")
     @classmethod

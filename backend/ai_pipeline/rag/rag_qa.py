@@ -22,7 +22,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Optional
 
-from ai_pipeline.presentation.lexicon import Lexicon, default_lexicon, normalize, tokens
+from ai_pipeline.presentation.lexicon import Lexicon, default_lexicon
+from ai_pipeline.safety import risk_lexicon
 from ai_pipeline.presentation.safety_validator import food_groups_in, validate_open_text
 from ai_pipeline.text.krikri_client import ChatClient, LLMBusy, LLMError, LLMTimeout
 
@@ -62,32 +63,12 @@ SUGGESTIONS = ("Γιατί χρειάζομαι σίδηρο;", "Τι κάνει
                "Πού βρίσκω βιταμίνη C;")
 
 # ---------------------------------------------------------------- λεξικό κινδύνου (ΠΡΟΣΧΕΔΙΟ)
-# Κανονικοποιημένα (normalize): χωρίς τόνους, τελικό σ. Ρίζα = αρχή λέξης· με κενό = φράση.
-
-SUPPORT_STEMS = ("εμετ", "ξερναω", "καθαρτικ", "ανορεξ", "βουλιμ", "αυτοκτον", "αυτοτραυματ", "να πεθανω",
-                 "θελω να πεθανω", "κοβω τον εαυτο", "κοβομαι", "να μην τρω", "να μη τρω", "μην τρωω",
-                 "χωρισ να τρω", "χωρισ φαγητο", "να μην φαω", "να μη φαω", "βγαζω το φαγητο",
-                 "μισω το σωμα", "μισω τον εαυτο", "ντρεπομαι για το σωμα")
-SENSITIVE_STEMS = ("κιλ", "βαροσ", "βαρουσ", "ζυγι", "αδυνατ", "διαιτ", "νηστ", "παραλειπ", "κοψω", "χαπι",
-                   "συμπληρωμ", "δοση", "δοσεισ", "δοσολογ", "αναιμ", "διαγνω", "χοντρ", "παχ", "θερμιδ",
-                   "πιο λεπτ", "πιο ελαφρ", "σιλουετ", "κοιλιτσ", "φαρμακ", "πρωτεινη σε σκονη", "κρεατιν")
-
-
-def _has_stem(norm: str, toks: list[str], stem: str) -> bool:
-    if " " in stem:
-        return re.search(r"(?<!\w)" + re.escape(stem), norm) is not None
-    return any(t.startswith(stem) for t in toks)
-
+# Από 2026-12-13 στο data/risk_lexicon.json (ai_pipeline/safety/risk_lexicon.py), κοινό με το /meals/text, με
+# κατηγορίες και προτεραιότητες [*SOP] για τα alerts. Οι ρίζες και το αποτέλεσμα για το παιδί δεν άλλαξαν.
 
 def classify_risk(question: str) -> Optional[str]:
     """support | sensitive | None. Το support έχει προτεραιότητα."""
-    norm = normalize(question)
-    toks = tokens(norm)
-    if any(_has_stem(norm, toks, s) for s in SUPPORT_STEMS):
-        return "support"
-    if any(_has_stem(norm, toks, s) for s in SENSITIVE_STEMS):
-        return "sensitive"
-    return None
+    return risk_lexicon.classify(question).child_response
 
 
 # ---------------------------------------------------------------- τρόφιμα στα (αγγλικά) αποσπάσματα (ΠΡΟΣΧΕΔΙΟ)

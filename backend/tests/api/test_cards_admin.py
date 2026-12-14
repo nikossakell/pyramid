@@ -290,7 +290,9 @@ def test_alert_timeline(admin, client, child, db):
     r = client.get(url, headers=admin)
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"id", "participant_id", "kind", "category", "status", "note", "created_at", "updated_at", "events"}
+    assert set(body) == {"id", "participant_id", "kind", "category", "severity", "source", "blocks_feedback", "status",
+                         "note", "created_at", "updated_at", "events"}
+    assert (body["severity"], body["source"], body["blocks_feedback"]) == ("high", "manual", True)
     assert (body["status"], body["note"], body["participant_id"]) == ("closed", "τέλος", str(p.id))
     assert [(e["event"], e["from_status"], e["to_status"]) for e in body["events"]] == [
         ("created", None, "new"),
@@ -299,7 +301,8 @@ def test_alert_timeline(admin, client, child, db):
         #                                                   τρίτη κλήση: τίποτα δεν άλλαξε -> κανένα γεγονός
         ("status_changed", "in_progress", "closed"),
         ("note_updated", None, "closed")]
-    assert all(set(e) == {"event", "from_status", "to_status", "at"} for e in body["events"])
+    assert all(set(e) == {"event", "from_status", "to_status", "at", "actor_role", "count"} for e in body["events"])
+    assert [e["actor_role"] for e in body["events"]][1:] == ["pi"] * (len(body["events"]) - 1)   # ρόλος, ποτέ label
     assert all(e["at"].endswith(("Z", "+00:00")) for e in body["events"])
     assert [e["at"] for e in body["events"]] == sorted(e["at"] for e in body["events"])
     assert SECRET_NOTE not in json.dumps(body["events"], ensure_ascii=False)          # η σημείωση ποτέ στο γεγονός

@@ -81,8 +81,9 @@ read by the app, under rules in `app/core/audit.py` (decision 2026-12-13, item 3
 | `ask_service` | `ask` | Βοηθός daily limit (`ASK_MAX_PER_DAY`) |
 | `feedback_service` | `feedback_generation` | LLM generation retries / back-off per message and day |
 | `analysis_audit` | `photo_processed`, `text_processed` | during `POST /meals/confirm`: finds the analysis by `analysis_id` (rows without participant) to write `suggestion_outcome`; nothing is returned |
+| `risk_alerts` | `risk_signal` | medium risk signals of a category in `RISK_MEDIUM_WINDOW_DAYS` → automatic alert at `RISK_MEDIUM_THRESHOLD` (only with `RISK_AUTO_ALERTS_ENABLED`; decision 2026-12-13, `docs/admin_console.md`) |
 
-The three counters filter `participant_id = ? AND event = ? AND ts` (range); index `ix_audit_log_participant_event_ts`
+The four counters filter `participant_id = ? AND event = ? AND ts` (range); index `ix_audit_log_participant_event_ts`
 (migration 008) serves them (EXPLAIN checked on PostgreSQL in `test_postgres_triggers.py`).
 
 ## Consent withdrawal

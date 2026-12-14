@@ -137,6 +137,13 @@ class Settings(BaseSettings):
     ASK_TIMEOUT_SECONDS: float = Field(120.0, gt=0, le=600)
     ASK_MAX_PER_DAY: int = Field(30, ge=1)         # ερωτήσεις ανά παιδί και ημέρα (APP_TIMEZONE), μετά 429
 
+    # --- αυτόματα alerts κινδύνου (data/risk_lexicon.json· Απόφαση 2026-12-13, docs/admin_console.md) ---
+    # Ίδιος έλεγχος στο /ask και στο /meals/text. false (προεπιλογή) μέχρι να εγκρίνει ο παιδίατρος το λεξικό: τότε
+    # δεν γράφεται τίποτα (ούτε σήμα στο audit). Το παιδί βλέπει τα ίδια είτε true είτε false.
+    RISK_AUTO_ALERTS_ENABLED: bool = False
+    RISK_MEDIUM_THRESHOLD: int = Field(3, ge=1, le=50)       # [*παιδίατρος] σήματα medium ...
+    RISK_MEDIUM_WINDOW_DAYS: int = Field(7, ge=1, le=90)     # [*παιδίατρος] ... σε τόσες ημέρες -> alert
+
     # Διαγνωστικά για την ανάπτυξη (ΟΧΙ σε production): ανάλυση ανά στάδιο στις απαντήσεις φωτογραφίας και feedback,
     # GET /diagnostics. Μόνο κλειστές τιμές (κατάσταση, ms), ποτέ σκορ μοντέλων, URL ή μηνύματα σφαλμάτων.
     DIAGNOSTICS: bool = False

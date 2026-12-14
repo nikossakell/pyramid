@@ -26,7 +26,7 @@ from app.dependencies import CatalogDep, CurrentParticipant, DbDep, NowDep, Sett
 from app.core.clock import local_today
 from app.schemas.meal import (AlternativeOut, ConfirmMeal, ConfirmOut, DeleteItemOut, MealItemOut, MealOut, SuggestionOut,
                               SuggestionsOut, TextRequest)
-from app.services import analysis_audit, meal_service
+from app.services import analysis_audit, meal_service, risk_alerts
 from app.services.food_catalog import FoodCatalog
 from app.services.photo_pipeline import PhotoRejected, RecognizerBusy, RecognizerUnavailable, elapsed_ms
 from app.services.suggestion_service import (DeterministicTextExtractor, Suggestion, model_output_for_audit,
@@ -186,7 +186,8 @@ async def photo(request: Request, participant: CurrentParticipant, db: DbDep, ca
 
 
 @router.post("/text", response_model=SuggestionsOut, summary="Προτάσεις τροφίμων από ελεύθερο κείμενο (τίποτα δεν αποθηκεύεται)")
-def text(body: TextRequest, request: Request, participant: CurrentParticipant, db: DbDep, catalog: CatalogDep):
+def text(body: TextRequest, request: Request, participant: CurrentParticipant, db: DbDep, catalog: CatalogDep,
+         settings: SettingsDep, now: NowDep):
     extractor = DeterministicTextExtractor(catalog)
     segments = text_segments(extractor, body.text)
     items = suggestions_from_segments(catalog, segments)
@@ -197,6 +198,9 @@ def text(body: TextRequest, request: Request, participant: CurrentParticipant, d
     analysis_audit.record_analysis(db, "text_processed", analysis_id, model_id=extractor.version,
                                    n_segments=len(segments), resolved_food_ids=resolved, pipeline="real",
                                    shown=analysis_audit.shown(items))
+    # Ίδιος έλεγχος κινδύνου με τον Βοηθό (RISK_AUTO_ALERTS_ENABLED): μόνο κωδικός + κατηγορία στο alert, ποτέ το
+    # κείμενο. Η απάντηση στο παιδί δεν αλλάζει (πρόταση για αλλαγή: docs/decisions/2026-12-13_admin_console.txt).
+    risk_alerts.check_text(db, settings, participant.id, body.text, "meal_text", now)
     db.commit()
     return _suggestions(items, analysis_id)
 

@@ -57,10 +57,29 @@ class AlertStatus(str, Enum):
     CLOSED = "closed"
 
 
+class AlertSeverity(str, Enum):
+    HIGH = "high"                  # κρατά αμέσως την ανατροφοδότηση πρόσληψης (/feedback/today)
+    MEDIUM = "medium"              # αυτόματο: δεν την κρατά, εκτός αν το κλιμακώσει άνθρωπος (escalated)
+
+
+class AlertSource(str, Enum):
+    MANUAL = "manual"              # scripts/create_alert.py
+    AUTO = "auto"                  # app/services/risk_alerts.py (RISK_AUTO_ALERTS_ENABLED)
+
+
 class AlertEventType(str, Enum):
     CREATED = "created"
     STATUS_CHANGED = "status_changed"
     NOTE_UPDATED = "note_updated"      # άλλαξε η σημείωση του ερευνητή· το κείμενό της ΔΕΝ γράφεται στο event
+    REPEAT_SIGNAL = "repeat_signal"    # νέο σήμα κινδύνου ενώ το alert είναι ανοιχτό· count = σήματα συνολικά
+    ESCALATED = "escalated"            # άνθρωπος έκανε το alert να κρατά την ανατροφοδότηση (medium -> blocking)
+
+
+class ActorRole(str, Enum):
+    """Ποιος έκανε την ενέργεια στο χρονολόγιο: μόνο ρόλος, ποτέ label ή όνομα (Απόφαση 2026-12-13, σημείο 4)."""
+    PI = "pi"
+    ONCALL = "oncall"
+    SYSTEM = "system"                  # αυτόματο (έλεγχος κινδύνου)
 
 
 class StaffRole(str, Enum):

@@ -87,8 +87,10 @@ def _message_id(record_id: uuid.UUID, index: int) -> uuid.UUID:
 
 
 def _open_safety_alert(db: Session, participant_id: uuid.UUID) -> Optional[Alert]:
+    """Ανοιχτό safety alert που κρατά την ανατροφοδότηση: κάθε high (και κάθε χειροκίνητο) από την αρχή· ένα
+    αυτόματο medium μόνο αφού το κλιμακώσει άνθρωπος (Απόφαση 2026-12-13, σημείο 2)."""
     return db.scalar(select(Alert).where(Alert.participant_id == participant_id, Alert.kind == AlertKind.SAFETY.value,
-                                         Alert.status != AlertStatus.CLOSED.value)
+                                         Alert.status != AlertStatus.CLOSED.value, Alert.blocks_feedback.is_(True))
                      .order_by(Alert.created_at.desc()).limit(1))
 
 

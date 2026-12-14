@@ -42,6 +42,7 @@ INTERNAL_READERS: dict[str, frozenset[str]] = {
     "app.services.ask_service": frozenset({"ask"}),                              # όριο ερωτήσεων Βοηθού ανά ημέρα
     "app.services.feedback_service": frozenset({"feedback_generation"}),         # επαναλήψεις παραγωγής LLM
     "app.services.analysis_audit": frozenset({"photo_processed", "text_processed"}),   # analysis_id -> suggestion_outcome
+    "app.services.risk_alerts": frozenset({"risk_signal"}),                     # σήματα medium στο παράθυρο ([*παιδίατρος])
 }
 
 
