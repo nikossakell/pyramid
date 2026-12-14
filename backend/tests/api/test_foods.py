@@ -11,7 +11,7 @@ from app.services.food_catalog import (FoodCatalogError, FoodsUnavailable, build
                                        group_ids, load_display_groups, sha256_file)
 from app.services.food_data import TABLES, FoodDataError, load_food_tables
 
-from .conftest import DATA, FIXTURE_FILES, add_participant, assert_no_numbers, build_app, login
+from .conftest import DATA, FIXTURE_FILES, LOCAL_CLIENT, add_participant, admin_headers, assert_no_numbers, build_app, login
 
 RULE_NUTRIENTS = {"iron", "calcium", "sodium", "fibre", "protein", "vitamin_a", "vitamin_c", "folate", "vitamin_d",
                   "vitamin_b12"}
@@ -124,14 +124,14 @@ def test_empty_food_tables_give_503_and_health_says_empty():
     app = build_app(seed_foods=False)
     with pytest.raises(FoodsUnavailable):
         app.state.catalog_store.current()
-    with TestClient(app) as client:
+    with TestClient(app, client=LOCAL_CLIENT) as client:
         assert client.get("/api/v1/health").json() == {"status": "ok", "foods": "empty"}
         headers = login(client, add_participant(app)[1])
         for method, url, kwargs in (("get", "/api/v1/foods/search", {"params": {"q": "φακ"}}),
                                     ("post", "/api/v1/meals/text", {"json": {"text": "φακές"}})):
             r = getattr(client, method)(url, headers=headers, **kwargs)
             assert (r.status_code, r.json()) == (503, {"foods_unavailable": True})
-        status = client.get("/api/v1/admin/system-status", headers={"X-Admin-Token": "a" * 40}).json()
+        status = client.get("/api/v1/admin/system-status", headers=admin_headers(app)).json()
         assert status["foods"] == {"rows": 0, "loggable": 0, "excluded": 0} and status["dataset_versions"] == []
     app.state.engine.dispose()
 

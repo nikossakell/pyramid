@@ -40,7 +40,7 @@ def create_alert(db: Session, participant_id: uuid.UUID, kind: str, category: st
 
 
 def set_status(db: Session, alert: Alert, status: str, note: Optional[str] = None,
-               now: Optional[datetime] = None) -> Alert:
+               now: Optional[datetime] = None, staff_id: Optional[uuid.UUID] = None) -> Alert:
     """note=None: η σημείωση δεν αλλάζει. Γεγονότα: status_changed αν άλλαξε η κατάσταση, note_updated αν άλλαξε η
     σημείωση (και τα δύο αν άλλαξαν και τα δύο)."""
     previous = alert.status
@@ -50,8 +50,9 @@ def set_status(db: Session, alert: Alert, status: str, note: Optional[str] = Non
     if note is not None and note != alert.note:
         alert.note = note
         record_event(db, alert, AlertEventType.NOTE_UPDATED, to_status=status, at=now)
+    actor = {"staff_id": str(staff_id)} if staff_id is not None else {}      # ποιος (λογοδοσία)· όχι στην κονσόλα
     audit.record(db, "alert_status_changed", alert.participant_id, alert_id=str(alert.id),
-                 from_status=previous, to_status=status)             # η σημείωση δεν μπαίνει στο audit
+                 from_status=previous, to_status=status, **actor)    # η σημείωση δεν μπαίνει στο audit
     return alert
 
 

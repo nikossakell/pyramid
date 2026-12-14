@@ -23,8 +23,12 @@ dependencies = [
   "psycopg[binary]==3.3.8",
   # --- Security ---
   # Χωρίς argon2-cffi: τα κλειδιά πρόσβασης είναι τυχαία 60 bit, αρκεί HMAC-SHA256 με pepper.
-  # Χωρίς cryptography: καμία κρυπτογράφηση πεδίων (κανένα docs/*.md δεν την υπόσχεται).
+  # cryptography ΜΟΝΟ για το μυστικό TOTP του προσωπικού (Fernet, STAFF_TOTP_KEY)· καμία άλλη κρυπτογράφηση πεδίων.
+  # Αλλάζει την προηγούμενη απόφαση «χωρίς cryptography» (docs/decisions/2026-12-13_admin_console.txt).
   "pyjwt==2.15.1",
+  "cryptography==51.0.1",         # Apache-2.0 OR BSD-3-Clause
+  "pyotp==2.12.5",                # MIT: TOTP της κονσόλας
+  "segno==1.6.6",                 # BSD-3-Clause: QR του TOTP στο τερματικό (scripts/staff.py)
   # --- Reference data and maths ---
   "pandas>=2.2",
   # numpy ΟΧΙ ==: η εγκατεστημένη 2.5.4 θέλει Python >= 3.12, ενώ το Dockerfile χτίζει με 3.11.

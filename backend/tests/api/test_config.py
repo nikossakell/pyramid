@@ -24,7 +24,9 @@ def test_valid_production_settings_start(real_foods):
 @pytest.mark.parametrize("overrides, problem", [
     ({"JWT_SECRET": "Qz7-weak-jwt"}, "JWT_SECRET shorter than 32"),
     ({"ACCESS_KEY_PEPPER": "Pq9-weak-pepper"}, "ACCESS_KEY_PEPPER shorter than 32"),
-    ({"ADMIN_TOKEN": "Ad3" + "x" * 28}, "ADMIN_TOKEN shorter than 32"),
+    ({"STAFF_TOTP_KEY": ""}, "STAFF_TOTP_KEY must be a Fernet key"),
+    ({"STAFF_TOTP_KEY": "Fk8-not-a-fernet-key-" + "x" * 23}, "STAFF_TOTP_KEY must be a Fernet key"),
+    ({"ADMIN_ALLOWED_CIDRS": "10.0.0.0/8,vpn"}, "ADMIN_ALLOWED_CIDRS: not a network"),
     ({"CORS_ORIGINS": "https://a.example.org, *"}, 'CORS_ORIGINS must not contain "*"'),
 ])
 def test_production_refuses_to_start(overrides, problem):
@@ -104,3 +106,15 @@ def test_empty_control_access_from_means_never_and_bad_timezone_rejected():
 def test_secrets_hidden_in_repr():
     s = make_settings()
     assert SECRETS["JWT_SECRET"] not in repr(s) and "sqlite://" not in repr(s)
+
+
+def test_admin_token_setting_is_gone(monkeypatch):
+    """Το κοινό X-Admin-Token αντικαταστάθηκε (Απόφαση 2026-12-13, κονσόλα): μια παλιά γραμμή .env αγνοείται."""
+    monkeypatch.setenv("ADMIN_TOKEN", "old-shared-token")
+    assert not hasattr(make_settings(), "ADMIN_TOKEN")
+
+
+@pytest.mark.parametrize("host, allowed", [("127.0.0.1", True), ("::1", True), ("10.1.2.3", False),
+                                           ("testclient", False), (None, False), ("", False)])
+def test_admin_ip_allowed_default_is_localhost_only(host, allowed):
+    assert make_settings().admin_ip_allowed(host) is allowed

@@ -8,12 +8,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.core.security import generate_access_key, key_hmac, normalize_access_key
+from app.core.clock import utcnow
+from app.core.security import (create_admin_token, generate_access_key, generate_staff_key, key_hmac,
+                               normalize_access_key, normalize_staff_key, staff_key_hmac)
 from app.db.base import Base
-from app.db.models import Participant
+from app.db.models import Participant, Staff
 from app.main import create_app
 
-SECRETS = {"JWT_SECRET": "j" * 40, "ACCESS_KEY_PEPPER": "p" * 40, "ADMIN_TOKEN": "a" * 40}
+# STAFF_TOTP_KEY: κλειδί Fernet ΜΟΝΟ για τα tests (32 bytes 0x01 σε urlsafe base64)· ποτέ πραγματικό κλειδί.
+SECRETS = {"JWT_SECRET": "j" * 40, "ACCESS_KEY_PEPPER": "p" * 40,
+           "STAFF_TOTP_KEY": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="}
+LOCAL_CLIENT = ("127.0.0.1", 50000)        # στο προεπιλεγμένο ADMIN_ALLOWED_CIDRS (το «testclient» δεν είναι IP)
+FIXTURE_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"   # μυστικό TOTP μόνο για tests
 DATA = Path(__file__).resolve().parents[3] / "data"
 # Ολόκληρη η τιμή πρέπει να είναι ISO 8601 (fullmatch), και μόνο σε πεδία ημερομηνίας με γνωστό όνομα.
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -118,7 +124,7 @@ def app(settings_overrides):
 
 @pytest.fixture
 def client(app):
-    with TestClient(app) as c:
+    with TestClient(app, client=LOCAL_CLIENT) as c:
         yield c
 
 
@@ -151,3 +157,33 @@ def child(app, client):
     """Ενεργός συμμετέχων της ομάδας παρέμβασης, με headers για αιτήματα."""
     p, key = add_participant(app)
     return p, key, login(client, key)
+
+
+def add_staff(app, role: str = "pi", label: Optional[str] = None, active: bool = True,
+              secret: str = FIXTURE_TOTP_SECRET) -> tuple[Staff, str]:
+    """Λογαριασμός προσωπικού στη βάση των tests (ποτέ πραγματικός): (staff, κλειδί)."""
+    from app.services.staff_service import encrypt_secret
+    settings = app.state.settings
+    key = generate_staff_key()
+    with app.state.sessionmaker() as s:
+        staff = Staff(label=label or f"{role}-{key[:4].lower()}", role=role,
+                      key_hmac=staff_key_hmac(normalize_staff_key(key), settings.ACCESS_KEY_PEPPER.get_secret_value()),
+                      totp_secret_enc=encrypt_secret(settings, secret), active=active, failed_attempts=0)
+        s.add(staff)
+        s.commit()
+        s.refresh(staff)
+        s.expunge(staff)
+        return staff, key
+
+
+def admin_headers(app, role: str = "pi") -> dict:
+    """Token κονσόλας για ένα νέο λογαριασμό του ρόλου, χωρίς τη ροή login (αυτή ελέγχεται στο test_staff_auth.py)."""
+    staff, _ = add_staff(app, role=role)
+    token, _ = create_admin_token(staff.id, role, app.state.settings.JWT_SECRET.get_secret_value(), 30, utcnow())
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin(app):
+    """Headers κονσόλας με ρόλο pi (όλα τα admin endpoints)."""
+    return admin_headers(app, "pi")

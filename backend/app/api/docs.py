@@ -21,14 +21,14 @@ API του **PYRAMID** (διπλωματική ΑΠΘ): καταγραφή γε�
 ### Δοκιμή σε πέντε βήματα (ανάπτυξη)
 1. `make db-up && make migrate && make seed` (PostgreSQL με τους πραγματικούς πίνακες τροφίμων), backend με
    `ENVIRONMENT=development`, και `python scripts/create_participant.py --sex F --age-years 12 --arm intervention`:
-   τυπώνει το **κλειδί πρόσβασης** μία φορά. Το **X-Admin-Token** είναι το `ADMIN_TOKEN` των ρυθμίσεων.
+   τυπώνει το **κλειδί πρόσβασης** μία φορά. Λογαριασμός κονσόλας: `make staff-create LABEL=pi ROLE=pi` (κλειδί + TOTP).
 2. `POST /api/v1/auth/login` με το κλειδί ενός παιδιού → αντιγράψτε το `access_token`.
 3. **Authorize** → `ChildJWT`: επικολλήστε το token (μένει αποθηκευμένο στη σελίδα).
 4. Δοκιμάστε: `/me` → `/food-groups` → `/foods/search?q=φακ` (ή `?group=legumes`) → `/meals/text` (ή `/meals/photo` με
    raw JPEG, αν είναι ρυθμισμένα τα μοντέλα: αλλιώς `503`) → `/meals/confirm` (δεύτερο Execute με το ίδιο σώμα:
    `200`, `created: false`) → `/days/{day}/complete` → `/feedback/today` → `/cards`.
-5. Ερευνητής: **Authorize** → `AdminToken` με το X-Admin-Token → `/admin/alerts` (και `?status=new`),
-   `/admin/alerts/{id}` (χρονολόγιο), `/admin/participants`, `/admin/system-status`, `/admin/photo-suspensions`.
+5. Ερευνητής (από `ADMIN_ALLOWED_CIDRS`): `POST /api/v1/auth/login` με το κλειδί προσωπικού → `mfa_token` →
+   `POST /api/v1/auth/staff/totp` με τον κωδικό → **Authorize** → `AdminJWT` → `/admin/alerts`, `/admin/system-status` κ.λπ.
 
 ### Κανόνες που φαίνονται στο API
 - **R1:** καμία αριθμητική τιμή θρεπτικού, γραμμαρίων ή ποσοστού σε απάντηση προς το παιδί.
@@ -44,7 +44,8 @@ API του **PYRAMID** (διπλωματική ΑΠΘ): καταγραφή γε�
 
 TAGS = [
     {"name": "health", "description": "Χωρίς token."},
-    {"name": "auth", "description": "Κλειδί πρόσβασης → JWT. Δεν υπάρχει εγγραφή μέσω API (scripts/create_participant.py)."},
+    {"name": "auth", "description": "Κλειδί πρόσβασης → JWT. Κλειδί προσωπικού → δεύτερο βήμα με TOTP. Δεν υπάρχει "
+                                    "εγγραφή μέσω API (scripts/create_participant.py, scripts/staff.py)."},
     {"name": "me", "description": "Μόνο ομάδα, avatar και κατάσταση φωτογραφίας (available | suspended | unavailable)."},
     {"name": "foods", "description": "Αναζήτηση στον πίνακα τροφίμων και ομάδες εμφάνισης (χωρίς θρεπτικά)."},
     {"name": "meals", "description": "Προτάσεις από φωτογραφία/κείμενο (δεν αποθηκεύονται) και επιβεβαιωμένα γεύματα "
@@ -53,7 +54,8 @@ TAGS = [
     {"name": "feedback", "description": "Rule engine + KrikriPresenter + ασφάλεια. Μόνο κείμενα, χωρίς αριθμούς."},
     {"name": "cards", "description": "Κάρτες της νυχτερινής εργασίας (python -m app.jobs.daily_card_drops)."},
     {"name": "ask", "description": "Βοηθός (5.2): ερωτήσεις στη βάση γνώσης με το Krikri. 501 με ASK_ENABLED=false."},
-    {"name": "admin", "description": "Για τον ερευνητή (X-Admin-Token, μόνο από το VPN). Χωρίς γεύματα ή κείμενα παιδιών."},
+    {"name": "admin", "description": "Κονσόλα ερευνητή (token κονσόλας: κλειδί προσωπικού + TOTP· μόνο από το ADMIN_ALLOWED_CIDRS). "
+                                     "Ρόλοι: oncall = alerts + κατάσταση συστήματος, pi = όλα. Χωρίς γεύματα ή κείμενα παιδιών."},
     {"name": "diagnostics", "description": "Μόνο ανάπτυξη (DIAGNOSTICS=true, ποτέ σε production): κατάσταση ανά κομμάτι."},
 ]
 

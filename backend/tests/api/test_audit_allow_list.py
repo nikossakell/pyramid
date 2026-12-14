@@ -14,12 +14,10 @@ import pytest
 from app.core import audit
 from app.core.audit import ENDPOINT_READABLE_EVENTS, INTERNAL_READERS, NEVER_ENDPOINT_EVENTS, AuditReadNotAllowed
 
-from .conftest import SECRETS
 from .test_cards_admin import ADMIN_CALLS
 
 BACKEND = Path(__file__).resolve().parents[2]
 ROOT = BACKEND.parent
-ADMIN = {"X-Admin-Token": SECRETS["ADMIN_TOKEN"]}
 
 
 def _module(path: Path) -> str:
@@ -104,7 +102,7 @@ def test_internal_readers_are_listed_in_docs():
             assert f"`{e}`" in doc, e
 
 
-def test_admin_get_endpoints_read_no_forbidden_event(app, client, child, db):
+def test_admin_get_endpoints_read_no_forbidden_event(admin, app, client, child, db):
     """Εκτέλεση: όσο απαντούν τα GET του admin, κανένα SELECT στο audit_log με γεγονός εκτός allow-list."""
     from sqlalchemy import event as sa_event
 
@@ -127,7 +125,7 @@ def test_admin_get_endpoints_read_no_forbidden_event(app, client, child, db):
     try:
         for method, url, _ in ADMIN_CALLS:
             if method == "get":
-                client.get(url, headers=ADMIN)
+                client.get(url, headers=admin)
     finally:
         sa_event.remove(engine, "before_cursor_execute", capture)
     params = " ".join(str(prm) for _, prm in seen)

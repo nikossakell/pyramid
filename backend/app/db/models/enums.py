@@ -63,6 +63,11 @@ class AlertEventType(str, Enum):
     NOTE_UPDATED = "note_updated"      # άλλαξε η σημείωση του ερευνητή· το κείμενό της ΔΕΝ γράφεται στο event
 
 
+class StaffRole(str, Enum):
+    PI = "pi"                      # Κύριος Ερευνητής: όλη η κονσόλα
+    ONCALL = "oncall"              # εφημερεύων: alerts και κατάσταση συστήματος
+
+
 class JobStatus(str, Enum):
     RUNNING = "running"
     OK = "ok"

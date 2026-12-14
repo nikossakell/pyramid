@@ -8,8 +8,9 @@ from .food import (DatasetVersion, Food, FoodAlias, FoodNutrient, FoodPortion, F
 from .job import JobRun
 from .meal import DayStatus, Meal, MealItem
 from .participant import Participant
+from .staff import Staff
 from .withdrawal import Withdrawal
 
 __all__ = ["Alert", "AlertEvent", "AuditLog", "CardDrop", "DatasetVersion", "DayStatus", "FeedbackRecord", "Food",
            "FoodAlias", "FoodNutrient", "FoodPortion", "FoodSource", "JobRun", "Meal", "MealItem", "Nutrient",
-           "OliveGemmaLabel", "Participant", "Withdrawal"]
+           "OliveGemmaLabel", "Participant", "Staff", "Withdrawal"]
