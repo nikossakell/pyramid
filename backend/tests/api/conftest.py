@@ -176,9 +176,10 @@ def add_staff(app, role: str = "pi", label: Optional[str] = None, active: bool =
         return staff, key
 
 
-def admin_headers(app, role: str = "pi") -> dict:
-    """Token κονσόλας για ένα νέο λογαριασμό του ρόλου, χωρίς τη ροή login (αυτή ελέγχεται στο test_staff_auth.py)."""
-    staff, _ = add_staff(app, role=role)
+def admin_headers(app, role: str = "pi", staff: Optional[Staff] = None) -> dict:
+    """Token κονσόλας για ένα νέο λογαριασμό του ρόλου (ή τον staff), χωρίς τη ροή login (βλ. test_staff_auth.py)."""
+    if staff is None:
+        staff, _ = add_staff(app, role=role)
     token, _ = create_admin_token(staff.id, role, app.state.settings.JWT_SECRET.get_secret_value(), 30, utcnow())
     return {"Authorization": f"Bearer {token}"}
 

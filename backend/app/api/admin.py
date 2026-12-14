@@ -9,16 +9,16 @@ IP του backend είναι δεύτερο επίπεδο. Καμία απάν�
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from sqlalchemy import func, select
 
 from app.core import audit
 from app.core.clock import aware
 from app.db.models import Alert, Participant, Withdrawal
-from app.db.models.enums import AlertStatus
+from app.db.models.enums import AlertSeverity, AlertStatus
 from app.dependencies import AnyStaff, DbDep, NowDep, OptionalCatalogDep, PiStaff, SettingsDep, get_current_staff
 from app.schemas.admin import (AlertDetailOut, AlertEventOut, AlertOut, AlertStatusUpdate, DeactivatedOut, ParticipantOut,
-                               PhotoSuspensionOut, SystemStatusOut, WithdrawalOut)
+                               PhotoSuspensionOut, StaffMeOut, SuspensionLiftedOut, SystemStatusOut, WithdrawalOut)
 from app.services import alert_service
 from app.services.auth_service import study_ended
 from app.services.system_status import system_status
@@ -26,13 +26,27 @@ from app.services.system_status import system_status
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(get_current_staff)])
 
 
+@router.get("/me", response_model=StaffMeOut, summary="Ο λογαριασμός της κονσόλας: label και ρόλος")
+def me(staff: AnyStaff):
+    return StaffMeOut(label=staff.label, role=staff.role)
+
+
 @router.get("/alerts", response_model=list[AlertOut],
-            summary="Λίστα alerts (κωδικός, είδος, κατηγορία, κατάσταση)· ?status=new|in_progress|closed για τις καρτέλες")
-def list_alerts(db: DbDep, staff: AnyStaff, status: Optional[AlertStatus] = Query(None)):
-    q = select(Alert).order_by(Alert.created_at.desc())
+            summary="Λίστα alerts (κωδικός, κατηγορία, προτεραιότητα, κατάσταση)· φίλτρα και σελίδες (X-Total-Count)")
+def list_alerts(response: Response, db: DbDep, staff: AnyStaff, status: Optional[AlertStatus] = Query(None),
+                severity: Optional[AlertSeverity] = Query(None),
+                category: Optional[str] = Query(None, pattern=r"^[a-z][a-z0-9_]{0,63}$"),
+                limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)):
+    filters = []
     if status is not None:
-        q = q.where(Alert.status == status.value)
-    return list(db.scalars(q))
+        filters.append(Alert.status == status.value)
+    if severity is not None:
+        filters.append(Alert.severity == severity.value)
+    if category is not None:
+        filters.append(Alert.category == category)
+    response.headers["X-Total-Count"] = str(db.scalar(select(func.count()).select_from(Alert).where(*filters)) or 0)
+    return list(db.scalars(select(Alert).where(*filters).order_by(Alert.created_at.desc(), Alert.id)
+                           .limit(limit).offset(offset)))
 
 
 @router.get("/alerts/{alert_id}", response_model=AlertDetailOut,
@@ -53,7 +67,7 @@ def set_alert_status(alert_id: uuid.UUID, body: AlertStatusUpdate, db: DbDep, no
     alert = db.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(404, "not_found")
-    alert_service.set_status(db, alert, body.status.value, body.note, now, staff_id=staff.id, actor_role=staff.role)
+    alert_service.set_status(db, alert, body.status, body.note, now, staff_id=staff.id, actor_role=staff.role)
     db.commit()
     db.refresh(alert)
     return alert
@@ -117,6 +131,21 @@ def photo_suspensions(db: DbDep, now: NowDep, staff: PiStaff):
         out.append(PhotoSuspensionOut(participant_id=p.id, suspended_until=until,
                                       n_rejections=(last.payload or {}).get("n_rejections", 0) if last else 0))
     return sorted(out, key=lambda x: x.suspended_until)
+
+
+@router.post("/photo-suspensions/{participant_id}/lift", response_model=SuspensionLiftedOut,
+             summary="Άρση αναστολής φωτογραφίας (μόνο pi): το μέτρημα απορρίψεων ξεκινά από τώρα")
+def lift_suspension(participant_id: uuid.UUID, db: DbDep, now: NowDep, staff: PiStaff):
+    p = db.get(Participant, participant_id)
+    until = aware(p.photo_suspended_until) if p is not None else None
+    if p is None or until is None or until <= now:
+        raise HTTPException(404, "not_suspended")
+    # Λήξη ΤΩΡΑ (όχι NULL): το suggestion_service μετρά τις απορρίψεις μόνο μετά το τέλος της αναστολής, άρα οι παλιές
+    # δεν την ξαναφέρνουν με την επόμενη απόρριψη.
+    p.photo_suspended_until = now
+    audit.record(db, "photo_suspension_lifted", p.id, staff_id=str(staff.id))
+    db.commit()
+    return SuspensionLiftedOut(participant_id=p.id)
 
 
 @router.get("/withdrawals", response_model=list[WithdrawalOut],

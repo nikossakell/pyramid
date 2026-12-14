@@ -431,7 +431,11 @@ def test_system_status_without_models(admin, app, client, child, db):
     r = client.get(STATUS, headers=admin)
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"photo_components", "versions", "services", "foods", "dataset_versions"}
+    assert set(body) == {"jobs", "alert_email", "risk", "photo_components", "versions", "services", "foods",
+                         "dataset_versions"}
+    assert body["jobs"] == [] and body["alert_email"] == {"enabled": False, "pending": 1, "retrying": 0, "failed": 0}
+    assert body["risk"] == {"auto_alerts_enabled": False, "lexicon_version": "risk-lexicon-0.1-draft",
+                            "medium_threshold": 3, "medium_window_days": 7}
     assert body["foods"] == {"rows": 24, "loggable": 24, "excluded": 0}
     assert sorted(d["table_name"] for d in body["dataset_versions"]) == sorted(
         ["food_sources", "nutrients", "foods", "food_nutrients", "food_portions", "food_aliases",

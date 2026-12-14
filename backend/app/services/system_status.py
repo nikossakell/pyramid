@@ -23,7 +23,9 @@ from ai_pipeline.text.krikri_client import LLMError, OpenAICompatibleClient
 
 from app.config import Settings
 from app.core.clock import aware
-from app.db.models import Food
+from ai_pipeline.safety.risk_lexicon import default_risk_lexicon
+from app.db.models import Food, JobRun
+from app.services import alert_notifications
 from app.services.card_service import last_card_job
 from app.services.food_catalog import FoodCatalog, dataset_versions, sha256_file
 from app.services.photo_pipeline import PhotoPipeline
@@ -76,6 +78,17 @@ def _sha256_or_none(path: Path) -> Optional[str]:
         return None
 
 
+def last_runs(db: Session) -> list[dict]:
+    """Η πιο πρόσφατη εκτέλεση κάθε εργασίας (όνομα, ημέρα-στόχος, χρόνοι, κατάσταση, πλήθος)."""
+    out = []
+    for job in sorted(db.scalars(select(JobRun.job).distinct())):
+        run = db.scalar(select(JobRun).where(JobRun.job == job).order_by(JobRun.started_at.desc(), JobRun.id.desc())
+                        .limit(1))
+        out.append({"job": job, "day": run.day, "run_at": aware(run.started_at), "finished_at": aware(run.finished_at),
+                    "status": run.status, "count": run.count})
+    return out
+
+
 def system_status(db: Session, settings: Settings, catalog: Optional[FoodCatalog], pipeline: PhotoPipeline,
                   probe: LlmProbe = http_llm_probe, app_version: Optional[str] = None) -> dict:
     services = {"db": _db_status(db), "llm": _llm_status(settings, probe),
@@ -86,7 +99,17 @@ def system_status(db: Session, settings: Settings, catalog: Optional[FoodCatalog
             services["last_card_job"] = {"day": run.day, "run_at": aware(run.started_at),
                                          "finished_at": aware(run.finished_at), "status": run.status,
                                          "drops": run.count}
+    jobs, email = [], None
+    if services["db"] == "ok":
+        jobs = last_runs(db)
+        email = {"enabled": settings.ALERT_EMAIL_ENABLED, **alert_notifications.outbox_problems(db)}
+    lexicon = default_risk_lexicon()
     return {
+        "jobs": jobs,                                          # η τελευταία εκτέλεση κάθε εργασίας (job_runs)
+        "alert_email": email,                                  # outbox: εκκρεμή / σε επανάληψη / αποτυχημένα
+        "risk": {"auto_alerts_enabled": settings.RISK_AUTO_ALERTS_ENABLED, "lexicon_version": lexicon.version,
+                 "medium_threshold": settings.RISK_MEDIUM_THRESHOLD,
+                 "medium_window_days": settings.RISK_MEDIUM_WINDOW_DAYS},
         "photo_components": dict(pipeline.components),      # real | missing per component
         "versions": {
             "app": app_version,

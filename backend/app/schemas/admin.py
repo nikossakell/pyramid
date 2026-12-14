@@ -8,7 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.clock import aware
 
 from app.db.models.alert import MAX_NOTE_CHARS
-from app.db.models.enums import ActorRole, AlertEventType, AlertKind, AlertSeverity, AlertSource, AlertStatus, Arm, JobStatus
+from app.db.models.enums import (ActorRole, AlertEventType, AlertKind, AlertSeverity, AlertSource, AlertStatus, Arm,
+                                 JobStatus, StaffRole)
 
 
 class AlertOut(BaseModel):
@@ -52,7 +53,7 @@ class AlertDetailOut(AlertOut):
 class AlertStatusUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", json_schema_extra={
         "examples": [{"status": "in_progress", "note": "ενημερώθηκε ο παιδίατρος"}]})
-    status: AlertStatus
+    status: Literal["in_progress", "closed"]   # «Ανέλαβα» / «Κλείσιμο»· ένα alert δεν ξαναγίνεται «new»
     note: Optional[str] = Field(None, max_length=MAX_NOTE_CHARS)   # σημείωση ερευνητή, ΟΧΙ κείμενο παιδιού
 
 
@@ -76,6 +77,11 @@ class PhotoSuspensionOut(BaseModel):
     participant_id: uuid.UUID
     suspended_until: datetime
     n_rejections: int
+
+
+class SuspensionLiftedOut(BaseModel):
+    participant_id: uuid.UUID
+    photo_suspended_until: None = None
 
 
 class ParticipantOut(BaseModel):
@@ -147,8 +153,45 @@ class DatasetVersionOut(BaseModel):
     loaded_at: datetime
 
 
+class JobRunOut(BaseModel):
+    job: str
+    day: Optional[date]
+    run_at: datetime
+    finished_at: Optional[datetime]
+    status: JobStatus
+    count: Optional[int]
+
+    @field_validator("run_at", "finished_at")
+    @classmethod
+    def _utc(cls, v: Optional[datetime]) -> Optional[datetime]:
+        return aware(v)
+
+
+class AlertEmailOut(BaseModel):
+    """Outbox των email: μόνο πλήθη (χωρίς παραλήπτες, περιεχόμενο ή σφάλματα του server)."""
+    enabled: bool
+    pending: int
+    retrying: int
+    failed: int
+
+
+class RiskOut(BaseModel):
+    auto_alerts_enabled: bool
+    lexicon_version: str
+    medium_threshold: int
+    medium_window_days: int
+
+
+class StaffMeOut(BaseModel):
+    label: str
+    role: StaffRole
+
+
 class SystemStatusOut(BaseModel):
     """Κατάσταση συστήματος (A03). Κανένα δεδομένο συμμετέχοντα, κανένα URL ή μυστικό."""
+    jobs: list[JobRunOut]
+    alert_email: Optional[AlertEmailOut]      # null: η βάση δεν απαντά
+    risk: RiskOut
     photo_components: PhotoComponentsOut
     versions: VersionsOut
     services: ServicesOut
