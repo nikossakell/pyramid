@@ -48,8 +48,10 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => !!token.value && (expiresAt.value === null || expiresAt.value > Date.now()))
   if (token.value) useQueueStore().claim(subjectOf(token.value))      // συνεδρία από πριν: η ουρά είναι δική της
 
-  async function login(accessKey: string): Promise<void> {
+  /** Κλειδί παιδιού → συνεδρία. Κλειδί προσωπικού → επιστρέφει το βήμα κωδικού και ΔΕΝ αγγίζει τη συνεδρία του παιδιού. */
+  async function login(accessKey: string): Promise<authApi.MfaChallenge | void> {
     const res = await authApi.login(accessKey.trim())
+    if ('mfa_required' in res) return res                       // MfaChallenge
     token.value = res.access_token
     expiresAt.value = Date.now() + res.expires_in * 1000
     sessionExpired.value = false

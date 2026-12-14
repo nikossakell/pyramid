@@ -12,6 +12,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     public?: boolean          // χωρίς token
     offlineText?: string      // κείμενο της C28 OfflineBanner για τη συγκεκριμένη οθόνη (S01δ, S02δ)
+    console?: boolean         // κονσόλα ερευνητών (src/admin/guard.ts)
   }
 }
 
@@ -40,6 +41,19 @@ const routes: RouteRecordRaw[] = [
   { path: '/study-ended', name: 'study-ended', component: () => import('@/views/StudyEndView.vue'), meta: { public: true } },
   { path: '/not-yet', name: 'not-yet', component: () => import('@/views/NotYetOpenView.vue'), meta: { public: true } },
   { path: '/error', name: 'error', component: () => import('@/views/ErrorView.vue'), meta: { public: true } },
+  // Κονσόλα ερευνητών: μόνο lazy chunks (src/admin), δικός της φύλακας και δική της συνεδρία (sessionStorage).
+  // Η εφαρμογή του παιδιού δεν έχει σύνδεσμο ή κείμενο της κονσόλας. public: δεν τη φυλάει το token του παιδιού.
+  {
+    path: '/admin', component: () => import('@/admin/ConsoleLayout.vue'), meta: { public: true, console: true },
+    children: [
+      { path: '', redirect: { name: 'console-alerts' } },
+      { path: 'alerts', name: 'console-alerts', component: () => import('@/admin/AlertsView.vue'), meta: { public: true, console: true } },
+      { path: 'alerts/:id', name: 'console-alert', component: () => import('@/admin/AlertDetailView.vue'), meta: { public: true, console: true } },
+      { path: 'system', name: 'console-system', component: () => import('@/admin/SystemStatusView.vue'), meta: { public: true, console: true } },
+      { path: 'suspensions', name: 'console-suspensions', component: () => import('@/admin/SuspensionsView.vue'), meta: { public: true, console: true } },
+      { path: 'withdrawals', name: 'console-withdrawals', component: () => import('@/admin/WithdrawalsView.vue'), meta: { public: true, console: true } },
+    ],
+  },
   { path: '/:pathMatch(.*)*', redirect: '/app' },
 ]
 
@@ -49,7 +63,7 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach((to) => authGuard(to, useAuthStore()))
+router.beforeEach(async (to) => to.meta.console ? (await import('@/admin/guard')).enterConsole(to) : authGuard(to, useAuthStore()))
 
 // S20β: αποτυχία φόρτωσης chunk ή απρόβλεπτο σφάλμα πλοήγησης → γενικό σφάλμα («Δεν φταις εσύ»).
 router.onError(() => { router.replace({ name: 'error' }).catch(() => {}) })

@@ -41,3 +41,18 @@ export const WITHDRAWN_TITLE = 'Η συμμετοχή σου σταμάτησε.
 export const WITHDRAWN_COPY = 'Ο λογαριασμός σου και τα δεδομένα σου στην εφαρμογή διαγράφηκαν. Ευχαριστούμε που ήσουν μαζί μας.'
 /** M10: αντικαθιστά το «Η εφαρμογή δεν διαγράφει τίποτα μόνη της», που δεν ισχύει πια [*προς έγκριση]. */
 export const LEAVE_STUDY_IN_APP_COPY = 'Μπορείς επίσης να διαγράψεις μόνος/η σου τον λογαριασμό από τις Ρυθμίσεις («Ανάκληση συγκατάθεσης και διαγραφή λογαριασμού»).'
+/** S02, βήμα κωδικού για το προσωπικό (κλειδί προσωπικού → 6ψήφιος κωδικός TOTP, Απόφαση 2026-12-13) [*προς έγκριση].
+ *  Τα κείμενα της ίδιας της κονσόλας είναι στο src/admin/copy.ts (ξεχωριστό chunk, κανένα ίχνος στην εφαρμογή του παιδιού). */
+export const STAFF_CODE_KEY_OK = 'Το κλειδί είναι σωστό'
+export const STAFF_CODE_STEP = 'Βήμα 2 από 2'
+export const STAFF_CODE_TITLE = 'Κωδικός επαλήθευσης'
+export const STAFF_CODE_COPY = 'Ανοίξτε την εφαρμογή επαλήθευσης στο κινητό σας και γράψτε τον 6ψήφιο κωδικό του PYRAMID. Ο κωδικός αλλάζει κάθε 30 δευτερόλεπτα.'
+export const STAFF_CODE_LABEL = 'Κωδικός 6 ψηφίων'
+export const STAFF_CODE_SUBMIT = 'Συνέχεια'
+export const STAFF_CODE_BACK = 'Πίσω στο κλειδί'
+export const STAFF_CODE_WRONG = 'Λάθος κωδικός. Δοκιμάστε ξανά με τον κωδικό που δείχνει τώρα η εφαρμογή.'
+export const STAFF_CODE_EXPIRED = 'Ο χρόνος για τον κωδικό έληξε. Γράψτε ξανά το κλειδί.'
+export const staffCodeTimeLeft = (seconds: number): string =>
+  `Χρόνος για τον κωδικό: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+export const staffCodeLocked = (minutes: number): string =>
+  `Πολλές λάθος προσπάθειες. Ο λογαριασμός κλειδώθηκε για ${minutes === 1 ? 'ένα λεπτό' : `${minutes} λεπτά`}.`

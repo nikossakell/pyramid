@@ -50,7 +50,7 @@ function worker(version: string, sha: string, stores: Stores, reply: () => Respo
     return res
   }
   const navigate = (path: string) => fire('fetch', { request: { url: ORIGIN + path, method: 'GET', mode: 'navigate' } })
-  return { install: () => fire('install'), activate: () => fire('activate'), navigate,
+  return { install: () => fire('install'), activate: () => fire('activate'), navigate, fire,
     get: (path: string) => fire('fetch', { request: new Request(ORIGIN + path) }), fetched: () => fetched }
 }
 const res = (body: BodyInit, type: string) => () => new Response(body, { headers: { 'content-type': type } })
@@ -153,5 +153,19 @@ describe('service worker', () => {
     const w = worker('1', SHA, stores, res('{}', 'application/json'))
     expect(await w.get('/api/v1/me')).toBeUndefined()
     expect([w.fetched(), stores.size]).toEqual([0, 0])
+  })
+
+  it('κονσόλα: /api/v1/admin/* και /api/v1/auth/staff/* ποτέ στο cache (ούτε GET ούτε POST)· η σελίδα /admin δεν αποθηκεύεται', async () => {
+    const stores: Stores = new Map()
+    const w = worker('1', SHA, stores, res('[]', 'application/json'))
+    for (const path of ['/api/v1/admin/alerts', '/api/v1/admin/alerts/a-1', '/api/v1/admin/system-status', '/api/v1/admin/me',
+      '/api/v1/admin/withdrawals', '/api/v1/auth/staff/totp']) {
+      expect(await w.get(path)).toBeUndefined()                       // δίκτυο απευθείας, χωρίς respondWith
+    }
+    const post = await w.fire('fetch', { request: new Request(ORIGIN + '/api/v1/auth/staff/totp', { method: 'POST', body: '{}' }) })
+    expect(post).toBeUndefined()
+    expect([w.fetched(), stores.size]).toEqual([0, 0])
+    await w.navigate('/admin/alerts')                                // πλοήγηση: δίκτυο, τίποτα στο cache
+    expect([...stores.values()].every((s) => s.size === 0)).toBe(true)
   })
 })

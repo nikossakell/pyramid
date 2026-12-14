@@ -2,7 +2,8 @@
    SHELL: app shell (HTML, JS, CSS, fonts, icons) και το metadata του food gate. Νέο σε κάθε build.
    MODELS: .onnx και wasm του food gate, και το .onnx του face gate. Το όνομα έχει το sha256 των δύο .onnx και την
    έκδοση του onnxruntime-web, άρα μένει στις ενημερώσεις και σβήνεται μόνο αν αλλάξει κάποιο από αυτά. Το metadata ΔΕΝ μπαίνει εδώ: θα έμενε παλιό μετά από αλλαγή του, με το ίδιο .onnx.
-   Τίποτα από το /api/ δεν μπαίνει ποτέ στο cache (ούτε φωτογραφία, ούτε απάντηση με δεδομένα του παιδιού).
+   Τίποτα από το /api/ δεν μπαίνει ποτέ στο cache (ούτε φωτογραφία, ούτε απάντηση με δεδομένα του παιδιού, ούτε
+   /api/v1/admin/* και /api/v1/auth/staff/* της κονσόλας: tests/sw.test.ts).
    Το όνομα του cache αλλάζει σε κάθε build (το γράφει το vite.config.ts στη σταθερά VERSION· πηγή: src/sw/sw.js). */
 const VERSION = '__SW_VERSION__';
 const SHELL = `pyramid-shell-${VERSION}`;
