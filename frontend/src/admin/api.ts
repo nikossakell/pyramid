@@ -14,11 +14,14 @@ export type AlertRow = {
   id: string; participant_id: string | null; kind: string; category: string; severity: 'high' | 'medium'
   source: 'auto' | 'manual'; blocks_feedback: boolean; status: 'new' | 'in_progress' | 'closed'; note: string | null
   created_at: string; updated_at: string
+  read?: boolean                      // ο λογαριασμός το άνοιξε μετά την τελευταία δραστηριότητα (όπως στο email)
+  help_messages_count?: number        // μηνύματα του παιδιού (μόνο πλήθος στη λίστα)
 }
 export type AlertEvent = {
   event: string; from_status: string | null; to_status: string | null; at: string; actor_role: string | null; count: number | null
 }
-export type AlertDetail = AlertRow & { events: AlertEvent[] }
+export type HelpMessage = { at: string; text: string }
+export type AlertDetail = AlertRow & { events: AlertEvent[]; help_messages?: HelpMessage[] }
 export type Suspension = { participant_id: string; suspended_until: string; n_rejections: number }
 export type Withdrawal = { participant_id: string; withdrawn_at: string }
 export type StaffMe = { label: string; role: 'pi' | 'oncall' }
@@ -62,6 +65,7 @@ export const adminApi = {
   setStatus: async (id: string, status: 'in_progress' | 'closed', note?: string) =>
     (await call<AlertRow>(`/alerts/${encodeURIComponent(id)}/status`, { method: 'POST', json: note ? { status, note } : { status } })).data,
   escalate: async (id: string) => (await call<AlertRow>(`/alerts/${encodeURIComponent(id)}/escalate`, { method: 'POST' })).data,
+  markUnread: async (id: string) => { await call<void>(`/alerts/${encodeURIComponent(id)}/unread`, { method: 'POST' }) },
   systemStatus: async () => (await call<Record<string, unknown>>('/system-status')).data,
   suspensions: async () => (await call<Suspension[]>('/photo-suspensions')).data,
   lift: async (pid: string) => (await call<unknown>(`/photo-suspensions/${encodeURIComponent(pid)}/lift`, { method: 'POST' })).data,

@@ -30,5 +30,8 @@ class AskOut(BaseModel):
     sources: list[SourceOut] = []
     helplines: list[HelplineOut] = []
     suggestions: list[str] = []
+    # Μόνο στο support κατηγορίας high και με RISK_AUTO_ALERTS_ENABLED=true: ανοίγει το πλαίσιο «γράψε μας εδώ»
+    # (POST /me/help-message). 24 ώρες, μία αποστολή.
+    help_token: Optional[str] = None
     # Μόνο με DIAGNOSTICS (ποτέ σε production): {"stages": [{stage, status, ms, detail?}]}
     diagnostics: Optional[dict] = None

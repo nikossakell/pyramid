@@ -33,7 +33,9 @@ function goBack(): void {
 </template>
 
 <style scoped>
-.topbar { flex: none; background: var(--color-navy); color: #fff; padding-top: var(--safe-top); }
+/* Sticky: μένει πάνω όσο κυλά η σελίδα, με ελαφριά σκιά που τη χωρίζει από το περιεχόμενο */
+.topbar { flex: none; position: sticky; top: 0; z-index: 20; background: var(--color-navy); color: #fff; padding-top: var(--safe-top);
+  box-shadow: 0 2px 4px -1px rgba(13, 18, 32, 0.12), 0 6px 16px -6px rgba(13, 18, 32, 0.28); }
 .topbar--dark { background: #000; }
 .in { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 0 16px; }
 .in:has(> :nth-child(2)) { padding-bottom: 14px; }

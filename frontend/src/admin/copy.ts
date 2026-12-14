@@ -21,7 +21,7 @@ export const STATUS_LABEL: Record<string, string> = { new: 'Νέα', in_progress
 export const SOURCE_LABEL: Record<string, string> = { auto: 'Αυτόματη', manual: 'Χειροκίνητη' }
 export const EVENT_LABEL: Record<string, string> = {
   created: 'Δημιουργία', status_changed: 'Αλλαγή κατάστασης', note_updated: 'Σημείωση',
-  repeat_signal: 'Νέο σήμα', escalated: 'Κλιμάκωση',
+  repeat_signal: 'Νέο σήμα', escalated: 'Κλιμάκωση', help_message: 'Μήνυμα του παιδιού',
 }
 /** [*SOP] Ετικέτες κατηγοριών κινδύνου (data/risk_lexicon.json). */
 export const CATEGORY_LABEL: Record<string, string> = {
@@ -58,6 +58,9 @@ export const ALERTS = {
   prev: 'Προηγούμενες',
   next: 'Επόμενες',
   range: (from: number, to: number, total: number) => `${from}–${to} από ${total}`,
+  unread: 'Μη αναγνωσμένη',
+  unreadCount: (n: number) => n === 1 ? '1 μη αναγνωσμένη' : `${n} μη αναγνωσμένες`,
+  message: 'Μήνυμα παιδιού',
 }
 // A02
 export const DETAIL = {
@@ -73,6 +76,10 @@ export const DETAIL = {
   closed: 'Η ειδοποίηση έκλεισε.',
   count: (n: number) => `${n}ο σήμα`,
   notFound: 'Η ειδοποίηση δεν βρέθηκε.',
+  markUnread: 'Σήμανση ως μη αναγνωσμένη',
+  markedUnread: 'Σημειώθηκε ως μη αναγνωσμένη.',
+  messages: 'Μηνύματα του παιδιού προς την ομάδα',
+  messagesNote: 'Τα έγραψε το ίδιο το παιδί, μετά από μήνυμα υποστήριξης του Βοηθού. Κάθε άνοιγμα αυτής της σελίδας καταγράφεται. Μην τα αντιγράφετε εκτός κονσόλας. [*SOP: χειρισμός]',
 }
 // A03
 export const SYSTEM = {

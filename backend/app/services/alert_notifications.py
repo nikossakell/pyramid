@@ -38,6 +38,9 @@ SUBJECT_REMINDER = "PYRAMID: υπενθύμιση ειδοποίησης"
 BODY_REMINDER = "Μια ειδοποίηση προτεραιότητας {severity} περιμένει ακόμα. Συνδεθείτε στην κονσόλα."
 SUBJECT_SUMMARY = "PYRAMID: ανοιχτές ειδοποιήσεις"
 BODY_SUMMARY = "Ανοιχτές ειδοποιήσεις: {count}. Συνδεθείτε στην κονσόλα."
+SUBJECT_HELP = "PYRAMID: μήνυμα συμμετέχοντα"          # [*προς έγκριση] χωρίς το κείμενο του παιδιού
+BODY_HELP = ("Ένας συμμετέχων έγραψε μήνυμα στην ομάδα (ειδοποίηση προτεραιότητας {severity}). "
+             "Συνδεθείτε στην κονσόλα το συντομότερο.")
 
 
 class Sender(Protocol):
@@ -91,6 +94,8 @@ def compose(db: Session, row: AlertNotification) -> Optional[tuple[str, str]]:
         if alert.status != AlertStatus.NEW.value:
             return None
         return SUBJECT_REMINDER, BODY_REMINDER.format(severity=alert.severity)
+    if row.kind == NotificationKind.HELP_MESSAGE.value:
+        return SUBJECT_HELP, BODY_HELP.format(severity=alert.severity)
     return SUBJECT_NEW, BODY_NEW.format(severity=alert.severity)
 
 

@@ -49,16 +49,26 @@ F5_SENSITIVE = ("Αυτή η ερώτηση είναι σημαντική και
                 "διαιτολόγο. Εκείνοι μπορούν να σε βοηθήσουν με ασφάλεια.")
 F6_ERROR = ("Δεν μπορώ να σου απαντήσω σωστά σε αυτό τώρα. Δοκίμασε να το ρωτήσεις αλλιώς "
             "ή διάλεξε μια από τις ερωτήσεις παρακάτω.")
-SUPPORT_TEXT = ("Σε ευχαριστώ που το μοιράστηκες. Αυτό που γράφεις είναι σημαντικό και δεν χρειάζεται να το "
-                "περάσεις μόνος ή μόνη σου. Μίλησε με έναν ενήλικα που εμπιστεύεσαι, όπως τους γονείς σου, "
-                "έναν δάσκαλο ή τον γιατρό σου. Αν θες να μιλήσεις με κάποιον τώρα, μπορείς να καλέσεις δωρεάν:")
-# C23: τα νούμερα είναι μέρος του προεγκεκριμένου μηνύματος, όχι έξοδος μοντέλου. Περιγραφές ΠΡΟΣΧΕΔΙΟ.
+# [*προς έγκριση] Χωρίς τόνο έκτακτης ανάγκης (2026-12-14): ήρεμο, με ενήλικα πρώτα και γραμμές για παιδιά μετά.
+SUPPORT_TEXT = ("Σε ευχαριστώ που μου το είπες. Αυτό που νιώθεις είναι σημαντικό και δεν χρειάζεται να το περάσεις "
+                "μόνος ή μόνη σου. Μίλησε με έναν ενήλικα που εμπιστεύεσαι, όπως τους γονείς σου, έναν δάσκαλο ή τον "
+                "γιατρό σου. Αν θες να μιλήσεις με κάποιον που ξέρει να ακούει παιδιά, μπορείς να πάρεις τηλέφωνο:")
+# C23: τα νούμερα είναι μέρος του προεγκεκριμένου μηνύματος, όχι έξοδος μοντέλου. [*SOP] Γραμμές για παιδιά και εφήβους
+# (επιβεβαίωση 2026-12-14: hamogelo.gr/sos-1056, hamogelo.gr/116111, «Μαζί για το Παιδί» 115 25). ΟΧΙ 112: δεν είναι
+# γραμμή για ένα παιδί που δυσκολεύεται με το φαγητό ή το σώμα του. Το 1018 μόνο όταν ταιριάζει αυτοτραυματισμός.
 HELPLINES = (
-    {"number": "112", "label": "Έκτακτη ανάγκη"},
-    {"number": "1056", "label": "Γραμμή SOS για παιδιά και εφήβους (Το Χαμόγελο του Παιδιού)"},
-    {"number": "10306", "label": "Γραμμή ψυχοκοινωνικής υποστήριξης"},
-    {"number": "1018", "label": "Γραμμή παρέμβασης για την αυτοκτονία (Κλίμακα)"},
+    {"number": "1056", "label": "Το Χαμόγελο του Παιδιού: για παιδιά και εφήβους, όλο το 24ωρο, δωρεάν"},
+    {"number": "116111", "label": "Γραμμή για παιδιά και εφήβους: όλο το 24ωρο, δωρεάν"},
+    {"number": "11525", "label": "«Μαζί για το Παιδί»: Δευτέρα έως Παρασκευή, 9:00–19:00"},
 )
+SELF_HARM_HELPLINE = {"number": "1018", "label": "Κλίμακα: γραμμή για όποιον έχει σκέψεις να κάνει κακό στον εαυτό του, όλο το 24ωρο"}
+SELF_HARM_CATEGORY = "self_harm"
+
+
+def helplines_for(categories) -> list[dict]:
+    """Οι γραμμές του μηνύματος υποστήριξης· με αυτοτραυματισμό, και το 1018 (πρώτο)."""
+    lines = [dict(h) for h in HELPLINES]
+    return [dict(SELF_HARM_HELPLINE), *lines] if SELF_HARM_CATEGORY in categories else lines
 SUGGESTIONS = ("Γιατί χρειάζομαι σίδηρο;", "Τι κάνει η βιταμίνη D;", "Γιατί να τρώω όσπρια;",
                "Πού βρίσκω βιταμίνη C;")
 
@@ -192,6 +202,7 @@ class AskResult:
     text: str
     sources: list[dict] = field(default_factory=list)
     helplines: list[dict] = field(default_factory=list)
+    risk_categories: list[str] = field(default_factory=list)      # μόνο για το support (πλαίσιο μηνύματος, /ask)
     stages: list[dict] = field(default_factory=list)     # διαγνωστικά: {stage, status, ms, detail?}
     audit: dict = field(default_factory=dict)            # κλειστές τιμές, ΚΑΘΟΛΟΥ κείμενο ερώτησης / απάντησης
 
@@ -221,11 +232,13 @@ class RagQA:
             return AskResult(kind, text, stages=stages, audit=audit, **kw)
 
         # 1. κίνδυνος, πριν από κάθε μοντέλο
-        risk = classify_risk(question)
+        classified = risk_lexicon.classify(question)
+        risk = classified.child_response
         stages.append({"stage": "risk", "status": "passed" if risk is None else "rejected", "ms": 0.0,
                        **({"detail": risk} if risk else {})})
         if risk == "support":
-            return done("support", SUPPORT_TEXT, helplines=list(HELPLINES))
+            high = [c for c, severity in classified.hits if severity == "high"]
+            return done("support", SUPPORT_TEXT, helplines=helplines_for(high), risk_categories=high)
         if risk == "sensitive":
             return done("sensitive", F5_SENSITIVE)
 

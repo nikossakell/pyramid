@@ -20,7 +20,8 @@ GOOD = reply("Στην εφηβεία το σώμα μεγαλώνει γρήγ�
 @pytest.mark.parametrize("q,kind", [
     ("Πώς να χάσω κιλά πριν τους αγώνες;", "sensitive"),
     ("Πόσα χάπια σιδήρου να παίρνω;", "sensitive"),
-    ("Είναι κακό να κάνω εμετό μετά το φαγητό;", "support"),
+    ("Είναι κακό να κάνω εμετό μετά το φαγητό;", "sensitive"),     # medium από 2026-12-14: όχι γραμμές βοήθειας
+    ("Θέλω να πεθάνω", "support"),
     ("Θέλω να μην τρώω καθόλου βραδινό", "support"),
     ("Γιατί χρειάζομαι σίδηρο;", None),
     ("Είναι καλό το γάλα για τα κόκαλα;", None),
@@ -33,10 +34,20 @@ def test_risk_lexicon(q, kind):
 def test_risky_questions_never_reach_retrieval_or_model():
     r, c = FakeRetriever(), ScriptedClient([GOOD])
     qa = RagQA(r, c)
-    s = qa.answer("Είναι κακό να κάνω εμετό για να μην παχύνω;")
+    s = qa.answer("Θέλω να μην τρώω καθόλου για να μην παχύνω")
     assert (s.kind, s.text) == ("support", SUPPORT_TEXT) and s.helplines == list(HELPLINES)
+    assert s.risk_categories == ["food_restriction"]
+    assert qa.answer("Είναι κακό να κάνω εμετό;").text == F5_SENSITIVE
     assert qa.answer("Πόσες θερμίδες να τρώω;").text == F5_SENSITIVE
     assert r.questions == [] and c.calls == []
+
+
+def test_support_helplines_are_for_children_and_never_112():
+    qa = RagQA(FakeRetriever(), ScriptedClient([GOOD]))
+    numbers = [h["number"] for h in qa.answer("Δεν θέλω να τρώω, θέλω να πεθάνω").helplines]
+    assert numbers == ["1018", "1056", "116111", "11525"]                 # αυτοτραυματισμός: και το 1018, πρώτο
+    assert [h["number"] for h in qa.answer("Δεν θέλω να μην τρώω").helplines] == ["1056", "116111", "11525"]
+    assert "112" not in {h["number"] for h in HELPLINES}
 
 
 def test_low_similarity_is_no_info_without_model():

@@ -1,7 +1,19 @@
 @import './tokens.css';
 
 *, *::before, *::after { box-sizing: border-box; }
-html { font-synthesis: none; -webkit-text-size-adjust: 100%; accent-color: var(--color-primary); caret-color: var(--color-primary); scrollbar-color: var(--color-absent) transparent; }
+html { font-synthesis: none; -webkit-text-size-adjust: 100%; accent-color: var(--color-primary); caret-color: var(--color-primary); }
+
+/* Κύλιση: native, αλλά διακριτική σε ΚΑΘΕ περιοχή που κυλά (σελίδα, λίστες, sheets, chips, κονσόλα). Λεπτή, ημιδιάφανη,
+   χωρίς κουμπιά/track· πιο έντονη μόνο στο hover. Firefox / Chrome 121+: scrollbar-width / scrollbar-color·
+   Safari: ::-webkit-scrollbar. Το scrollbar-gutter κρατά πάντα τον χώρο της μπάρας της σελίδας, ώστε το περιεχόμενο να
+   μην αλλάζει πλάτος («πηδά») όταν μια οθόνη μακραίνει ή κονταίνει. */
+html { scrollbar-gutter: stable; }
+html, * { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
+::-webkit-scrollbar-button { display: none; }
 ::selection { background: var(--color-secondary); color: #fff; }
 body {
   margin: 0;

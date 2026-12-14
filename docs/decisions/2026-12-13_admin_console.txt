@@ -63,6 +63,7 @@ Decision 6: Severity and feedback blocking.
     νηστ (Lent foods: «νηστίσιμο»), αδυνατ («αδύνατο»), χοντρ alone («χοντρό ψωμί»). medium → blocks_feedback=false
     (non-blocking flag); it blocks only if a human escalates it (POST /admin/alerts/{id}/escalate, button in A02).
   - Both lists are in data/risk_lexicon.json, marked [*SOP], version risk-lexicon-0.1-draft.
+  - Changed on 14/12/2026 for purging (Decision 13).
 
 Decision 7: Timeline shows the role only (pi / oncall / system): no label, no per-event note; a single note on the
   alert. The acting staff_id is written in the audit_log payload of every console action (accountability) and is
@@ -98,3 +99,51 @@ Decision 11: Allow-list kept: no endpoint reads photo_processed, text_processed,
 
 Decision 12: docs/dpia.md is not edited. dpia.md:61 and dpia.md:65 still mention X-Admin-Token: "DPIA text to update
   at next revision" (listed in docs/admin_console.md §7).
+
+ADDENDUM, 14/12/2026 (requested by the team after manual testing)
+
+Decision 13: Purging is medium, not high. «Εμετός» is too common a word (a stomach bug) to show emergency helplines on
+  the first mention. Category purging (εμετ, ξερναω, καθαρτικ, βγαζω το φαγητο) → severity medium, child_response
+  sensitive (fixed text F5), same as weight_control: alert at RISK_MEDIUM_THRESHOLD (3) signals within
+  RISK_MEDIUM_WINDOW_DAYS (7), non-blocking until escalated. Lexicon version risk-lexicon-0.2-draft. [*SOP /
+  *παιδίατρος: confirm that the whole purging category, not only «εμετ», belongs here.]
+
+Decision 14: The support message no longer lists 112. The child is not in a civil emergency; the lines are for
+  children and adolescents [*SOP]: 1056 (Το Χαμόγελο του Παιδιού, 24h, free), 116111 (helpline for children and
+  adolescents, 24h, free), 11525 («Μαζί για το Παιδί», Mon–Fri 9:00–19:00), and 1018 (Κλίμακα, suicide intervention,
+  24h) first, only when self_harm matches. 10306 removed (adult psychosocial line). Numbers checked on the official
+  pages on 14/12/2026; to re-check before launch. New text [*προς έγκριση]: calm, adult first, then «μπορείς να πάρεις
+  τηλέφωνο».
+
+Decision 15: Child message to the research team (first stored child free text).
+  - In the support message only: «Αν ντρέπεσαι να πάρεις τηλέφωνο, δεν είσαι μόνος ή μόνη. Μπορείς να γράψεις ένα
+    μήνυμα εδώ και εμείς θα σε βοηθήσουμε.» [*προς έγκριση]. Note under the field: read by a person of the team, not
+    the AI.
+  - Real need only: /ask returns help_token (JWT aud=help_message, sub, high categories, jti, 24 h) only for a
+    support answer with a high category AND RISK_AUTO_ALERTS_ENABLED=true (otherwise nobody watches). POST
+    /me/help-message needs that token: same child, not expired (410), one message per token (409, unique jti),
+    HELP_MESSAGE_MAX_PER_DAY (3) per 24 h (429), 500 characters. Disabled alerts → 404.
+  - Storage: table help_messages (migration 012: participant, alert, token_jti, text, created_at). Linked to the open
+    alert of the category, or a new high alert. alert_events gets event help_message (no text); email kind
+    help_message (no text); audit help_message_sent {alert_id, chars} (no text).
+  - Reading: only GET /admin/alerts/{id} (A02), first on the page; each read writes audit help_messages_viewed
+    {alert_id, staff_id, count}. The list shows only a count (help_messages_count).
+  - Deleted with consent withdrawal (purge). Not encrypted in the database (database access control only).
+  - This conflicts with the earlier rule «no child free text stored». The team asked for it explicitly. It needs a
+    DPIA assessment before RISK_AUTO_ALERTS_ENABLED is switched on (docs/admin_console.md §7). docs/dpia.md not
+    edited.
+
+Decision 16: Console and child app usability.
+  - Read / unread per console account (table alert_reads, migration 012): opening A02 marks it read; new activity of
+    the child or the system (created, repeat_signal, help_message) makes it unread again; staff actions do not.
+    POST /admin/alerts/{id}/unread. GET /admin/alerts returns read and help_messages_count.
+  - Console: responsive (no 1024 px minimum; tables become cards under 720 px), 16 px text, buttons and links ≥ 44 px,
+    larger error / notice boxes, the active menu link changes colour only (no width change). On mobile the menu is one
+    horizontally scrollable row with scroll snap; the selected link is centred on every navigation, faded edges show
+    that more links exist.
+  - Child app: the chat, profile (and «αγαπημένο φαγητό») and draft meal are cleared at logout and at the login of a
+    different participant (siblings on one phone); sticky TopBar with a light shadow and sticky BottomNav; chat
+    auto-scroll to the newest message (no animation with reduced motion); the «Μιλάς με AI» line stays visible;
+    subtle native scrollbars everywhere (thin, translucent); scrollbar-gutter: stable and preloaded local fonts
+    (the app mounts after the fonts, at most 800 ms), which removed the horizontal layout shifts measured on every
+    screen.

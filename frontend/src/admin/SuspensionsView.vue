@@ -34,11 +34,13 @@ onMounted(load)
     <h1>{{ SUSPENSIONS.title }}</h1>
     <div v-if="error" class="error" role="alert">{{ error }}</div>
     <div v-if="done" class="notice" role="status">{{ SUSPENSIONS.lifted }}</div>
-    <table v-if="items.length">
+    <table v-if="items.length" class="rtable">
       <thead><tr><th>{{ ALERTS.code }}</th><th>{{ SUSPENSIONS.until }}</th><th>{{ SUSPENSIONS.rejections }}</th><th></th></tr></thead>
       <tbody>
         <tr v-for="s in items" :key="s.participant_id" data-test="suspension">
-          <td class="mono">{{ s.participant_id }}</td><td>{{ formatTime(s.suspended_until) }}</td><td>{{ s.n_rejections }}</td>
+          <td class="mono" :data-label="ALERTS.code">{{ s.participant_id }}</td>
+          <td :data-label="SUSPENSIONS.until">{{ formatTime(s.suspended_until) }}</td>
+          <td :data-label="SUSPENSIONS.rejections">{{ s.n_rejections }}</td>
           <td><button type="button" :disabled="busy !== null" @click="lift(s.participant_id)">{{ SUSPENSIONS.lift }}</button></td>
         </tr>
       </tbody>

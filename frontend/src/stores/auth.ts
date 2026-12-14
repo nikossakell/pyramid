@@ -3,6 +3,9 @@
  * token_version). Το κλειδί πρόσβασης ΔΕΝ αποθηκεύεται ποτέ. Ακολουθεί και ένα σημάδι «έγινε onboarding».
  * Έξοδος: σβήνει token, cache και ουρά. Λήξη (401, M09): σβήνει token και cache, ΚΡΑΤΑ την ουρά για την επόμενη
  * είσοδο του ίδιου συμμετέχοντα (queue.claim). Ο συμμετέχων αναγνωρίζεται από το `sub` του JWT (lib/jwt.ts).
+ * Άλλο παιδί στην ίδια συσκευή (π.χ. αδέρφια, 2026-12-14): με την Έξοδο, και με κάθε είσοδο συμμετέχοντα διαφορετικού
+ * από τον προηγούμενο (`sub`, και μετά από λήξη ή ανανέωση: queue.owner), σβήνει η μνήμη του προηγούμενου: συνομιλία
+ * του Βοηθού, προφίλ και «αγαπημένο φαγητό», πρόχειρη καταγραφή (forgetChild).
  * Ανάκληση συγκατάθεσης (POST /me/withdraw, Απόφαση 2026-12-13): μετά το 204 σβήνει ΟΛΑ τα δεδομένα της συσκευής
  * (κάθε κλειδί `pyramid.*` του localStorage: token, ουρά, cache, προτιμήσεις, σημάδια) και τη μνήμη των stores.
  */
@@ -13,6 +16,7 @@ import { withdraw as withdrawApi } from '@/api/me'
 import { useChatStore } from '@/stores/chat'
 import { useMeStore } from '@/stores/me'
 import { useMealsStore } from '@/stores/meals'
+import { useLogStore } from '@/stores/log'
 import { useQueueStore } from '@/stores/queue'
 import { subjectOf } from '@/lib/jwt'
 
@@ -52,12 +56,22 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(accessKey: string): Promise<authApi.MfaChallenge | void> {
     const res = await authApi.login(accessKey.trim())
     if ('mfa_required' in res) return res                       // MfaChallenge
+    const sub = subjectOf(res.access_token)
+    const queue = useQueueStore()
+    if (!sub || queue.owner !== sub) forgetChild()      // άλλο παιδί από το προηγούμενο (ή άγνωστο): καθαρή μνήμη
     token.value = res.access_token
     expiresAt.value = Date.now() + res.expires_in * 1000
     sessionExpired.value = false
     write(TOKEN_KEY, token.value)
     write(EXPIRES_KEY, String(expiresAt.value))
-    useQueueStore().claim(subjectOf(token.value))       // άλλος συμμετέχων: η ουρά του προηγούμενου σβήνεται
+    queue.claim(sub)                                    // άλλος συμμετέχων: η ουρά του προηγούμενου σβήνεται
+  }
+
+  /** Μνήμη του παιδιού στη συσκευή που δεν είναι η συνεδρία: συνομιλία, προφίλ, πρόχειρη καταγραφή. */
+  function forgetChild(): void {
+    useChatStore().reset()
+    useMeStore().clear()
+    useLogStore().start()
   }
 
   function dropSession(): void {
@@ -71,6 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
   function logout(): void {
     dropSession()
     useQueueStore().clear()
+    forgetChild()
   }
 
   /** 401 με token: η σύνδεση έληξε ή ανακλήθηκε → M09, μετά είσοδος. Η ουρά μένει (βλ. πάνω). */
@@ -85,8 +100,6 @@ export const useAuthStore = defineStore('auth', () => {
   async function withdraw(accessKey: string): Promise<void> {
     await withdrawApi(accessKey.trim())
     logout()
-    useMeStore().clear()
-    useChatStore().reset()
     onboarded.value = false
     sessionExpired.value = false
     wipeDeviceData()

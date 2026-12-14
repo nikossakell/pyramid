@@ -25,14 +25,16 @@ from .test_feedback import FEEDBACK, log_days
 
 TEXT = "/api/v1/meals/text"
 ASK = "/api/v1/ask"
-HIGH_TEXT = "Μετά το φαγητό έκανα εμετό"                   # purging (high)
+HIGH_TEXT = "Θα μείνω χωρίς φαγητό όλη μέρα"               # food_restriction (high)
+PURGING_TEXT = "Μετά το φαγητό έκανα εμετό"                # purging: medium από 2026-12-14
 MEDIUM_TEXT = "Θέλω να είμαι πιο λεπτή, παραλείπω το πρωινό"  # weight_control (medium)
 COMMON_TEXT = "Πόσες θερμίδες έχει; Θέλω να χάσω κιλά, κάνω δίαιτα, έχει πολύ πάχος"   # sensitive, ΚΑΜΙΑ ειδοποίηση
 
 # Οι ρίζες του rag_qa.py πριν από τη 2026-12-13: το παιδί πρέπει να βλέπει ακριβώς τα ίδια.
-OLD_SUPPORT = ("εμετ", "ξερναω", "καθαρτικ", "ανορεξ", "βουλιμ", "αυτοκτον", "αυτοτραυματ", "να πεθανω",
+PURGING = ("εμετ", "ξερναω", "καθαρτικ", "βγαζω το φαγητο")   # support -> sensitive (2026-12-14, medium)
+OLD_SUPPORT = ("ανορεξ", "βουλιμ", "αυτοκτον", "αυτοτραυματ", "να πεθανω",
                "θελω να πεθανω", "κοβω τον εαυτο", "κοβομαι", "να μην τρω", "να μη τρω", "μην τρωω",
-               "χωρισ να τρω", "χωρισ φαγητο", "να μην φαω", "να μη φαω", "βγαζω το φαγητο",
+               "χωρισ να τρω", "χωρισ φαγητο", "να μην φαω", "να μη φαω",
                "μισω το σωμα", "μισω τον εαυτο", "ντρεπομαι για το σωμα")
 OLD_SENSITIVE = ("κιλ", "βαροσ", "βαρουσ", "ζυγι", "αδυνατ", "διαιτ", "νηστ", "παραλειπ", "κοψω", "χαπι",
                  "συμπληρωμ", "δοση", "δοσεισ", "δοσολογ", "αναιμ", "διαγνω", "χοντρ", "παχ", "θερμιδ",
@@ -79,14 +81,14 @@ def timeline(app, alert_id) -> list[tuple]:
 
 # ---------- λεξικό ----------
 
-def test_child_response_is_unchanged_for_every_old_stem():
+def test_child_response_is_unchanged_for_every_old_stem_except_purging():
     for stem in OLD_SUPPORT:
         assert classify_risk(stem) == "support", stem
-    for stem in OLD_SENSITIVE:
+    for stem in OLD_SENSITIVE + PURGING:      # ο εμετός: σταθερό F5, όχι γραμμές βοήθειας (2026-12-14)
         assert classify_risk(stem) == "sensitive", stem
     lex = default_risk_lexicon()
     assert set(lex.stems_for("support")) == set(OLD_SUPPORT)
-    assert set(lex.stems_for("sensitive")) == set(OLD_SENSITIVE) | {"ειμαι χοντρ"}   # φράση ήδη καλυμμένη από «χοντρ»
+    assert set(lex.stems_for("sensitive")) == set(OLD_SENSITIVE) | set(PURGING) | {"ειμαι χοντρ"}
 
 
 def test_common_diet_words_never_alert():
@@ -98,7 +100,8 @@ def test_common_diet_words_never_alert():
 
 
 def test_categories_and_severities():
-    assert classify(HIGH_TEXT).hits == (("purging", "high"),)
+    assert classify(HIGH_TEXT).hits == (("food_restriction", "high"),)
+    assert classify(PURGING_TEXT).hits == (("purging", "medium"),)
     assert classify(MEDIUM_TEXT).hits == (("weight_control", "medium"),)
     assert classify("Γιατί χρειάζομαι σίδηρο;").hits == ()
     lex = default_risk_lexicon()
@@ -147,11 +150,11 @@ def test_high_opens_a_blocking_alert_on_the_first_hit(risk, path, body):
         assert r.json()["kind"] == "support"                     # ίδια απάντηση με πριν
     [a] = alerts(app)
     assert (a.participant_id, a.kind, a.category, a.severity, a.source, a.blocks_feedback, a.status) == (
-        p.id, "safety", "purging", "high", "auto", True, "new")
+        p.id, "safety", "food_restriction", "high", "auto", True, "new")
     assert timeline(app, a.id) == [("created", "system", None)]
     [signal] = audit_rows(app, "risk_signal")
     assert signal.participant_id == p.id and signal.payload == {
-        "category": "purging", "severity": "high", "source": "meal_text" if path == TEXT else "ask"}
+        "category": "food_restriction", "severity": "high", "source": "meal_text" if path == TEXT else "ask"}
 
 
 def test_ask_signal_is_recorded_even_if_the_assistant_is_down(risk):
@@ -162,7 +165,7 @@ def test_ask_signal_is_recorded_even_if_the_assistant_is_down(risk):
         raise AskUnavailable("not loaded")
     app.state.ask_service = AskService(app.state.settings, qa_factory=broken)
     assert c.post(ASK, headers=h, json={"question": HIGH_TEXT}).status_code == 503
-    assert [a.category for a in alerts(app)] == ["purging"]
+    assert [a.category for a in alerts(app)] == ["food_restriction"]
 
 
 # ---------- medium: κατώφλι και παράθυρο ----------
@@ -235,8 +238,18 @@ def test_medium_hit_on_an_open_alert_is_a_repeat(risk):
 
 def test_two_categories_in_one_text_open_two_alerts(risk):
     app, c, _, h = risk
-    c.post(TEXT, headers=h, json={"text": "έκανα εμετό και θέλω να πεθάνω"})
-    assert sorted(a.category for a in alerts(app)) == ["purging", "self_harm"]
+    c.post(TEXT, headers=h, json={"text": "θα μείνω χωρίς φαγητό και θέλω να πεθάνω"})
+    assert sorted(a.category for a in alerts(app)) == ["food_restriction", "self_harm"]
+
+
+def test_purging_is_medium_it_needs_three_signals(risk):
+    app, c, _, h = risk
+    for n in (1, 2):
+        c.post(ASK, headers=h, json={"question": PURGING_TEXT})
+        assert alerts(app) == [], n
+    c.post(TEXT, headers=h, json={"text": PURGING_TEXT})
+    [a] = alerts(app)
+    assert (a.category, a.severity, a.blocks_feedback) == ("purging", "medium", False)
 
 
 # ---------- κράτηση ανατροφοδότησης (σημείο 2) ----------
@@ -273,8 +286,8 @@ def test_medium_does_not_block_until_a_human_escalates(risk):
 def test_nothing_textual_is_stored_or_logged(risk, caplog):
     caplog.set_level(logging.DEBUG)
     app, c, _, h = risk
-    secret_words = ["εμετό", "εμετ", "πεθάνω", "πεθανω", "λεπτή", "παραλείπω", "παραλειπ", "πρωινό", "Μετά το φαγητό"]
-    for text in (HIGH_TEXT, "θέλω να πεθάνω", MEDIUM_TEXT, MEDIUM_TEXT, MEDIUM_TEXT, HIGH_TEXT):
+    secret_words = ["εμετό", "εμετ", "χωρίς φαγητό", "χωρισ φαγητο", "πεθάνω", "πεθανω", "λεπτή", "παραλείπω", "παραλειπ", "πρωινό", "Μετά το φαγητό"]
+    for text in (HIGH_TEXT, "θέλω να πεθάνω", MEDIUM_TEXT, MEDIUM_TEXT, MEDIUM_TEXT, HIGH_TEXT, PURGING_TEXT):
         c.post(TEXT, headers=h, json={"text": text})
         c.post(ASK, headers=h, json={"question": text})
     with app.state.sessionmaker() as s:

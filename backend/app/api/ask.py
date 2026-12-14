@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from ai_pipeline.rag.rag_qa import SUGGESTIONS
 from app.dependencies import CurrentParticipant, DbDep, NowDep, SettingsDep
 from app.schemas.ask import AskOut, AskRequest
-from app.services import risk_alerts
+from app.services import help_messages, risk_alerts
 from app.services.ask_service import AskBusy, AskUnavailable
 
 router = APIRouter(tags=["ask"])
@@ -55,7 +55,10 @@ async def ask(request: Request, participant: CurrentParticipant, db: DbDep, sett
     except AskBusy:
         return JSONResponse(ASK_BUSY, status_code=503)
     await run_in_threadpool(service.record, db, participant, body.question, result)
+    help_token = (help_messages.issue_token(settings, participant.id, result.risk_categories, now)
+                  if result.kind == "support" else None)
     return AskOut(kind=result.kind, text=result.text, sources=result.sources, helplines=result.helplines,
+                  help_token=help_token,
                   suggestions=list(SUGGESTIONS) if result.kind in ("no_info", "error") else [],
                   diagnostics={"stages": result.stages} if settings.diagnostics_enabled else None)
 

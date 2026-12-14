@@ -1,18 +1,23 @@
 /**
- * Βοηθός (S13): η συνομιλία ζει ΜΟΝΟ στη μνήμη της καρτέλας (όχι localStorage, όχι server): χάνεται με ανανέωση ή
- * αποσύνδεση. Ο server δεν κρατά ούτε ερωτήσεις ούτε απαντήσεις (μόνο κλειστές τιμές στο audit).
+ * Βοηθός (S13): η συνομιλία ζει ΜΟΝΟ στη μνήμη της καρτέλας (όχι localStorage, όχι server): χάνεται με ανανέωση,
+ * αποσύνδεση ή είσοδο άλλου παιδιού (stores/auth.ts, forgetChild). Ο server δεν κρατά ούτε ερωτήσεις ούτε απαντήσεις
+ * (μόνο κλειστές τιμές στο audit). Εξαίρεση, μόνο αν το στείλει το ίδιο το παιδί: το μήνυμα προς την ομάδα (sendHelp),
+ * που ανοίγει μόνο σε μήνυμα υποστήριξης με help_token (Απόφαση 2026-12-14).
  */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { ApiError, OFFLINE } from '@/api/client'
 import { askQuestion, type AskKind, type AskSource, type Helpline } from '@/api/ask'
+import { sendHelpMessage } from '@/api/me'
 import { useDiagnosticsStore } from './diagnostics'
 import { ASK_UNAVAILABLE_COPY } from '@/lib/copy'
 import { isServiceUnavailable, serviceMessage } from '@/lib/serviceMessages'
 
+export type HelpState = 'open' | 'sending' | 'sent' | 'failed' | 'limit' | 'expired'
 export type ChatMessage =
   | { id: number; role: 'user'; text: string; failed?: boolean }
-  | { id: number; role: 'ai'; kind: AskKind | 'greeting' | 'unavailable' | 'limit'; text: string; sources?: AskSource[]; helplines?: Helpline[] }
+  | { id: number; role: 'ai'; kind: AskKind | 'greeting' | 'unavailable' | 'limit'; text: string; sources?: AskSource[]; helplines?: Helpline[]
+      helpToken?: string; help?: HelpState }
 
 // [*εγκεκριμένη λίστα] C25: 2-4 chips
 export const DEFAULT_SUGGESTIONS = ['Γιατί χρειάζομαι σίδηρο;', 'Τι κάνει η βιταμίνη D;', 'Γιατί να τρώω όσπρια;']
@@ -44,7 +49,8 @@ export const useChatStore = defineStore('chat', () => {
     try {
       const res = await askQuestion(question, controller.signal)
       diag.ask(res.diagnostics?.stages)
-      push({ role: 'ai', kind: res.kind, text: res.text, sources: res.sources, helplines: res.helplines })
+      push({ role: 'ai', kind: res.kind, text: res.text, sources: res.sources, helplines: res.helplines,
+        ...(res.kind === 'support' && res.help_token ? { helpToken: res.help_token, help: 'open' as const } : {}) })
       suggestions.value = res.suggestions?.length ? res.suggestions : res.kind === 'answer' ? [] : suggestions.value
     } catch (e) {
       diag.askError(e)
@@ -69,6 +75,22 @@ export const useChatStore = defineStore('chat', () => {
     ask(question)
   }
 
+  /** Μήνυμα του παιδιού προς την ομάδα (μία φορά ανά μήνυμα υποστήριξης). */
+  async function sendHelp(messageId: number, raw: string): Promise<void> {
+    const m = messages.value.find((x) => x.id === messageId)
+    const text = raw.trim()
+    if (!m || m.role !== 'ai' || !m.helpToken || !text || m.help === 'sending' || m.help === 'sent') return
+    m.help = 'sending'
+    try {
+      await sendHelpMessage(m.helpToken, text)
+      m.help = 'sent'
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0
+      m.help = status === 409 ? 'sent' : status === 429 ? 'limit' : status === 410 || status === 404 ? 'expired' : 'failed'
+    }
+    if (m.help !== 'failed') m.helpToken = undefined           // δεν ξαναστέλνεται· το token φεύγει από τη μνήμη
+  }
+
   function reset(): void {
     controller?.abort()
     messages.value = [{ id: 0, role: 'ai', kind: 'greeting', text: GREETING }]
@@ -77,5 +99,5 @@ export const useChatStore = defineStore('chat', () => {
     disabled.value = false
   }
 
-  return { messages, suggestions, pending, timedOut, disabled, ask, retry, reset }
+  return { messages, suggestions, pending, timedOut, disabled, ask, retry, sendHelp, reset }
 })

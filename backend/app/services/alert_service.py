@@ -2,7 +2,7 @@
 app/services/alert_service.py — δημιουργία και αλλαγή alerts, με χρονολόγιο (alert_events, οθόνη A02).
 
 Ο ΜΟΝΟΣ κώδικας που γράφει alerts και alert_events: scripts/create_alert.py, το admin API και ο έλεγχος κινδύνου
-(app/services/risk_alerts.py, αυτόματα alerts από 2026-12-13) περνούν από εδώ, ώστε κάθε δημιουργία και κάθε αλλαγή
+(app/services/risk_alerts.py, αυτόματα alerts από 2026-12-13) και το μήνυμα του παιδιού (help_messages.py) περνούν από εδώ, ώστε κάθε δημιουργία και κάθε αλλαγή
 να αφήνει γεγονός. Το γεγονός κρατά μόνο είδος, καταστάσεις, χρόνο, ρόλο (pi | oncall | system, ποτέ label) και
 πλήθος σημάτων· το κείμενο της σημείωσης μένει μόνο στο alerts.note (δεν μπαίνει ούτε στο event ούτε στο audit). Το
 staff_id γράφεται μόνο στο audit (λογοδοσία). Το commit το κάνει ο καλών, στην ίδια συναλλαγή.
@@ -15,8 +15,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core import audit
-from app.core.clock import utcnow
-from app.db.models import Alert, AlertEvent
+from app.core.clock import aware, utcnow
+from app.db.models import Alert, AlertEvent, AlertRead
 from app.db.models.enums import (ActorRole, AlertEventType, AlertSeverity, AlertSource, AlertStatus,
                                  NotificationKind)
 from app.services import alert_notifications
@@ -100,3 +100,34 @@ def set_status(db: Session, alert: Alert, status: str, note: Optional[str] = Non
 
 def events_of(db: Session, alert: Alert) -> list[AlertEvent]:
     return list(db.scalars(select(AlertEvent).where(AlertEvent.alert_id == alert.id).order_by(AlertEvent.id)))
+
+
+# ---------------------------------------------------------------- αναγνωσμένο / μη αναγνωσμένο (ανά λογαριασμό κονσόλας)
+# Δραστηριότητα που κάνει ένα alert ξανά «μη αναγνωσμένο»: δημιουργία, νέο σήμα, μήνυμα του παιδιού. Οι ενέργειες του
+# προσωπικού (κατάσταση, σημείωση, κλιμάκωση) δεν το κάνουν.
+ACTIVITY_EVENTS = (AlertEventType.CREATED.value, AlertEventType.REPEAT_SIGNAL.value, AlertEventType.HELP_MESSAGE.value)
+
+
+def read_flags(db: Session, staff_id: uuid.UUID, alerts: list[Alert]) -> dict[uuid.UUID, bool]:
+    ids = [a.id for a in alerts]
+    if not ids:
+        return {}
+    last = dict(db.execute(select(AlertEvent.alert_id, func.max(AlertEvent.at)).where(
+        AlertEvent.alert_id.in_(ids), AlertEvent.event.in_(ACTIVITY_EVENTS)).group_by(AlertEvent.alert_id)).all())
+    reads = dict(db.execute(select(AlertRead.alert_id, AlertRead.read_at).where(
+        AlertRead.staff_id == staff_id, AlertRead.alert_id.in_(ids))).all())
+    return {a.id: a.id in reads and aware(reads[a.id]) >= aware(last.get(a.id) or a.created_at) for a in alerts}
+
+
+def mark_read(db: Session, alert: Alert, staff_id: uuid.UUID, now: datetime) -> None:
+    row = db.get(AlertRead, (alert.id, staff_id))
+    if row is None:
+        db.add(AlertRead(alert_id=alert.id, staff_id=staff_id, read_at=now))
+    else:
+        row.read_at = now
+
+
+def mark_unread(db: Session, alert: Alert, staff_id: uuid.UUID) -> None:
+    row = db.get(AlertRead, (alert.id, staff_id))
+    if row is not None:
+        db.delete(row)

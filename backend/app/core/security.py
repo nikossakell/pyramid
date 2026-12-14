@@ -37,6 +37,8 @@ STAFF_KEY_LEN = STAFF_KEY_GROUPS * KEY_GROUP_LEN    # 28 χαρακτήρες x 
 STAFF_KEY_BITS = STAFF_KEY_LEN * 5
 AUD_ADMIN = "admin"
 AUD_STAFF_MFA = "staff_mfa"
+AUD_HELP = "help_message"                     # μήνυμα παιδιού προς την ομάδα: μόνο μετά από μήνυμα υποστήριξης
+HELP_TOKEN_TTL_SECONDS = 24 * 3600            # [*SOP] πόσο μένει ανοιχτό το πλαίσιο μηνύματος
 MFA_TOKEN_TTL_SECONDS = 300
 
 
@@ -148,5 +150,27 @@ def decode_admin_token(token: str, secret: str) -> tuple[uuid.UUID, str]:
     claims = _decode(token, secret, AUD_ADMIN, ["role"])
     try:
         return uuid.UUID(claims["sub"]), str(claims["role"])
+    except (ValueError, TypeError) as e:
+        raise InvalidToken(type(e).__name__) from e
+
+
+def create_help_token(participant_id: uuid.UUID, categories: list[str], secret: str, now: datetime) -> tuple[str, str]:
+    """(token, jti): το δίνει το /ask μαζί με το μήνυμα υποστήριξης· αποδεικνύει στο POST /me/help-message ότι το
+    παιδί είδε πραγματικά μήνυμα υψηλού κινδύνου. Μία αποστολή ανά token (help_messages.token_jti)."""
+    jti = secrets.token_urlsafe(16)
+    exp = now + timedelta(seconds=HELP_TOKEN_TTL_SECONDS)
+    claims = {"sub": str(participant_id), "aud": AUD_HELP, "jti": jti, "cats": list(categories),
+              "iat": int(now.timestamp()), "exp": int(exp.timestamp())}
+    return _encode(claims, secret), jti
+
+
+def decode_help_token(token: str, secret: str) -> tuple[uuid.UUID, str, list[str], int]:
+    """(participant_id, jti, κατηγορίες, exp). Η λήξη ελέγχεται από τον καλώντα με το ρολόι της εφαρμογής."""
+    claims = _decode(token, secret, AUD_HELP, ["jti", "cats"], check_time=False)
+    try:
+        cats = claims["cats"]
+        if not isinstance(cats, list) or not all(isinstance(c, str) for c in cats):
+            raise TypeError("cats")
+        return uuid.UUID(claims["sub"]), str(claims["jti"]), cats, int(claims["exp"])
     except (ValueError, TypeError) as e:
         raise InvalidToken(type(e).__name__) from e

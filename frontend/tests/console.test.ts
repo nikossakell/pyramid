@@ -362,6 +362,48 @@ describe('A02 Λεπτομέρεια', () => {
   })
 })
 
+describe('Αναγνωσμένες / μη αναγνωσμένες και μηνύματα του παιδιού (2026-12-14)', () => {
+  it('A01: μη αναγνωσμένη έντονη με πλήθος, αναγνωσμένη αχνή· σήμα «Μήνυμα παιδιού» χωρίς κείμενο', async () => {
+    startSession('pi')
+    reply('/admin/alerts', { status: 200, headers: { 'X-Total-Count': '2' }, body: [
+      { ...ALERT, id: 'a-1', read: false, help_messages_count: 1 }, { ...ALERT, id: 'a-2', read: true, help_messages_count: 0 }] })
+    const { w } = await mountWith(AlertsView, '/admin/alerts')
+    const [r1, r2] = w.findAll('[data-test="alert-row"]')
+    expect(r1.classes()).toContain('is-unread')
+    expect(r2.classes()).toContain('is-read')
+    expect(r1.find('[data-test="msg-badge"]').exists()).toBe(true)
+    expect(r2.find('[data-test="msg-badge"]').exists()).toBe(false)
+    expect(w.find('[data-test="unread-count"]').text()).toBe('1 μη αναγνωσμένη')
+  })
+
+  it('A02: τα μηνύματα του παιδιού πρώτα· «Σήμανση ως μη αναγνωσμένη» → POST /unread και πίσω στη λίστα', async () => {
+    startSession('pi')
+    reply('/admin/alerts/a-1', { status: 200, body: { ...ALERT, severity: 'high', read: true, events: [],
+      help_messages: [{ at: '2026-12-13T08:05:00Z', text: 'ντρέπομαι να το πω' }] } })
+    reply('/admin/alerts/a-1/unread', { status: 204 }, 'POST')
+    const { w, router } = await mountWith(AlertDetailView, '/admin/alerts/a-1')
+    expect(w.findAll('[data-test="help-message"]').map((m) => m.text())[0]).toContain('ντρέπομαι να το πω')
+    await w.find('[data-test="mark-unread"]').trigger('click')
+    await flushPromises()
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/alerts/a-1/unread'))).toBe(true)
+    expect(router.currentRoute.value.name).toBe('console-alerts')
+  })
+
+  it('η κονσόλα είναι responsive: χωρίς ελάχιστο πλάτος υπολογιστή, πίνακες ως κάρτες στο κινητό', () => {
+    const css = readFileSync(resolve(SRC, 'admin/console.css'), 'utf8')
+    expect(css).not.toMatch(/min-width:\s*1024px/)
+    expect(css).toMatch(/@media \(max-width: 719\.98px\)[\s\S]*table\.rtable thead \{ display: none; \}/)
+    for (const f of ['AlertsView.vue', 'SuspensionsView.vue', 'WithdrawalsView.vue', 'SystemStatusView.vue']) {
+      expect(readFileSync(resolve(SRC, 'admin', f), 'utf8'), f).toContain('class="rtable')
+    }
+    const layout = readFileSync(resolve(SRC, 'admin/ConsoleLayout.vue'), 'utf8')
+    expect(layout.match(/\.nav__link--on \{[^}]*\}/)![0]).not.toContain('font-weight')   // ίδιο πλάτος όταν επιλέγεται
+    expect(layout).toMatch(/scroll-snap-type: x mandatory/)                                 // κινητό: μία γραμμή με κύλιση
+    expect(layout).toMatch(/\.nav__link \{[^}]*scroll-snap-align: center/)
+    expect(layout).toContain('centerActive')                                                 // το επιλεγμένο στο κέντρο
+  })
+})
+
 describe('A05 Αναστολές', () => {
   it('«Άρση» μετά από επιβεβαίωση', async () => {
     startSession('pi')

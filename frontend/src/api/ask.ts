@@ -15,6 +15,7 @@ export type AskOut = {
   sources?: AskSource[]
   helplines?: Helpline[]
   suggestions?: string[]
+  help_token?: string            // μόνο σε support υψηλού κινδύνου, με ενεργά τα alerts: πλαίσιο «γράψε μας»
   diagnostics?: { stages: Stage[] } | null
 }
 

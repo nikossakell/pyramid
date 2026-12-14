@@ -64,7 +64,8 @@ def test_list_shows_code_category_severity_only(console):
     make_alerts(app, [("purging", "high")])
     [a] = c.get(ALERTS, headers=admin_headers(app, "oncall")).json()
     assert set(a) == {"id", "participant_id", "kind", "category", "severity", "source", "blocks_feedback", "status",
-                      "note", "created_at", "updated_at"}        # note: η μία σημείωση του προσωπικού (σημείο 4)
+                      "note", "created_at", "updated_at", "read",
+                      "help_messages_count"}  # note: η μία σημείωση του προσωπικού (σημείο 4)
     assert a["note"] is None
 
 

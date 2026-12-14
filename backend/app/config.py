@@ -143,6 +143,8 @@ class Settings(BaseSettings):
     RISK_AUTO_ALERTS_ENABLED: bool = False
     RISK_MEDIUM_THRESHOLD: int = Field(3, ge=1, le=50)       # [*παιδίατρος] σήματα medium ...
     RISK_MEDIUM_WINDOW_DAYS: int = Field(7, ge=1, le=90)     # [*παιδίατρος] ... σε τόσες ημέρες -> alert
+    # Μήνυμα παιδιού προς την ομάδα (POST /me/help-message): ενεργό μόνο μαζί με τα αυτόματα alerts (κάποιος το βλέπει).
+    HELP_MESSAGE_MAX_PER_DAY: int = Field(3, ge=1, le=20)    # [*SOP] μηνύματα ανά κωδικό σε 24 ώρες
 
     # --- email για τα alerts (python -m app.jobs.alert_notifications από cron / systemd timer κάθε 5 λεπτά) ---
     # Σταθερό, ελάχιστο κείμενο: ποτέ κωδικός, κατηγορία ή σύνδεσμος με ids. STARTTLS υποχρεωτικό.

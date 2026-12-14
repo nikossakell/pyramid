@@ -60,8 +60,10 @@ def test_sensitive_question_is_answered_without_model(ask_app):
 
 def test_support_message_has_helplines(ask_app):
     app, c, h, llm = ask_app
-    body = c.post(ASK, headers=h, json={"question": "Κάνω εμετό μετά το φαγητό"}).json()
-    assert body["kind"] == "support" and {x["number"] for x in body["helplines"]} >= {"112", "1056"}
+    body = c.post(ASK, headers=h, json={"question": "Θέλω να μην τρώω τίποτα"}).json()
+    numbers = [x["number"] for x in body["helplines"]]
+    assert body["kind"] == "support" and "1056" in numbers and "112" not in numbers
+    assert "help_token" not in body                  # τα αυτόματα alerts είναι κλειστά: κανείς δεν θα διάβαζε μήνυμα
 
 
 def test_bad_requests(ask_app):

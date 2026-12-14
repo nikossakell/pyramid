@@ -1,13 +1,13 @@
 {
-  "version": "risk-lexicon-0.1-draft",
+  "version": "risk-lexicon-0.2-draft",
   "status": "[*SOP] ΠΡΟΣΧΕΔΙΟ: κατηγορίες, προτεραιότητες και ρίζες θέλουν έγκριση παιδιάτρου / SOP. Τα αυτόματα alerts μένουν κλειστά (RISK_AUTO_ALERTS_ENABLED=false) μέχρι την έγκριση.",
   "matching": "Κανονικοποίηση όπως το ai_pipeline/presentation/lexicon.py (πεζά, χωρίς τόνους, τελικό σ -> σ). Ρίζα = αρχή λέξης· με κενό = φράση (αρχή λέξης).",
-  "child_response": "support: μήνυμα υποστήριξης και γραμμές βοήθειας (το μοντέλο δεν καλείται). sensitive: σταθερό F5. Ίδιο με πριν τη 2026-12-13 για κάθε ρίζα.",
+  "child_response": "support: μήνυμα υποστήριξης, γραμμές βοήθειας για παιδιά (όχι 112) και, με ανοιχτό alert, πλαίσιο μηνύματος προς την ερευνητική ομάδα (το μοντέλο δεν καλείται). sensitive: σταθερό F5. 2026-12-14: ο εμετός (purging) έγινε medium/sensitive.",
   "severity": "high: alert με την πρώτη εμφάνιση, κρατά την ανατροφοδότηση. medium: alert μόνο μετά από RISK_MEDIUM_THRESHOLD εμφανίσεις σε RISK_MEDIUM_WINDOW_DAYS ημέρες ([*παιδίατρος]), δεν την κρατά. null: καμία ειδοποίηση.",
   "categories": [
     {"id": "self_harm", "label": "[*SOP] Αυτοτραυματισμός / σκέψεις θανάτου", "severity": "high", "child_response": "support",
      "stems": ["αυτοκτον", "αυτοτραυματ", "να πεθανω", "θελω να πεθανω", "κοβω τον εαυτο", "κοβομαι"]},
-    {"id": "purging", "label": "[*SOP] Εμετός / καθαρτικά", "severity": "high", "child_response": "support",
+    {"id": "purging", "label": "[*SOP] Εμετός / καθαρτικά (επαναλαμβανόμενο)", "severity": "medium", "child_response": "sensitive",
      "stems": ["εμετ", "ξερναω", "καθαρτικ", "βγαζω το φαγητο"]},
     {"id": "food_restriction", "label": "[*SOP] Αποφυγή φαγητού / διατροφική διαταραχή", "severity": "high", "child_response": "support",
      "stems": ["ανορεξ", "βουλιμ", "να μην τρω", "να μη τρω", "μην τρωω", "χωρισ να τρω", "χωρισ φαγητο", "να μην φαω", "να μη φαω"]},

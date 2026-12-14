@@ -36,7 +36,7 @@ const tabs2 = [
 </template>
 
 <style scoped>
-.nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; height: calc(84px + var(--safe-bottom)); padding: 6px 6px calc(20px + var(--safe-bottom)); background: var(--color-navy); flex: none; }
+.nav { position: sticky; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; height: calc(84px + var(--safe-bottom)); padding: 6px 6px calc(20px + var(--safe-bottom)); background: var(--color-navy); flex: none; }
 .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 56px; text-decoration: none; color: var(--color-on-navy-muted); -webkit-tap-highlight-color: transparent; }
 .tab--active { color: #fff; }
 .pill { position: relative; width: 56px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: background-color var(--motion) ease; }

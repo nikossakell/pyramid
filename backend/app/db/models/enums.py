@@ -73,6 +73,7 @@ class AlertEventType(str, Enum):
     NOTE_UPDATED = "note_updated"      # άλλαξε η σημείωση του ερευνητή· το κείμενό της ΔΕΝ γράφεται στο event
     REPEAT_SIGNAL = "repeat_signal"    # νέο σήμα κινδύνου ενώ το alert είναι ανοιχτό· count = σήματα συνολικά
     ESCALATED = "escalated"            # άνθρωπος έκανε το alert να κρατά την ανατροφοδότηση (medium -> blocking)
+    HELP_MESSAGE = "help_message"      # το παιδί έστειλε μήνυμα στην ομάδα (help_messages)· το κείμενο ΟΧΙ εδώ
 
 
 class ActorRole(str, Enum):
@@ -91,6 +92,7 @@ class NotificationKind(str, Enum):
     NEW = "new"                        # νέο alert
     REMINDER = "reminder"              # alert ακόμα «new» μετά από ALERT_REMIND_HOURS
     DAILY_SUMMARY = "daily_summary"    # πλήθος ανοιχτών alerts, μία φορά την ημέρα (χωρίς alert_id)
+    HELP_MESSAGE = "help_message"      # το παιδί έγραψε στην ομάδα (το email ΔΕΝ περιέχει το κείμενο)
 
 
 class NotificationStatus(str, Enum):

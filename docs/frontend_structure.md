@@ -51,7 +51,8 @@ src/
 │   ├── api.ts              fetch για /api/v1/admin/* με το token της κονσόλας (401 → έξοδος, X-Total-Count)
 │   ├── guard.ts            φύλακας ρόλων (oncall: A01–A03· pi: όλα)
 │   ├── copy.ts             κείμενα της κονσόλας [*προς έγκριση], κατηγορίες [*SOP]
-│   ├── console.css         ουδέτερη εμφάνιση για υπολογιστή (≥ 1024 px)
+│   ├── console.css         ουδέτερη εμφάνιση, responsive (κινητό: πίνακες → κάρτες κάτω από 720 px, 16 px, στόχοι ≥ 44 px·
+│   │                       μενού σε μία γραμμή με οριζόντια κύλιση, snap, το επιλεγμένο στο κέντρο: ConsoleLayout)
 │   └── ConsoleLayout.vue, AlertsView.vue (A01), AlertDetailView.vue (A02), SystemStatusView.vue (A03),
 │       SuspensionsView.vue (A05), WithdrawalsView.vue (A06)
 ├── stores/                 Pinia (βλ. §4): auth, me, meals, log, queue, ui, chat, diagnostics
@@ -178,19 +179,26 @@ flowchart TD
 ```
 
 Στο expanded (≥1024) το `App.vue` δείχνει `SideNav` σε κάθε μη-public οθόνη εκτός της κάμερας· σε compact/medium κάθε
-view βάζει μόνο του `TopBar` και `BottomNav`.
+view βάζει μόνο του `TopBar` και `BottomNav`. Η σελίδα κυλά ολόκληρη· η `TopBar` (με ελαφριά σκιά) και το `BottomNav`
+είναι **sticky** (2026-12-14). Στο S13 η γραμμή «Μιλάς με AI» κολλά κάτω από την TopBar, η φόρμα πάνω από το BottomNav,
+και κάθε νέο μήνυμα κυλά ομαλά στο τέλος (χωρίς κίνηση με μειωμένη κίνηση).
+
+Χωρίς «πηδήματα» πλάτους: `html { scrollbar-gutter: stable }` (η μπάρα κύλισης δεν αλλάζει το πλάτος όταν μια οθόνη
+μακραίνει), οι τοπικές γραμματοσειρές φορτώνουν με `preload` και το app κάνει mount αφού έρθουν (το πολύ 800 ms,
+`main.ts`): η Extra Condensed είναι πολύ στενότερη από τη γραμματοσειρά του συστήματος. Μπάρες κύλισης native αλλά
+διακριτικές παντού (`base.css`: λεπτές, ημιδιάφανες, `--scrollbar-thumb`).
 
 ## 4. State (Pinia)
 
 | Store | Τι κρατά | Πού μένει |
 |---|---|---|
-| `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/withdraw/markOnboarded` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
+| `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/withdraw/markOnboarded`. Έξοδος ή είσοδος **άλλου** συμμετέχοντα (`sub` ≠ `queue.owner`, π.χ. αδέρφια σε ένα κινητό): `forgetChild()` = `chat.reset()` + `me.clear()` (και `pyramid.favourite_food`) + `log.start()` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
 | `me` | `/me` (`arm`, `avatar_id`, `photo_status`)· `favouriteFood` | `me` στη μνήμη· `pyramid.favourite_food` σε localStorage (δεν στέλνεται στον server) |
 | `meals` | γεύματα εβδομάδας (+ εύρη του S12), ημέρες, ομάδες, feedback, κάρτες | μνήμη + cache `pyramid.cache.v1` σε localStorage για offline S04δ· σβήνει στο logout |
 | `log` | πρόχειρη καταγραφή: slot, ημέρα, source, `analysis_id`, `client_meal_id`, items (με `portion`), κείμενο, `image` (Blob) | **μόνο μνήμη**· η εικόνα μηδενίζεται πάντα μέσα στο `analyzeImage()` (S07) |
 | `queue` | ουρά offline επιβεβαιώσεων και ιδιοκτήτης (`sub` του JWT) | localStorage `pyramid.queue.v1`, `pyramid.queue.owner` |
 | `ui` | θέμα, `online`, toasts, `helpOpen`, `reduceMotion` | `pyramid.prefs` (μόνο `theme`· παλιά πεδία σβήνονται μία φορά) |
-| `chat` | μηνύματα Βοηθού, suggestions, `pending`, `timedOut`, `disabled` | μόνο μνήμη (χάνεται στην ανανέωση) |
+| `chat` | μηνύματα Βοηθού, suggestions, `pending`, `timedOut`, `disabled`· στο μήνυμα υποστήριξης `helpToken` / `help` (πλαίσιο μηνύματος προς την ομάδα, `sendHelp`) | μόνο μνήμη (χάνεται στην ανανέωση, στην Έξοδο και στην είσοδο άλλου παιδιού) |
 | `diagnostics` | `/diagnostics`, ίχνος τελευταίας φωτογραφίας / ερώτησης / feedback | μόνο μνήμη |
 | `console-session` (`admin/session.ts`, lazy) | token κονσόλας, `role`, `expiresAt`, `warning`, `ended` | μνήμη + **sessionStorage** `console.session` (κλείνει με την καρτέλα). Ποτέ localStorage, ποτέ `pyramid.*`. Κλειδί και κωδικός TOTP ποτέ |
 

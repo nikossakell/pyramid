@@ -291,7 +291,7 @@ def test_alert_timeline(admin, client, child, db):
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"id", "participant_id", "kind", "category", "severity", "source", "blocks_feedback", "status",
-                         "note", "created_at", "updated_at", "events"}
+                         "note", "created_at", "updated_at", "events", "read", "help_messages", "help_messages_count"}
     assert (body["severity"], body["source"], body["blocks_feedback"]) == ("high", "manual", True)
     assert (body["status"], body["note"], body["participant_id"]) == ("closed", "τέλος", str(p.id))
     assert [(e["event"], e["from_status"], e["to_status"]) for e in body["events"]] == [
@@ -434,7 +434,7 @@ def test_system_status_without_models(admin, app, client, child, db):
     assert set(body) == {"jobs", "alert_email", "risk", "photo_components", "versions", "services", "foods",
                          "dataset_versions"}
     assert body["jobs"] == [] and body["alert_email"] == {"enabled": False, "pending": 1, "retrying": 0, "failed": 0}
-    assert body["risk"] == {"auto_alerts_enabled": False, "lexicon_version": "risk-lexicon-0.1-draft",
+    assert body["risk"] == {"auto_alerts_enabled": False, "lexicon_version": "risk-lexicon-0.2-draft",
                             "medium_threshold": 3, "medium_window_days": 7}
     assert body["foods"] == {"rows": 24, "loggable": 24, "excluded": 0}
     assert sorted(d["table_name"] for d in body["dataset_versions"]) == sorted(
