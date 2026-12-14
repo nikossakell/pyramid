@@ -144,6 +144,20 @@ class Settings(BaseSettings):
     RISK_MEDIUM_THRESHOLD: int = Field(3, ge=1, le=50)       # [*παιδίατρος] σήματα medium ...
     RISK_MEDIUM_WINDOW_DAYS: int = Field(7, ge=1, le=90)     # [*παιδίατρος] ... σε τόσες ημέρες -> alert
 
+    # --- email για τα alerts (python -m app.jobs.alert_notifications από cron / systemd timer κάθε 5 λεπτά) ---
+    # Σταθερό, ελάχιστο κείμενο: ποτέ κωδικός, κατηγορία ή σύνδεσμος με ids. STARTTLS υποχρεωτικό.
+    ALERT_EMAIL_ENABLED: bool = False
+    ALERT_EMAIL_TO: str = ""                                  # λίστα με κόμμα
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = Field(587, ge=1, le=65535)
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: Optional[SecretStr] = None
+    SMTP_FROM: str = ""
+    SMTP_TIMEOUT_SECONDS: float = Field(20.0, gt=0, le=120)
+    ALERT_REMIND_HOURS: int = Field(4, ge=1, le=72)           # [*SOP] υπενθύμιση όσο ένα alert μένει «new»
+    ALERT_SUMMARY_HOUR: int = Field(8, ge=0, le=23)           # [*SOP] ώρα (APP_TIMEZONE) της ημερήσιας σύνοψης
+    ALERT_EMAIL_MAX_ATTEMPTS: int = Field(5, ge=1, le=50)     # αποστολές ανά email πριν γίνει failed
+
     # Διαγνωστικά για την ανάπτυξη (ΟΧΙ σε production): ανάλυση ανά στάδιο στις απαντήσεις φωτογραφίας και feedback,
     # GET /diagnostics. Μόνο κλειστές τιμές (κατάσταση, ms), ποτέ σκορ μοντέλων, URL ή μηνύματα σφαλμάτων.
     DIAGNOSTICS: bool = False
@@ -194,7 +208,7 @@ class Settings(BaseSettings):
     def _empty_str(cls, v):
         return None if isinstance(v, str) and not v.strip() else v
 
-    @field_validator("STAFF_TOTP_KEY", mode="before")
+    @field_validator("STAFF_TOTP_KEY", "SMTP_PASSWORD", mode="before")
     @classmethod
     def _empty_secret(cls, v):
         return None if isinstance(v, str) and not v.strip() else v
@@ -239,6 +253,19 @@ class Settings(BaseSettings):
     @property
     def avatar_ids(self) -> frozenset[str]:
         return frozenset(a.strip() for a in self.AVATAR_IDS.split(",") if a.strip())
+
+    @property
+    def alert_email_to(self) -> list[str]:
+        return [a.strip() for a in self.ALERT_EMAIL_TO.split(",") if a.strip()]
+
+    @model_validator(mode="after")
+    def _alert_email_complete(self) -> "Settings":
+        if self.ALERT_EMAIL_ENABLED:
+            missing = [n for n, v in (("ALERT_EMAIL_TO", self.alert_email_to), ("SMTP_HOST", self.SMTP_HOST.strip()),
+                                      ("SMTP_FROM", self.SMTP_FROM.strip())) if not v]
+            if missing:
+                raise ValueError("ALERT_EMAIL_ENABLED=true needs " + ", ".join(missing))
+        return self
 
     @property
     def admin_networks(self) -> list[IPv4Network | IPv6Network]:

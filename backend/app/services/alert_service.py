@@ -17,7 +17,9 @@ from sqlalchemy.orm import Session
 from app.core import audit
 from app.core.clock import utcnow
 from app.db.models import Alert, AlertEvent
-from app.db.models.enums import ActorRole, AlertEventType, AlertSeverity, AlertSource, AlertStatus
+from app.db.models.enums import (ActorRole, AlertEventType, AlertSeverity, AlertSource, AlertStatus,
+                                 NotificationKind)
+from app.services import alert_notifications
 
 
 def record_event(db: Session, alert: Alert, event: AlertEventType, from_status: Optional[str] = None,
@@ -45,6 +47,7 @@ def create_alert(db: Session, participant_id: uuid.UUID, kind: str, category: st
     record_event(db, alert, AlertEventType.CREATED, to_status=alert.status, at=now, actor_role=actor_role)
     audit.record(db, "alert_created", participant_id, alert_id=str(alert.id), kind=kind, category=category,
                  severity=alert.severity, source=alert.source, blocks_feedback=blocks_feedback)
+    alert_notifications.enqueue(db, NotificationKind.NEW, alert)      # email (outbox): μόνο η προτεραιότητα
     return alert
 
 

@@ -1,5 +1,6 @@
 """Όλα τα μοντέλα, ώστε το Base.metadata (και το Alembic autogenerate) να τα βλέπει."""
 from .alert import Alert, AlertEvent
+from .alert_notification import AlertNotification
 from .audit import AuditLog
 from .card import CardDrop
 from .feedback import FeedbackRecord
@@ -11,6 +12,6 @@ from .participant import Participant
 from .staff import Staff
 from .withdrawal import Withdrawal
 
-__all__ = ["Alert", "AlertEvent", "AuditLog", "CardDrop", "DatasetVersion", "DayStatus", "FeedbackRecord", "Food",
+__all__ = ["Alert", "AlertEvent", "AlertNotification", "AuditLog", "CardDrop", "DatasetVersion", "DayStatus", "FeedbackRecord", "Food",
            "FoodAlias", "FoodNutrient", "FoodPortion", "FoodSource", "JobRun", "Meal", "MealItem", "Nutrient",
            "OliveGemmaLabel", "Participant", "Staff", "Withdrawal"]

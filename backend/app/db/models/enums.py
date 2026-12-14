@@ -87,6 +87,19 @@ class StaffRole(str, Enum):
     ONCALL = "oncall"              # εφημερεύων: alerts και κατάσταση συστήματος
 
 
+class NotificationKind(str, Enum):
+    NEW = "new"                        # νέο alert
+    REMINDER = "reminder"              # alert ακόμα «new» μετά από ALERT_REMIND_HOURS
+    DAILY_SUMMARY = "daily_summary"    # πλήθος ανοιχτών alerts, μία φορά την ημέρα (χωρίς alert_id)
+
+
+class NotificationStatus(str, Enum):
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"                  # μετά από ALERT_EMAIL_MAX_ATTEMPTS αποτυχίες
+    SKIPPED = "skipped"                # το alert έκλεισε πριν σταλεί το email
+
+
 class JobStatus(str, Enum):
     RUNNING = "running"
     OK = "ok"
