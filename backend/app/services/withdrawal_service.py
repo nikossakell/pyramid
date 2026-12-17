@@ -26,7 +26,8 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.core import audit
 from app.core.security import key_hmac, normalize_access_key
-from app.db.models import Alert, CardDrop, DayStatus, FeedbackRecord, Meal, MealItem, Participant, Withdrawal
+from app.db.models import (Alert, CardDrop, DayStatus, FeedbackRecord, HelpMessage, Meal, MealItem, Participant,
+                           Withdrawal)
 from app.services.auth_service import LoginError, LoginLimiter, rate_limited
 
 WITHDRAWN_EVENT = "consent_withdrawn"
@@ -50,6 +51,7 @@ def purge(db: Session, participant_id: uuid.UUID) -> dict[str, int]:
         "day_status": delete(DayStatus).where(DayStatus.participant_id == participant_id),
         "feedback_records": delete(FeedbackRecord).where(FeedbackRecord.participant_id == participant_id),
         "card_drops": delete(CardDrop).where(CardDrop.participant_id == participant_id),
+        "help_messages": delete(HelpMessage).where(HelpMessage.participant_id == participant_id),
         "alerts_unlinked": update(Alert).where(Alert.participant_id == participant_id).values(participant_id=None),
         "participants": delete(Participant).where(Participant.id == participant_id),
     }

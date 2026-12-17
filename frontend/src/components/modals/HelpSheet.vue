@@ -1,21 +1,18 @@
 <script setup lang="ts">
 // M01 HelpSheet (ΚΡΙΣΙΜΟ): γραμμές βοήθειας, «Μίλα με έναν ενήλικα», επικοινωνία με την ομάδα. Ανοίγει από Ρυθμίσεις → Γραμμές υποστήριξης και από το M10.
-// Οι περιγραφές των γραμμών είναι [*εγκεκριμένη περιγραφή] μέχρι την έγκριση.
+// Γραμμές (2026-12-17): ΟΙ ΙΔΙΕΣ με το μήνυμα υποστήριξης του Βοηθού (lib/helplines.ts ↔ rag_qa.HELPLINES): γραμμές για
+// παιδιά και εφήβους, όχι 112 ή άσχετα τηλέφωνα. [*SOP]
 // expanded: συρτάρι δεξιά (BottomSheet tone='help'). Οι αριθμοί είναι επιλέξιμο κείμενο δίπλα σε κουμπί κλήσης, γιατί το
 // tel: συχνά δεν δουλεύει σε υπολογιστή· σε compact/medium η γραμμή μένει ολόκληρη σύνδεσμος tel:.
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import Icon from '@/components/ui/Icon.vue'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import { useUiStore } from '@/stores/ui'
+import { HELPLINES } from '@/lib/helplines'
 
 const ui = useUiStore()
 const { isExpanded } = useBreakpoint()
-const LINES = [
-  { number: '112', description: '[*εγκεκριμένη περιγραφή]' },
-  { number: '1056', description: '[*εγκεκριμένη περιγραφή]' },
-  { number: '1018', description: '[*εγκεκριμένη περιγραφή]' },
-  { number: '10306', description: '[*εγκεκριμένη περιγραφή]' },
-]
+const LINES = HELPLINES.map((h) => ({ number: h.number, description: h.label }))
 const TEAM_CONTACT = '[*στοιχεία επικοινωνίας]'
 </script>
 

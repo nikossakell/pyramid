@@ -40,6 +40,9 @@ the Python and npm packages were read from the installed package metadata.
 | ChromaDB | RAG vector store | Apache-2.0 |
 | Ollama / llama.cpp | Local LLM server for Krikri | MIT |
 | FastAPI, SQLAlchemy, Alembic, Pydantic | Backend | MIT |
+| cryptography 51.0.1 | Fernet encryption of the console TOTP secrets (`STAFF_TOTP_KEY`) | Apache-2.0 OR BSD-3-Clause |
+| pyotp 2.12.5 | TOTP codes for the researcher console | MIT |
+| segno 1.6.6 | QR code of the TOTP enrolment URI, printed once in the terminal by `scripts/staff.py` | BSD-3-Clause |
 | PostgreSQL | Database | PostgreSQL Licence |
 | Vue 3, Vue Router, Pinia, Vite | Frontend | MIT |
 | Nginx | Reverse proxy | BSD-2-Clause |

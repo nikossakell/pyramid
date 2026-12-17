@@ -24,11 +24,18 @@ class HelplineOut(BaseModel):
 
 
 class AskOut(BaseModel):
-    # answer: απάντηση με πηγή · no_info: F3 · sensitive: F5 · support: μήνυμα υποστήριξης (C23) · error: F6
-    kind: Literal["answer", "no_info", "sensitive", "support", "error"]
+    # answer: απάντηση με πηγή · no_info: F3 · clarify: δεν φάνηκε τι ρωτά, ζητά διευκρίνιση · sensitive: F5 ·
+    # support: μήνυμα υποστήριξης (C23) · error: F6
+    kind: Literal["answer", "no_info", "clarify", "sensitive", "support", "error"]
     text: str
+    # Μόνο στο answer (2026-12-17): το ίδιο κείμενο σε μηνύματα συζήτησης (ολόκληρες προτάσεις, με τη σειρά τους,
+    # ' '.join(parts) == text). Το PWA τα δείχνει ένα-ένα, με «πληκτρολογεί…» ανάμεσα.
+    parts: list[str] = []
     sources: list[SourceOut] = []
     helplines: list[HelplineOut] = []
     suggestions: list[str] = []
+    # Μόνο στο support κατηγορίας high και με RISK_AUTO_ALERTS_ENABLED=true: ανοίγει το πλαίσιο «γράψε μας εδώ»
+    # (POST /me/help-message). 24 ώρες, μία αποστολή.
+    help_token: Optional[str] = None
     # Μόνο με DIAGNOSTICS (ποτέ σε production): {"stages": [{stage, status, ms, detail?}]}
     diagnostics: Optional[dict] = None

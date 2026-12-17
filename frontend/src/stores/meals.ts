@@ -4,11 +4,15 @@
  * στο κινητό» (S04δ). Μόνο ονόματα τροφίμων και κωδικοί· ποτέ εικόνα, ποτέ κλειδί. Καθαρίζεται στην αποσύνδεση και
  * στη λήξη της σύνδεσης (M09). Η ανατροφοδότηση της cache δείχνεται ΜΟΝΟ την ίδια ημέρα (feedbackOn == σήμερα): εκτός
  * σύνδεσης ο server δεν μπορεί να ελέγξει ανοιχτό safety alert, οπότε παλιά μηνύματα δεν ξαναεμφανίζονται ποτέ.
+ * 2026-12-17: (α) η «πλήρης μέρα» γίνεται μόνη της (COMPLETE_DAY_MODE=auto)· δεν υπάρχει πια δήλωση από το PWA.
+ * (β) Ιστορικό χωρίς περιττά αιτήματα: κάθε ημέρα που φορτώθηκε θυμάται πότε (μόνο στη μνήμη)· loadRange δεν ξαναρωτά
+ * τον server για ημέρες που φορτώθηκαν πρόσφατα (FRESH_MS· οι περασμένες ημέρες σπάνια αλλάζουν). (γ) «Σήμερα» με το
+ * ρολόι της εφαρμογής (lib/dates)· checkDay() (App.vue, κάθε λεπτό και όταν ξαναγίνεται ορατή) αλλάζει μέρα τα μεσάνυχτα.
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { ApiError, OFFLINE } from '@/api/client'
-import { completeDay as apiCompleteDay, deleteMeal, deleteMealItem, listDays, listMeals, type Day, type Meal } from '@/api/meals'
+import { deleteMeal, deleteMealItem, listDays, listMeals, type Day, type Meal } from '@/api/meals'
 import { getFeedbackToday, type Feedback } from '@/api/feedback'
 import { useDiagnosticsStore } from './diagnostics'
 import { getFoodGroups, type FoodGroup } from '@/api/foods'
@@ -16,6 +20,8 @@ import { listCards, type Card } from '@/api/cards'
 import { addDays, todayIso, weekStart } from '@/lib/dates'
 
 const CACHE_KEY = 'pyramid.cache.v1'
+const FRESH_MS = 5 * 60_000                 // ημέρες που φορτώθηκαν πριν από λιγότερο από 5′ δεν ξαναζητούνται
+const TODAY_FRESH_MS = 60_000               // η σημερινή αλλάζει πιο συχνά (και από άλλη συσκευή)
 type Cache = { savedOn: string; meals: Meal[]; days: Day[]; groups: FoodGroup[]; feedback: Feedback | null; feedbackOn?: string; cards: Card[] }
 
 function readCache(): Cache | null {
@@ -37,6 +43,7 @@ export const useMealsStore = defineStore('meals', () => {
   const loadedAt = ref<number | null>(null)
   const fromCache = ref(!!cached)
   const today = ref(todayIso())
+  const fetchedAt = new Map<string, number>()            // ημέρα → πότε φορτώθηκε από τον server (όχι από την cache)
   /** Μόνο η σημερινή ανατροφοδότηση· ποτέ χθεσινή από την cache (ούτε εκτός σύνδεσης). */
   const feedback = computed(() => (feedbackOn.value === today.value ? feedbackRaw.value : null))
 
@@ -54,6 +61,32 @@ export const useMealsStore = defineStore('meals', () => {
 
   function mealsOn(iso: string): Meal[] { return meals.value.filter((m) => m.eaten_on === iso) }
   function dayCompleted(iso: string): boolean { return days.value.find((d) => d.day === iso)?.completed ?? false }
+
+  function eachDay(from: string, to: string): string[] {
+    const out: string[] = []
+    for (let d = from; d <= to && out.length < 400; d = addDays(d, 1)) out.push(d)
+    return out
+  }
+  function markFetched(from: string, to: string): void {
+    const now = Date.now()
+    for (const d of eachDay(from, to)) fetchedAt.set(d, now)
+  }
+  /** Όλες οι ημέρες του εύρους φορτώθηκαν πρόσφατα; */
+  function isFresh(from: string, to: string): boolean {
+    const now = Date.now()
+    return eachDay(from, to).every((d) => {
+      const at = fetchedAt.get(d)
+      return at !== undefined && now - at < (d >= today.value ? TODAY_FRESH_MS : FRESH_MS)
+    })
+  }
+  /** Άλλαξε η ημέρα (μεσάνυχτα ώρας εφαρμογής); Αν ναι, η χθεσινή μπορεί να έγινε πλήρης: ξαναφορτώνεται. */
+  function checkDay(): boolean {
+    const t = todayIso()
+    if (t === today.value) return false
+    today.value = t
+    fetchedAt.clear()
+    return true
+  }
 
   function persist(): void {
     writeCache({ savedOn: today.value, meals: meals.value, days: days.value, groups: groups.value, feedback: feedbackRaw.value,
@@ -83,6 +116,7 @@ export const useMealsStore = defineStore('meals', () => {
       groups.value = g
       loadedAt.value = Date.now()
       fromCache.value = false
+      markFetched(from, today.value)
       persist()
       return true
     } catch (e) {
@@ -93,18 +127,17 @@ export const useMealsStore = defineStore('meals', () => {
     }
   }
 
-  /** Εύρος για το S12 (έως 31 ημέρες ανά κλήση στο backend). */
-  async function loadRange(from: string, to: string): Promise<void> {
-    const [m, d] = await Promise.all([listMeals(from, to), listDays(from, to)])
-    meals.value = [...meals.value.filter((x) => x.eaten_on < from || x.eaten_on > to), ...m]
-    days.value = [...days.value.filter((x) => x.day < from || x.day > to), ...d]
+  /** Εύρος για το S12 (έως 31 ημέρες ανά κλήση στο backend). Χωρίς αίτημα αν το εύρος φορτώθηκε πρόσφατα (force: πάντα).
+   *  Μελλοντικές ημέρες δεν ζητούνται. */
+  async function loadRange(from: string, to: string, force = false): Promise<void> {
+    const end = to > today.value ? today.value : to
+    if (end < from) return
+    if (!force && isFresh(from, end) && groups.value.length) return
+    const [m, d] = await Promise.all([listMeals(from, end), listDays(from, end)])
+    meals.value = [...meals.value.filter((x) => x.eaten_on < from || x.eaten_on > end), ...m]
+    days.value = [...days.value.filter((x) => x.day < from || x.day > end), ...d]
     if (!groups.value.length) groups.value = await getFoodGroups()
-    persist()
-  }
-
-  async function completeToday(): Promise<void> {
-    const res = await apiCompleteDay(today.value)
-    days.value = [...days.value.filter((x) => x.day !== res.day), res]
+    markFetched(from, end)
     persist()
   }
 
@@ -130,12 +163,12 @@ export const useMealsStore = defineStore('meals', () => {
       return 'deleted'
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.detail === 'meal_locked') {
-        await loadRange(meal.eaten_on, meal.eaten_on).catch(() => {})
+        await loadRange(meal.eaten_on, meal.eaten_on, true).catch(() => {})
         return 'locked'
       }
       if (e instanceof ApiError && e.status === 404) {
         if (itemId === undefined) removeMeal(meal.meal_id)
-        await loadRange(meal.eaten_on, meal.eaten_on).catch(() => {})
+        await loadRange(meal.eaten_on, meal.eaten_on, true).catch(() => {})
         return 'gone'
       }
       throw e
@@ -147,13 +180,14 @@ export const useMealsStore = defineStore('meals', () => {
   function clear(): void {
     meals.value = []; days.value = []; feedbackRaw.value = null; feedbackOn.value = null; cards.value = []; loadedAt.value = null
     fromCache.value = false
+    fetchedAt.clear()
     try { localStorage.removeItem(CACHE_KEY) } catch { /* ignore */ }
   }
 
   return {
     meals, days, groups, feedback, cards, loading, loadedAt, fromCache, today,
     shownGroups, mealsToday, todayCompleted, unopenedCards, cardToday, groupsToday,
-    mealsOn, dayCompleted, loadToday, loadRange, completeToday, upsertMeal, removeMeal, deleteFromMeal, clear,
+    mealsOn, dayCompleted, loadToday, loadRange, isFresh, checkDay, upsertMeal, removeMeal, deleteFromMeal, clear,
     yesterday: computed(() => addDays(today.value, -1)),
   }
 })

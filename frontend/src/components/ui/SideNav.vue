@@ -3,19 +3,24 @@
 // με το κεντρικό κουμπί του BottomNav), Σήμερα, Ιστορικό, Βοηθός, Κάρτες (ίδια σειρά). Το προφίλ είναι στο μενού του TopBar.
 // Άλμπουμ: ναυτικό μπλε «εξώφυλλο», λογότυπο με λευκή γραφή (public/logo-full-dark.png). Ενεργό = pill πορτοκαλί + κείμενο 800
 // + aria-current="page". Ίδια δεδομένα: badge καρτών από το meals store.
+// 2026-12-17: «Κατηγορίες» (οθόνη κατηγοριών φαγητών) και bubble με τον αριθμό των απαντήσεων του Βοηθού που ήρθαν όσο
+// το παιδί ήταν σε άλλη σελίδα (chat store, unread).
 import { RouterLink } from 'vue-router'
 import Icon from './Icon.vue'
 import { useMealsStore } from '@/stores/meals'
+import { useChatStore } from '@/stores/chat'
 
-export type NavKey = 'today' | 'history' | 'chat' | 'cards' | 'profile' | 'log' | 'none'
+export type NavKey = 'today' | 'history' | 'chat' | 'cards' | 'categories' | 'profile' | 'log' | 'none'
 withDefaults(defineProps<{ active?: NavKey }>(), { active: 'none' })
 const meals = useMealsStore()
+const chat = useChatStore()
 
 const ITEMS = [
   { key: 'today', to: '/today', label: 'Σήμερα', icon: 'home' },
   { key: 'history', to: '/history', label: 'Ιστορικό', icon: 'history' },
   { key: 'chat', to: '/chat', label: 'Βοηθός', icon: 'chat' },
   { key: 'cards', to: '/cards', label: 'Κάρτες', icon: 'cards' },
+  { key: 'categories', to: '/categories', label: 'Κατηγορίες', icon: 'plate' },
 ] as const
 </script>
 
@@ -33,6 +38,8 @@ const ITEMS = [
           <span class="pill">
             <Icon :name="it.icon" :size="22" />
             <span v-if="it.key === 'cards' && meals.unopenedCards > 0" class="newdot" aria-label="Νέες κάρτες" />
+            <span v-if="it.key === 'chat' && chat.unread > 0" class="count" data-test="chat-unread"
+                  :aria-label="chat.unread === 1 ? 'Νέο μήνυμα' : `${chat.unread} νέα μηνύματα`">{{ chat.unread > 9 ? '9+' : chat.unread }}</span>
           </span>
           <span class="label">{{ it.label }}</span>
         </RouterLink>
@@ -59,5 +66,7 @@ const ITEMS = [
 .item--active .pill { background: var(--color-primary); color: var(--color-on-primary); }
 .label { font-size: calc(15.5px * var(--text-scale)); font-weight: 700; }
 /* όχι «.badge»: είναι η root κλάση του AvatarBadge και τα scoped styles πιάνουν και τη ρίζα του παιδιού */
+.count { position: absolute; top: -4px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); border: 2px solid var(--color-navy); font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; }
+.item--active .count { background: #fff; }
 .newdot { position: absolute; top: 1px; right: 10px; width: 12px; height: 12px; border-radius: 999px; background: var(--color-secondary); border: 2px solid var(--color-navy); }
 </style>

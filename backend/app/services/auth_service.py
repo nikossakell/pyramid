@@ -13,6 +13,10 @@ app/services/auth_service.py — login με κλειδί πρόσβασης, ό�
 Ομάδα ελέγχου: σύμφωνα με το πρωτόκολλο δεν χρησιμοποιεί την εφαρμογή κατά τη μελέτη -> 403 μέχρι το
 CONTROL_ACCESS_FROM (docs/backend_spec_v1.md, Τροποποίηση 6).
 
+Κλειδί προσωπικού (28 χαρακτήρες) στο ίδιο endpoint: βήμα 1 της εισόδου στην κονσόλα (app/services/staff_service.py).
+Κάθε άρνηση για το προσωπικό (IP εκτός ADMIN_ALLOWED_CIDRS, ανενεργός, κλειδωμένος) δίνει το ΙΔΙΟ 401 με το λάθος
+κλειδί και μετρά στο όριο αποτυχιών.
+
 Τέλος μελέτης (S19): ημέρες μελέτης ενός συμμετέχοντα = enrollment_date .. enrollment_date + STUDY_DURATION_DAYS - 1
 (στη ζώνη APP_TIMEZONE). Ομάδα παρέμβασης μετά την τελευταία ημέρα: StudyEnded -> 403 {"study_ended": true} στο login
 και σε κάθε αίτημα με token, εκτός αν POST_STUDY_ACCESS=true. Η ομάδα ελέγχου μένει μόνο με τον κανόνα
@@ -36,6 +40,8 @@ from app.core.exceptions import StudyEnded
 from app.core.security import create_access_token, key_hmac, normalize_access_key
 from app.db.models import Participant
 from app.db.models.enums import Arm
+
+from app.services import staff_service
 
 MAX_TRACKED_IPS = 10_000   # όριο μνήμης του limiter
 
@@ -125,7 +131,7 @@ class LoginResult:
 
 
 def login(db: Session, settings: Settings, limiter: LoginLimiter, client_ip: str, raw_key: str,
-          now: datetime) -> LoginResult:
+          now: datetime) -> "LoginResult | staff_service.MfaChallenge":
     wait = limiter.retry_after(client_ip, now)
     if wait is not None:
         raise rate_limited(wait)  # χωρίς audit: θα επέτρεπε απεριόριστες εγγραφές· φαίνεται στο access log (429)
@@ -135,6 +141,18 @@ def login(db: Session, settings: Settings, limiter: LoginLimiter, client_ip: str
     if key is not None:
         digest = key_hmac(key, settings.ACCESS_KEY_PEPPER.get_secret_value())
         participant = db.scalar(select(Participant).where(Participant.key_hmac == digest))
+    else:
+        is_staff_key, staff = staff_service.find_by_key(db, settings, raw_key)
+        if staff is not None:
+            denied = staff_service.denial_reason(staff, settings, client_ip, now)
+            if denied is None:
+                return staff_service.challenge(db, settings, staff, now)
+            limiter.fail(client_ip, now)
+            audit.record(db, "staff_login_denied", None, staff_id=str(staff.id), reason=denied)
+            db.commit()
+            raise INVALID
+        if is_staff_key:
+            key = ""                              # σωστή μορφή, άγνωστο κλειδί: ίδιος λόγος με το παιδί
 
     if participant is None or not participant.active:
         limiter.fail(client_ip, now)

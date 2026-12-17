@@ -1,6 +1,9 @@
 <script setup lang="ts">
 // S12 Ιστορικό (ΑΛΛΑΞΕ) · κατεύθυνση Β «Άλμπουμ»: κάθε μέρα μια σελίδα, τα γεύματα με τα αυτοκόλλητά τους. Χωρίς γραφήματα θρεπτικών. Προβολή Ημέρα / Εβδομάδα, κενή μέρα ουδέτερη (ποτέ κόκκινο),
-// ένδειξη «ολοκληρωμένη μέρα» (εικονίδιο ημερολογίου με ✓) όταν δηλώθηκε (mockups_delta §1), κενό ιστορικό → C26. API: GET /meals, GET /days.
+// ένδειξη «ολοκληρωμένη μέρα» (εικονίδιο ημερολογίου με ✓, με εξήγηση: τουλάχιστον 2 γεύματα) όταν η μέρα τελείωσε
+// πλήρης (mockups_delta §1), κενό ιστορικό → C26. API: GET /meals, GET /days. 2026-12-17: χωρίς ένδειξη φόρτωσης· τα
+// εύρη που φορτώθηκαν πρόσφατα δεν ξαναζητούνται (meals store), άρα η αλλαγή Ημέρα / Εβδομάδα δεν φορτώνει ξανά. Τα
+// εικονίδια ομάδων ανοίγουν την οθόνη της κατηγορίας.
 // expanded: η εβδομάδα ως 7 στήλες (ημέρες) με τα γεύματα ως κάρτες μέσα στη στήλη· κλικ σε γεύμα → πάνελ λεπτομέρειας
 // δεξιά (MealDetail) αντί για νέα σελίδα. Σε compact/medium μένει η σημερινή λίστα και η πλοήγηση στο S12β.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
@@ -10,10 +13,11 @@ import BottomNav from '@/components/ui/BottomNav.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Icon from '@/components/ui/Icon.vue'
 import MealDetail from '@/components/history/MealDetail.vue'
+import CompleteDayBadge from '@/components/history/CompleteDayBadge.vue'
 import FoodSticker from '@/components/album/FoodSticker.vue'
 import { ApiError } from '@/api/client'
 import { slotLabel, type Meal } from '@/api/meals'
-import { addDays, longDate, weekdayName, weekStart } from '@/lib/dates'
+import { addDays, longDate, shortDate, weekdayName, weekStart } from '@/lib/dates'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import { useMealsStore } from '@/stores/meals'
 import { useQueueStore } from '@/stores/queue'
@@ -27,7 +31,6 @@ const { isExpanded } = useBreakpoint()
 
 const view = ref<'day' | 'week'>('week')
 const anchor = ref(meals.today)                       // ημέρα (προβολή Ημέρα) ή οποιαδήποτε ημέρα της εβδομάδας
-const loading = ref(false)
 const selectedId = ref<string | null>(null)           // expanded: γεύμα στο πάνελ δεξιά
 
 const start = computed(() => (view.value === 'week' ? weekStart(anchor.value) : anchor.value))
@@ -59,25 +62,22 @@ const empty = computed(() => meals.loadedAt !== null && meals.meals.length === 0
 const selectedMeal = computed<Meal | null>(() => meals.meals.find((m) => m.meal_id === selectedId.value) ?? null)
 const weekGrid = computed(() => isExpanded.value && view.value === 'week' && !empty.value)
 
-async function load(): Promise<void> {
-  loading.value = true
+async function load(force = false): Promise<void> {
   try {
-    await meals.loadRange(start.value, end.value < meals.today ? end.value : meals.today)
+    await meals.loadRange(start.value, end.value < meals.today ? end.value : meals.today, force)
   } catch (e) {
     if (!(e instanceof ApiError && (e.status === 0 || e.status === 401 || e.status === 403))) ui.toast('Δεν φορτώθηκε το ιστορικό. Δοκίμασε ξανά σε λίγο.', 'error')
-  } finally {
-    loading.value = false
   }
 }
 function move(n: number): void { anchor.value = addDays(anchor.value, view.value === 'week' ? 7 * n : n) }
 function colTitle(iso: string): string { return weekdayName(iso) }
 const tilt = (n: number) => (n % 2 ? 5 : -6)
 /** Στήλη εβδομάδας: μόνο ημέρα και μήνας (ο τίτλος έχει ήδη την ημέρα της εβδομάδας). */
-function colDate(iso: string): string { return new Date(`${iso}T12:00:00`).toLocaleDateString('el-GR', { day: 'numeric', month: 'short' }) }
+function colDate(iso: string): string { return shortDate(iso) }
 
-onMounted(load)
-watch([start, end], load)
-watch(() => ui.online, (on) => { if (on) load() })
+onMounted(() => load())
+watch([start, end], () => load())
+watch(() => ui.online, (on) => { if (on) load(true) })
 watch(selectedMeal, (m) => { if (!m) selectedId.value = null })
 // 1024–1279 το πάνελ είναι κάτω από την εβδομάδα: φέρ' το στην οθόνη και δώσε του εστίαση (πληκτρολόγιο, αναγνώστες οθόνης)
 const panelEl = ref<HTMLElement | null>(null)
@@ -91,12 +91,13 @@ watch(selectedId, async (id) => {
 
 <template>
   <div class="screen history">
-    <TopBar title="Ιστορικό">
+    <TopBar title="Ιστορικό" />
+    <div class="subnav">
       <div class="tabs" role="tablist" aria-label="Προβολή">
         <button type="button" role="tab" class="tab" :aria-selected="view === 'day'" @click="view = 'day'">Ημέρα</button>
         <button type="button" role="tab" class="tab" :aria-selected="view === 'week'" @click="view = 'week'">Εβδομάδα</button>
       </div>
-    </TopBar>
+    </div>
     <main class="screen__body body" :class="{ 'body--panel': isExpanded && !empty, 'body--empty': empty }">
       <!-- κενό ιστορικό (C26): η πρώτη σελίδα του άλμπουμ -->
       <section v-if="empty" class="first">
@@ -109,7 +110,7 @@ watch(selectedId, async (id) => {
       <div v-else class="main">
         <div class="rangenav">
           <button type="button" class="navbtn pressable" :aria-label="view === 'week' ? 'Προηγούμενη εβδομάδα' : 'Προηγούμενη ημέρα'" @click="move(-1)"><Icon name="back" :size="22" :stroke="2.4" /></button>
-          <span class="range" aria-live="polite">{{ rangeLabel }}<span v-if="loading" class="loading" aria-label="Φορτώνει" /></span>
+          <span class="range" aria-live="polite">{{ rangeLabel }}</span>
           <button type="button" class="navbtn pressable" :disabled="!canForward" :aria-label="view === 'week' ? 'Επόμενη εβδομάδα' : 'Επόμενη ημέρα'" @click="move(1)"><Icon name="chevron" :size="22" :stroke="2.4" /></button>
         </div>
 
@@ -119,9 +120,9 @@ watch(selectedId, async (id) => {
             <div class="colhead">
               <span class="caps coltitle">{{ colTitle(d.iso) }}</span>
               <span class="t-caption muted">{{ d.iso === meals.today ? 'σήμερα' : colDate(d.iso) }}</span>
-              <span v-if="d.completed" class="done" role="img" aria-label="Ολοκληρωμένη μέρα" title="Ολοκληρωμένη μέρα"><Icon name="calendar-check" :size="18" :stroke="2.2" /></span>
+              <CompleteDayBadge v-if="d.completed" class="done" :size="18" />
               <span v-if="d.groups.length" class="gicons" :aria-label="`Ομάδες: ${d.groups.map((g) => g.label_el.toLowerCase()).join(', ')}`">
-                <span v-for="g in d.groups" :key="g.code" class="gico"><Icon :name="g.code" :size="14" :stroke="2.2" /></span>
+                <RouterLink v-for="g in d.groups" :key="g.code" :to="{ name: 'category', params: { code: g.code } }" class="gico" :title="g.label_el" :aria-label="`${g.label_el}: δες την κατηγορία`"><Icon :name="g.code" :size="14" :stroke="2.2" /></RouterLink>
               </span>
             </div>
             <template v-if="d.meals.length || d.pending.length">
@@ -147,9 +148,9 @@ watch(selectedId, async (id) => {
             <div class="dayhead">
               <span class="caps daytitle">{{ weekdayName(d.iso) }}</span>
               <small v-if="d.iso === meals.today && view === 'week'">σήμερα</small>
-              <span v-if="d.completed" class="done" role="img" aria-label="Ολοκληρωμένη μέρα" title="Ολοκληρωμένη μέρα"><Icon name="calendar-check" :size="20" :stroke="2.2" /></span>
+              <CompleteDayBadge v-if="d.completed" class="done" />
               <span v-if="d.groups.length" class="gicons" :aria-label="`Ομάδες: ${d.groups.map((g) => g.label_el.toLowerCase()).join(', ')}`">
-                <span v-for="g in d.groups" :key="g.code" class="gico"><Icon :name="g.code" :size="15" :stroke="2.2" /></span>
+                <RouterLink v-for="g in d.groups" :key="g.code" :to="{ name: 'category', params: { code: g.code } }" class="gico" :title="g.label_el" :aria-label="`${g.label_el}: δες την κατηγορία`"><Icon :name="g.code" :size="15" :stroke="2.2" /></RouterLink>
               </span>
               <small v-if="!d.meals.length && !d.pending.length" class="none">Καμία καταγραφή</small>
             </div>
@@ -182,8 +183,11 @@ watch(selectedId, async (id) => {
 </template>
 
 <style scoped>
-/* εξώφυλλο: tabs με λευκό κείμενο και πορτοκαλί υπογράμμιση */
-.tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--color-navy-line); margin: 0 -12px -14px -16px; padding: 0 16px; }
+/* Ημέρα / Εβδομάδα: δικό τους υπο-μενού κάτω από την TopBar (που μένει ίδια με όλες τις οθόνες), σε πιο ανοιχτό navy
+   ώστε να μη διαβάζεται σαν ψηλότερη κεφαλίδα. Sticky αμέσως κάτω από την TopBar. */
+.subnav { flex: none; position: sticky; top: calc(var(--safe-top) + 56px); z-index: 19; background: var(--color-navy-2); color: #fff; }
+.tabs { display: flex; gap: 22px; padding: 0 16px; }
+@media (min-width: 600px) and (max-width: 1023.98px) { .tabs { max-width: var(--content-max-medium); margin: 0 auto; } }
 .tab { position: relative; height: 46px; border: 0; background: transparent; color: var(--color-on-navy-muted); font-weight: 700; font-size: calc(15px * var(--text-scale)); padding: 0 2px; }
 .tab[aria-selected='true'] { color: #fff; }
 .tab[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; border-radius: 4px 4px 0 0; background: var(--color-primary); }
@@ -195,8 +199,6 @@ watch(selectedId, async (id) => {
 .navbtn { width: 44px; height: 44px; border: 0; background: transparent; color: inherit; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
 .navbtn:disabled { color: var(--color-absent); }
 .range { font-weight: 800; font-size: calc(16px * var(--text-scale)); display: inline-flex; align-items: center; gap: 8px; }
-.loading { width: 14px; height: 14px; border-radius: 99px; border: 2px solid var(--color-absent); border-right-color: transparent; animation: spin 0.6s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 /* σελίδα ημέρας */
 .day { display: flex; flex-direction: column; border-radius: 18px; background: var(--color-bg); box-shadow: 0 0 0 1.5px var(--color-line); overflow: hidden; }
@@ -206,10 +208,11 @@ watch(selectedId, async (id) => {
 .dayhead .none { margin-left: auto; font-weight: 600; }
 /* ολοκληρωμένη μέρα: εικονίδιο ημερολογίου με ✓ σε κύκλο στο χρώμα του κειμένου (αντεστραμμένο), ώστε να ξεχωρίζει από
    τα πράσινα εικονίδια ομάδων και να διαβάζεται σε φωτεινό και σκοτεινό θέμα */
-.done { margin-left: auto; width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-text); color: var(--color-bg); }
+.done { margin-left: auto; }
 .gicons { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 .done + .gicons { margin-left: 0; }
-.gico { width: 26px; height: 26px; border-radius: 8px; background: var(--color-positive); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.gico { width: 26px; height: 26px; border-radius: 8px; background: var(--color-positive); color: #fff; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+@media (hover: hover) { .gico:hover { filter: brightness(1.08); } }
 .day--quiet { background: var(--color-surface); box-shadow: none; }
 .day--quiet .daytitle { font-size: calc(22px * var(--text-scale)); }
 .meal { min-height: 64px; display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 10px; padding: 8px 12px 8px 14px; border: 0; border-top: 1px solid var(--color-surface); background: transparent; color: inherit; text-decoration: none; text-align: left; width: 100%; }
@@ -233,7 +236,8 @@ watch(selectedId, async (id) => {
 
 /* expanded: 7 στήλες-σελίδες. 1024–1279: το πάνελ κάτω από την εβδομάδα· ≥ 1280: αριστερά (8), δεξιά (4) sticky πάνελ. */
 @media (min-width: 1024px) {
-  .tabs { margin: 0 0 -16px; padding: 0; max-width: 320px; border-bottom: 0; }
+  .subnav { top: var(--header-height); }
+  .tabs { max-width: var(--content-max-expanded); margin: 0 auto; padding: 0 32px; }
   .body { padding-top: 16px; padding-bottom: 40px; }
   .body--panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
   .panel { scroll-margin-top: 16px; outline: none; border-radius: 20px; padding: 20px 18px; background: var(--color-bg); box-shadow: 0 0 0 1.5px var(--color-line), 0 18px 30px -24px rgba(13, 18, 32, 0.5); }
@@ -245,7 +249,8 @@ watch(selectedId, async (id) => {
   .colhead { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 2px 2px 8px; border-bottom: 1px solid var(--color-surface); }
   .col--quiet .colhead { border-color: var(--color-line); }
   .coltitle { font-size: calc(20px * var(--text-scale)); line-height: 1; overflow-wrap: anywhere; }
-  .colhead .done { margin-left: 0; width: 26px; height: 26px; }
+  .colhead .done { margin-left: 0; }
+  .colhead .done :deep(.done) { width: 26px; height: 26px; }
   .colhead .gicons { margin-left: 0; }
   .colhead .gico { width: 22px; height: 22px; border-radius: 7px; }
   .mealcard { display: flex; flex-direction: column; gap: 3px; width: 100%; border: 0; border-radius: 12px; background: var(--color-bg-alt); color: inherit; padding: 8px; text-align: left; min-height: 44px; }

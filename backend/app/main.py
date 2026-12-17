@@ -27,6 +27,7 @@ from app.core.exceptions import install_exception_handlers
 from app.core.logging import install_access_log, setup_logging
 from app.db.session import make_engine, make_sessionmaker
 from app.services.auth_service import LoginLimiter
+from app.services.staff_service import UsedMfaTokens
 from app.services.food_catalog import CatalogStore, reference_files
 from app.services.photo_pipeline import build_photo_pipeline
 from app.services.ask_service import AskService, AskUnavailable
@@ -96,12 +97,14 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                                                       "allow_draft": settings.RAG_ALLOW_DRAFT,
                                                       "state": app.state.ask_service.state}})
     app.state.llm_probe = http_llm_probe        # έλεγχος του LLM για το /admin/system-status (τα tests το αλλάζουν)
+    app.state.used_mfa_tokens = UsedMfaTokens()
     app.state.login_limiter = LoginLimiter(settings.LOGIN_MAX_FAILURES, timedelta(minutes=settings.LOGIN_WINDOW_MINUTES))
 
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=False,
                            allow_methods=["GET", "POST", "PATCH", "DELETE"],
-                           allow_headers=["Authorization", "Content-Type"])
+                           allow_headers=["Authorization", "Content-Type"],
+                           expose_headers=["Retry-After", "X-Total-Count"])
     install_access_log(app)
     install_exception_handlers(app)
 

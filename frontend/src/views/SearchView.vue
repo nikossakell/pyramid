@@ -100,7 +100,11 @@ function highlight(name: string): { pre: string; hit: string; post: string } {
   return i < 0 ? { pre: name, hit: '', post: '' } : { pre: name.slice(0, i), hit: name.slice(i, i + t.length), post: name.slice(i + t.length) }
 }
 
-onMounted(() => { if (!meals.groups.length) meals.loadToday().catch(() => {}) })
+onMounted(() => {
+  if (!meals.groups.length) meals.loadToday().catch(() => {})
+  // από την οθόνη «Κατηγορίες»: ανοίγει κατευθείαν η λίστα της ομάδας (κατάσταση δ)
+  if (typeof route.query.group === 'string' && route.query.group) openGroup(route.query.group)
+})
 </script>
 
 <template>

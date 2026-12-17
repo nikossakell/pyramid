@@ -1,25 +1,36 @@
 <script setup lang="ts">
-// Μενού προφίλ στο TopBar (δεξιά, στη θέση που είχε η «Βοήθεια»): το avatar ανοίγει dropdown με Εμφάνιση, Ρυθμίσεις,
-// Απόρρητο & AI και Έξοδο. Κλείνει με Esc, με κλικ έξω και μόλις διαλέξεις κάτι. Πλήκτρα ↑ ↓ μέσα στο μενού.
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+// Μενού προφίλ στο TopBar (δεξιά): το avatar ανοίγει dropdown με Εμφάνιση, Ρυθμίσεις, Απόρρητο & AI και Έξοδο.
+// 2026-12-17: το avatar μένει ορατό και στις σελίδες του μενού, και το μενού ΜΕΝΕΙ ΑΝΟΙΧΤΟ όταν διαλέγεις σελίδα, για
+// γρήγορη πλοήγηση από τη μία στην άλλη (η κατάσταση είναι στο ui store, γιατί κάθε σελίδα έχει δικό της TopBar). Η
+// τρέχουσα σελίδα σημειώνεται (aria-current). Κλείνει ΜΟΝΟ με κλικ έξω από το μενού, με Esc ή με την Έξοδο.
+// Πλήκτρα ↑ ↓ μέσα στο μενού.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import AvatarBadge from './AvatarBadge.vue'
 import Icon from './Icon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMeStore } from '@/stores/me'
+import { useUiStore } from '@/stores/ui'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 const me = useMeStore()
-const open = ref(false)
+const ui = useUiStore()
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
+const open = computed({ get: () => ui.profileMenuOpen, set: (v: boolean) => { ui.profileMenuOpen = v } })
 
 const ITEMS = [
   { key: 'appearance', label: 'Εμφάνιση', icon: 'user', to: { name: 'profile', query: { s: 'appearance' } } },
   { key: 'settings', label: 'Ρυθμίσεις', icon: 'settings', to: { name: 'profile', query: { s: 'settings' } } },
   { key: 'privacy', label: 'Απόρρητο & AI', icon: 'shield', to: { name: 'privacy' } },
 ] as const
+const currentKey = computed(() => {
+  if (route.name === 'privacy') return 'privacy'
+  if (route.name === 'profile') return route.query.s === 'settings' ? 'settings' : 'appearance'
+  return null
+})
 
 function items(): HTMLElement[] { return Array.from(root.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []) }
 async function toggle(): Promise<void> {
@@ -30,7 +41,11 @@ function close(refocus = false): void {
   open.value = false
   if (refocus) trigger.value?.focus()
 }
-function go(to: (typeof ITEMS)[number]['to']): void { close(); router.push(to) }
+function go(to: RouteLocationRaw, key: string): void {
+  if (key === currentKey.value) return
+  ui.keepProfileMenuOnNextRoute()
+  router.push(to)
+}
 function logout(): void {
   close()
   auth.logout()
@@ -48,11 +63,14 @@ function onKey(e: KeyboardEvent): void {
 }
 function onOutside(e: PointerEvent): void { if (open.value && !root.value?.contains(e.target as Node)) close() }
 
-watch(open, (o) => {
-  if (o) { document.addEventListener('pointerdown', onOutside); document.addEventListener('keydown', onKey) }
-  else { document.removeEventListener('pointerdown', onOutside); document.removeEventListener('keydown', onKey) }
-})
-onBeforeUnmount(() => { document.removeEventListener('pointerdown', onOutside); document.removeEventListener('keydown', onKey) })
+function listen(on: boolean): void {
+  const fn = on ? document.addEventListener : document.removeEventListener
+  fn.call(document, 'pointerdown', onOutside as EventListener)
+  fn.call(document, 'keydown', onKey as EventListener)
+}
+watch(open, listen)
+onMounted(() => { if (open.value) listen(true) })                 // ανοιχτό από την προηγούμενη σελίδα
+onBeforeUnmount(() => listen(false))
 </script>
 
 <template>
@@ -69,8 +87,10 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', onOutside); 
           <small v-if="me.favouriteFood">Αγαπημένο: {{ me.favouriteFood }}</small>
         </span>
       </div>
-      <button v-for="it in ITEMS" :key="it.key" type="button" role="menuitem" class="item" @click="go(it.to)">
+      <button v-for="it in ITEMS" :key="it.key" type="button" role="menuitem" class="item" :class="{ 'item--on': currentKey === it.key }"
+              :aria-current="currentKey === it.key ? 'page' : undefined" @click="go(it.to, it.key)">
         <Icon :name="it.icon" :size="20" /><span>{{ it.label }}</span>
+        <Icon v-if="currentKey === it.key" name="check" :size="16" :stroke="2.6" class="here" />
       </button>
       <button type="button" role="menuitem" class="item item--exit" @click="logout">
         <Icon name="exit" :size="20" /><span>Έξοδος</span>
@@ -98,5 +118,7 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', onOutside); 
 .item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; font-weight: 600; font-size: 15px; text-align: left; }
 .item:focus-visible { outline: 3px solid var(--color-primary); outline-offset: -3px; }
 @media (hover: hover) { .item:hover { background: var(--color-surface); } }
+.item--on { background: var(--color-surface); font-weight: 800; }
+.here { margin-left: auto; color: var(--color-positive); }
 .item--exit { margin-top: 4px; border-top: 1px solid var(--color-line); border-radius: 0 0 10px 10px; padding-top: 4px; }
 </style>

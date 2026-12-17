@@ -55,9 +55,12 @@ def test_nginx_locations_use_the_api_prefix():
     paths = [p for _, p in locations]
     assert f"{API_PREFIX}/meals/photo" in paths                          # Κανόνας 7: ειδικό buffer για τη φωτογραφία
     assert f"{API_PREFIX}/admin/" in paths                               # VPN μόνο: allow/deny
-    admin = conf[conf.index(f"location {API_PREFIX}/admin/"):]
-    admin = admin[:admin.index("}")]
-    assert "allow" in admin and "deny  all" in admin
+    for prefix in (f"{API_PREFIX}/admin/", f"{API_PREFIX}/auth/staff/"):         # κονσόλα: και τα δύο βήματα
+        assert prefix in paths
+        block = conf[conf.index(f"location {prefix}"):]
+        block = block[:block.index("}")]
+        assert "allow" in block and "deny  all" in block
+        assert "proxy_set_header X-Forwarded-For   $remote_addr;" in block   # αλλιώς ο backend βλέπει την IP του Nginx
     assert not [p for p in paths if p.startswith("/api/") and p != "/api/" and not p.startswith(API_PREFIX)]
 
 

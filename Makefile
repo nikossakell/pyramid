@@ -1,5 +1,5 @@
 .PHONY: help krikri dev up down logs test test-unit test-integration test-postgres lint format \
-        db-up db-down db-reset migrate migration food-tables seed apply-withdrawals smoke models rag frontend build-frontend check-ephemeral deploy clean
+        db-up db-down db-reset migrate migration food-tables seed apply-withdrawals staff-create staff-reset-totp staff-disable staff-list smoke models rag frontend build-frontend check-ephemeral deploy clean
 
 COMPOSE      := docker compose
 COMPOSE_PROD := docker compose -f docker-compose.yml -f docker-compose.prod.yml
@@ -43,8 +43,8 @@ lint:  ## Ruff + mypy
 format:  ## Ruff format
 	$(COMPOSE) exec backend ruff format .
 
-db-up:  ## Start the development PostgreSQL (docker-compose.dev.yml, 127.0.0.1) and wait until it is ready
-	$(COMPOSE_DEV) up -d --wait db
+db-up:  ## Start the development PostgreSQL and Adminer (http://127.0.0.1:8081), both on 127.0.0.1, and wait until ready
+	$(COMPOSE_DEV) up -d --wait db adminer
 
 db-down:  ## Stop the development PostgreSQL (data kept in the named volume)
 	$(COMPOSE_DEV) down
@@ -72,6 +72,20 @@ seed:  ## Load the food tables (data/*.csv) into DATABASE_URL, default: the deve
 
 apply-withdrawals:  ## Re-delete the data of every withdrawn participant in DATABASE_URL (default: dev); RUN AFTER EVERY RESTORE
 	DATABASE_URL="$${DATABASE_URL:-$(DEV_DATABASE_URL)}" $(PY) scripts/apply_withdrawals.py $(if $(IDS_FILE),--ids-file "$(IDS_FILE)")
+
+# Κονσόλα: λογαριασμοί προσωπικού (docs/admin_console.md). Τα τρέχει άνθρωπος· τυπώνουν το κλειδί και το QR του TOTP
+# ΜΙΑ φορά στο τερματικό. DATABASE_URL προεπιλογή: η βάση ανάπτυξης.
+staff-create:  ## New console account: make staff-create LABEL=pi ROLE=pi|oncall (key + TOTP enrolment, once)
+	DATABASE_URL="$${DATABASE_URL:-$(DEV_DATABASE_URL)}" $(PY) scripts/staff.py create --label "$(LABEL)" --role "$(ROLE)"
+
+staff-reset-totp:  ## New TOTP secret for a console account (lost phone): make staff-reset-totp LABEL=...
+	DATABASE_URL="$${DATABASE_URL:-$(DEV_DATABASE_URL)}" $(PY) scripts/staff.py reset-totp --label "$(LABEL)"
+
+staff-disable:  ## Disable a console account: make staff-disable LABEL=...
+	DATABASE_URL="$${DATABASE_URL:-$(DEV_DATABASE_URL)}" $(PY) scripts/staff.py disable --label "$(LABEL)"
+
+staff-list:  ## Console accounts: label, role, active, locked (no secrets)
+	DATABASE_URL="$${DATABASE_URL:-$(DEV_DATABASE_URL)}" $(PY) scripts/staff.py list
 
 smoke:  ## End-to-end check in a temporary database (created, migrated, seeded, dropped); needs make db-up
 	PY=$(PY) scripts/smoke_test.sh

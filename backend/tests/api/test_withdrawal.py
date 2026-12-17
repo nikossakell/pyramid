@@ -13,12 +13,11 @@ from app.db.models import (Alert, AlertEvent, AuditLog, CardDrop, DayStatus, Fee
                            Withdrawal)
 from app.services import alert_service, withdrawal_service
 
-from .conftest import SECRETS, add_participant, login
+from .conftest import add_participant, login
 from .test_cards_admin import add_day
 from .test_cli_alembic import ROOT, alembic_config
 
 WITHDRAW, ME, LOGIN = "/api/v1/me/withdraw", "/api/v1/me", "/api/v1/auth/login"
-ADMIN = {"X-Admin-Token": SECRETS["ADMIN_TOKEN"]}
 DAY = date(2026, 11, 9)
 STUDY = {"meals": Meal.participant_id, "day_status": DayStatus.participant_id,
          "feedback_records": FeedbackRecord.participant_id, "card_drops": CardDrop.participant_id}
@@ -143,22 +142,22 @@ def test_all_tokens_are_revoked_and_the_key_no_longer_logs_in(client, db, two):
     assert old.status_code == unknown.status_code == 401 and old.json() == unknown.json()
 
 
-def test_admin_alerts_show_the_unlinked_alert(client, two):
+def test_admin_alerts_show_the_unlinked_alert(admin, client, two):
     _, key, headers, *_ = two
     assert client.post(WITHDRAW, json={"access_key": key}, headers=headers).status_code == 204
-    alerts = client.get("/api/v1/admin/alerts", headers=ADMIN).json()
+    alerts = client.get("/api/v1/admin/alerts", headers=admin).json()
     assert sorted(a["participant_id"] is None for a in alerts) == [False, True]
 
 
-def test_admin_withdrawals_lists_only_pseudonym_and_date(client, two):
+def test_admin_withdrawals_lists_only_pseudonym_and_date(admin, client, two):
     p, key, headers, *_ = two
-    assert client.get("/api/v1/admin/withdrawals", headers=ADMIN).json() == []
+    assert client.get("/api/v1/admin/withdrawals", headers=admin).json() == []
     assert client.post(WITHDRAW, json={"access_key": key}, headers=headers).status_code == 204
-    rows = client.get("/api/v1/admin/withdrawals", headers=ADMIN).json()
+    rows = client.get("/api/v1/admin/withdrawals", headers=admin).json()
     assert len(rows) == 1 and set(rows[0]) == {"participant_id", "withdrawn_at"}
     assert rows[0]["participant_id"] == str(p.id) and rows[0]["withdrawn_at"].endswith("Z")
     assert client.get("/api/v1/admin/withdrawals").status_code == 401
-    assert client.get("/api/v1/admin/participants", headers=ADMIN).json()[0]["participant_id"] != str(p.id)
+    assert client.get("/api/v1/admin/participants", headers=admin).json()[0]["participant_id"] != str(p.id)
 
 
 # ---------- επαναφορά backup: scripts/apply_withdrawals.py

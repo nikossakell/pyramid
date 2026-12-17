@@ -17,13 +17,12 @@ from ai_pipeline.text.krikri_client import LLMError, OpenAICompatibleClient
 from app.db.models import AuditLog, FeedbackRecord
 from app.services.system_status import http_llm_probe
 
-from .conftest import add_participant, assert_no_numbers, build_app, login
+from .conftest import LOCAL_CLIENT, add_participant, admin_headers, assert_no_numbers, build_app, login
 from .test_feedback import FEEDBACK, log_days, wait_idle
 
 MODEL = "pyramid-krikri"
 MESSAGES = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
 GOOD = "Δοκίμασε πιο συχνά τροφές με ασβέστιο, όπως γαλακτοκομικά."
-ADMIN = {"X-Admin-Token": "a" * 40}
 OK = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
 SLACK_S = 1.0      # περιθώριο για αργό μηχάνημα· οι ψεύτικοι servers θα συνέχιζαν πολύ περισσότερο
 
@@ -394,8 +393,8 @@ LISTED = {
 def test_system_status_ok_only_if_the_model_is_listed(model, reply, found):
     with serve(reply) as server:
         app = build_app(LLM_BASE_URL=server.url, LLM_MODEL=model)
-        with TestClient(app) as client:
-            r = client.get("/api/v1/admin/system-status", headers=ADMIN)
+        with TestClient(app, client=LOCAL_CLIENT) as client:
+            r = client.get("/api/v1/admin/system-status", headers=admin_headers(app, "oncall"))
         app.state.engine.dispose()
         assert server.requests[0][0].startswith(b"GET /v1/models ")
     assert r.status_code == 200 and r.json()["services"]["llm"] == ("ok" if found else "unavailable")

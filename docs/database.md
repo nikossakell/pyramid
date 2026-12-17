@@ -2,7 +2,7 @@
 
 PostgreSQL 16 (development: `docker-compose.dev.yml`, `make db-up && make migrate`; production: the `postgres`
 service of `docker-compose.yml`). Schema = SQLAlchemy models in `backend/app/db/models/` and Alembic migrations
-`001`–`008` in `backend/alembic/versions/`. SQLite is used only by the unit-test suite.
+`001`–`012` in `backend/alembic/versions/`. SQLite is used only by the unit-test suite.
 
 | Migration | What |
 |---|---|
@@ -14,6 +14,10 @@ service of `docker-compose.yml`). Schema = SQLAlchemy models in `backend/app/db/
 | 006 | `meal_items.deleted_at` (soft delete, today only; decision 2026-12-10) |
 | 007 | `withdrawals`; `alerts.participant_id` nullable (consent withdrawal; decision 2026-12-13) |
 | 008 | index `audit_log (participant_id, event, ts)` for the internal counters (decision 2026-12-13) |
+| 009 | `staff` (researcher console accounts, mandatory TOTP; decision 2026-12-13, `docs/admin_console.md`) |
+| 010 | `alerts.severity / source / blocks_feedback`; `alert_events.actor_role / count`, events `repeat_signal`, `escalated` (automatic risk alerts) |
+| 011 | `alert_notifications` (email outbox for alerts) |
+| 012 | `help_messages` (child message to the research team), `alert_reads` (read / unread per console account); event `help_message`, email kind `help_message` (decision 2026-12-14) |
 
 Retention classes:
 
@@ -26,7 +30,11 @@ Retention classes:
 - **Withdrawal record** — `withdrawals`: pseudonym and time only, kept after the participant's data is deleted
   (`docs/withdrawal.md`).
 
-No table holds an image, an image hash, the child's free text, a name, an email or a date of birth.
+- **Staff accounts** — `staff`: a label (not a name), a role, the key HMAC and the TOTP secret encrypted with
+  `STAFF_TOTP_KEY` (Fernet). Disabled, never deleted, so the `staff_id` in audit payloads keeps its meaning.
+
+No table holds an image, an image hash, the child's free text, a name, an email or a date of birth. Email addresses
+for alert notifications live only in the settings (`ALERT_EMAIL_TO`), never in the database.
 
 ## Tables
 
@@ -38,9 +46,13 @@ No table holds an image, an image hash, the child's free text, a name, an email 
 | `day_status` | id, participant_id, day, completed, completed_at, completed_by | `POST /days/{day}/complete`; nightly job in `auto` mode | `GET /days`, rule engine (complete days), cards | Study data | 001, 003 |
 | `feedback_records` | id, participant_id, as_of, engine_audit, presented, created_at | `feedback_service` (`GET /feedback/today`, Krikri in the background) | `feedback_service` (reuse) | Study data | 001 |
 | `card_drops` | id, participant_id, day, rule_id, rule_version, tier, reason, opened_at, created_at | nightly job (`card_service`); `POST /cards/{id}/open` | `GET /cards` | Study data | 001 |
-| `alerts` | id, participant_id (NULL after the participant withdrew), kind, category, status, note, created_at, updated_at | `scripts/create_alert.py`, admin status change (`alert_service`); `participant_id` set to NULL on withdrawal | feedback (open safety alert silences messages), admin | Study data | 001, 007 |
-| `alert_events` | id, alert_id, event, from_status, to_status, at | `alert_service` | admin alert timeline | Audit | 004 |
-| `job_runs` | id, job, day, started_at, finished_at, status, count | nightly job (`card_service`) | `/admin/system-status` | Operational | 004 |
+| `alerts` | id, participant_id (NULL after the participant withdrew), kind, category, severity (high/medium), source (manual/auto), blocks_feedback, status, note (one staff note, never child text), created_at, updated_at | `scripts/create_alert.py`, automatic risk check (`risk_alerts`, only with `RISK_AUTO_ALERTS_ENABLED`), console status change / escalation (`alert_service`); `participant_id` set to NULL on withdrawal | feedback (open alert with `blocks_feedback` silences messages), console | Study data | 001, 007, 010 |
+| `alert_events` | id, alert_id, event (created, status_changed, note_updated, repeat_signal, escalated, help_message), from_status, to_status, actor_role (pi/oncall/system; never a label or staff_id), count (repeat_signal only), at | `alert_service` | console alert timeline | Audit | 004, 010 |
+| `alert_notifications` | id, alert_id (NULL for the daily summary), kind (new/reminder/daily_summary/help_message), status (pending/sent/failed/skipped), attempts, last_error (exception type and SMTP code only), created_at, sent_at | `alert_service` (new), `app/jobs/alert_notifications.py` (reminders, summary, sending) | the email job; counts in `/admin/system-status` | Operational | 011 |
+| `help_messages` | id, participant_id, alert_id, token_jti (unique: one message per support answer), text (≤ 500, **child free text**), created_at | `POST /me/help-message` only, with the `help_token` of a high-risk support answer (`help_messages` service) | `GET /admin/alerts/{id}` only (audit `help_messages_viewed`); the list shows a count | Study data (sensitive; DPIA item, `docs/admin_console.md` §7) | 012 |
+| `alert_reads` | alert_id, staff_id (primary key), read_at | `GET /admin/alerts/{id}` (marks read), `POST /admin/alerts/{id}/unread` | `GET /admin/alerts` (`read`) | Operational | 012 |
+| `staff` | id, label (unique, ASCII), role (pi/oncall), key_hmac, totp_secret_enc (Fernet), totp_last_step, active, failed_attempts, locked_until, created_at | `scripts/staff.py` (create, reset-totp, disable), login (`staff_service`: lock counter, last TOTP step) | `/auth/login`, `/auth/staff/totp`, every `/admin/*` request (active + role) | Staff accounts | 009 |
+| `job_runs` | id, job, day, started_at, finished_at, status, count | nightly job (`card_service`), email job (`alert_notifications`) | `/admin/system-status` (last run per job) | Operational | 004 |
 | `audit_log` | id, ts, participant_id (nullable), event, payload | only `app/core/audit.py` | export by the principal investigator; endpoints only the allow-list; internal counters (below) | Audit | 001, 008 |
 | `withdrawals` | participant_id (PK, no FK), withdrawn_at | `POST /me/withdraw` (`withdrawal_service`); `scripts/apply_withdrawals.py --ids-file` | `GET /admin/withdrawals`, `scripts/apply_withdrawals.py` | Withdrawal record | 007 |
 | `food_sources` | id, name, version, licence, url, file_sha256, retrieved_at | `make seed` (`app/services/food_data.py`) | food catalog | Reference data | 005 |
@@ -66,6 +78,13 @@ The audit log is the record of what happened (export by the Principal Investigat
 read by the app, under rules in `app/core/audit.py` (decision 2026-12-13, item 3), enforced by
 `backend/tests/api/test_audit_allow_list.py`:
 
+- **What it holds for the console** (decision 2026-12-13): staff events have `participant_id` NULL and `staff_id` in
+  the payload (`staff_login_key_ok`, `staff_login_denied`, `staff_totp_failed`, `staff_locked`, `staff_login_ok`,
+  `staff_created`, `staff_totp_reset`, `staff_disabled`); every console action also writes the acting `staff_id`
+  (`alert_status_changed`, `alert_escalated`, `participant_deactivated`, `photo_suspension_lifted`,
+  `withdrawals_viewed`, `help_messages_viewed {alert_id, staff_id, count}`). `risk_signal {category, severity, source}`
+  records each risk-check hit (code + category only); `help_message_sent {alert_id, chars}` records a child message
+  (length only). No payload holds a key, a TOTP code or secret, a label, an email address or child text.
 - **HTTP endpoints** read only events in `ENDPOINT_READABLE_EVENTS` (`photo_suspended`, `consent_withdrawn`), only
   through `audit.latest_for_endpoint()`. No module in `app/api/` and no script touches `AuditLog` directly. Today the
   only such read is `/admin/photo-suspensions`: the `n_rejections` it shows is stored in the `photo_suspended` payload
@@ -81,15 +100,16 @@ read by the app, under rules in `app/core/audit.py` (decision 2026-12-13, item 3
 | `ask_service` | `ask` | Βοηθός daily limit (`ASK_MAX_PER_DAY`) |
 | `feedback_service` | `feedback_generation` | LLM generation retries / back-off per message and day |
 | `analysis_audit` | `photo_processed`, `text_processed` | during `POST /meals/confirm`: finds the analysis by `analysis_id` (rows without participant) to write `suggestion_outcome`; nothing is returned |
+| `risk_alerts` | `risk_signal` | medium risk signals of a category in `RISK_MEDIUM_WINDOW_DAYS` → automatic alert at `RISK_MEDIUM_THRESHOLD` (only with `RISK_AUTO_ALERTS_ENABLED`; decision 2026-12-13, `docs/admin_console.md`) |
 
-The three counters filter `participant_id = ? AND event = ? AND ts` (range); index `ix_audit_log_participant_event_ts`
+The four counters filter `participant_id = ? AND event = ? AND ts` (range); index `ix_audit_log_participant_event_ts`
 (migration 008) serves them (EXPLAIN checked on PostgreSQL in `test_postgres_triggers.py`).
 
 ## Consent withdrawal
 
 `POST /me/withdraw` (`docs/withdrawal.md`): one transaction appends `consent_withdrawn` to `audit_log`, inserts the
 `withdrawals` row, hard-deletes the participant's rows in `meal_items`, `meals`, `day_status`, `feedback_records`,
-`card_drops` and `participants`, and sets `alerts.participant_id` to NULL. `audit_log` and `alert_events` are not
+`card_drops`, `help_messages` and `participants`, and sets `alerts.participant_id` to NULL. `audit_log` and `alert_events` are not
 touched. `make apply-withdrawals` (`scripts/apply_withdrawals.py`) repeats the deletion for every id in `withdrawals`
 and **must run after every database restore**.
 
@@ -126,6 +146,11 @@ erDiagram
     participants ||--o{ card_drops : earns
     participants ||--o{ alerts : "may have"
     alerts ||--o{ alert_events : timeline
+    alerts |o--o{ alert_notifications : "email outbox"
+    alerts ||--o{ help_messages : "child message"
+    participants ||--o{ help_messages : writes
+    alerts ||--o{ alert_reads : "read by"
+    staff ||--o{ alert_reads : reads
     participants |o--o{ audit_log : "some events"
     participants |o..o| withdrawals : "pseudonym only (no FK)"
 

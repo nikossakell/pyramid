@@ -3,14 +3,16 @@
 #
 # Self-contained and isolated: creates a temporary database pyramid_smoke_<timestamp>_<pid> on the development
 # PostgreSQL server (make db-up), migrates it, loads the food tables (scripts/seed_database.py), starts its own backend on
-# SMOKE_PORT with throw-away secrets, creates one test participant, runs the checks, then stops the backend and DROPS the
+# SMOKE_PORT with throw-away secrets, creates one test participant and one throw-away console account (generated key and
+# TOTP secret, never printed), runs the checks, then stops the backend and DROPS the
 # database, also on failure or Ctrl-C. It never connects to the development database `pyramid`.
 #
 # Path: health -> login -> /me -> /food-groups -> /foods/search?q=ψωμί -> /meals/text («φακές με ψωμί και φέτα»)
 # -> /meals/photo (503 here) -> /meals/confirm (and the same body again: idempotent) -> /days -> /feedback/today
 # -> DELETE /meals/{id}/items/{item_id} (today only) -> POST /me/withdraw (wrong key 403, right key 204, token and key
 # refused afterwards) -> /admin/withdrawals -> scripts/apply_withdrawals.py (nothing left to delete)
-# -> /admin/system-status -> negative checks (wrong key, wrong admin token: 401, nothing written) -> exactly one meal.
+# -> console login (staff key -> mfa_token -> TOTP code) -> /admin/system-status -> negative checks (wrong key, wrong
+# code, child token on /admin, no token: nothing written) -> exactly one meal.
 # Exits non-zero on any unexpected HTTP status or content. Needs curl, the project venv and the dev PostgreSQL.
 #
 # Settings (environment):
@@ -68,8 +70,11 @@ echo "created database $SMOKE_DB"
 echo "migrated and seeded: $(grep -o '[0-9]* loggable foods' "$WORK/seed.log")"
 
 eval "$("$PY" -I -c 'import secrets
-for k in ("JWT_SECRET", "ACCESS_KEY_PEPPER", "ADMIN_TOKEN"): print(f"export {k}={secrets.token_urlsafe(36)}")')"
-export ENVIRONMENT=development PHOTO_CONTENT_FILTER="${SMOKE_PHOTO_FILTER:-real}" PHOTO_RECOGNIZER=none DIAGNOSTICS=false   # not from a local .env
+for k in ("JWT_SECRET", "ACCESS_KEY_PEPPER"): print(f"export {k}={secrets.token_urlsafe(36)}")
+from base64 import urlsafe_b64encode
+print("export STAFF_TOTP_KEY=" + urlsafe_b64encode(secrets.token_bytes(32)).decode())')"
+export ENVIRONMENT=development PHOTO_CONTENT_FILTER="${SMOKE_PHOTO_FILTER:-real}" PHOTO_RECOGNIZER=none DIAGNOSTICS=false \
+       ADMIN_ALLOWED_CIDRS=127.0.0.1/32,::1/128   # not from a local .env
 (cd "$ROOT/backend" && exec "$PY" -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT" --no-access-log) \
     > "$WORK/backend.log" 2>&1 &
 BACKEND_PID=$!
@@ -83,7 +88,28 @@ curl -fsS -o /dev/null "$BASE/health" || fail "backend not ready after 180 s"
 KEY="$("$PY" "$ROOT/scripts/create_participant.py" --sex F --age-years 12 --arm intervention 2>/dev/null \
        | sed -n 's/^access_key: *//p')"
 [ -n "$KEY" ] || fail "create_participant.py printed no key"
-echo "backend on port $PORT (PHOTO_CONTENT_FILTER=$PHOTO_CONTENT_FILTER, PHOTO_RECOGNIZER=none), test participant created"
+# Throw-away console account (role pi): key and TOTP secret only in $WORK, removed with it.
+"$PY" -I - "$ROOT" "$WORK/staff" <<'PY' || fail "cannot create the smoke console account"
+import sys
+sys.path.insert(0, sys.argv[1] + "/backend")
+from app.config import Settings
+from app.core.security import generate_staff_key, normalize_staff_key, staff_key_hmac
+from app.db.models import Staff
+from app.db.session import make_engine, make_sessionmaker
+from app.services import staff_service
+s = Settings()
+key, secret = generate_staff_key(), staff_service.new_totp_secret()
+engine = make_engine(s.DATABASE_URL.get_secret_value())
+with make_sessionmaker(engine)() as db:
+    db.add(Staff(label="smoke", role="pi", active=True, failed_attempts=0,
+                 key_hmac=staff_key_hmac(normalize_staff_key(key), s.ACCESS_KEY_PEPPER.get_secret_value()),
+                 totp_secret_enc=staff_service.encrypt_secret(s, secret)))
+    db.commit()
+engine.dispose()
+open(sys.argv[2], "w").write(f"{key}\n{secret}\n")
+PY
+STAFF_KEY="$(sed -n 1p "$WORK/staff")"
+echo "backend on port $PORT (PHOTO_CONTENT_FILTER=$PHOTO_CONTENT_FILTER, PHOTO_RECOGNIZER=none), test participant and console account created"
 
 # ---------------------------------------------------------------- helpers
 # call METHOD PATH EXPECTED_STATUS [JSON_BODY] [extra curl arguments...]
@@ -158,7 +184,22 @@ call GET /feedback/today 200 "" "${AUTH[@]}"
 check 'set(d) == {"messages", "food_groups_today"} and len(d["food_groups_today"]) > 0' "/feedback/today: food groups expected"
 echo "     messages: $(py 'len(d["messages"])') (needs 3 complete days), groups today: $(py '", ".join(d["food_groups_today"])')"
 
-call GET /admin/system-status 200 "" -H "X-Admin-Token: $ADMIN_TOKEN"
+# ---------------------------------------------------------------- console login: key -> mfa_token -> TOTP (decision 2026-12-13)
+call POST /auth/login 200 "$(login_body "$STAFF_KEY")"
+check 'd["mfa_required"] is True and set(d) == {"mfa_required", "mfa_token", "expires_in"}' "staff key: mfa step expected"
+MFA="$(py 'd["mfa_token"]')"
+totp_body() { "$PY" -I -c 'import json, sys, pyotp
+code = sys.argv[3] if len(sys.argv) > 3 else pyotp.TOTP(open(sys.argv[2]).read().split()[1]).now()
+print(json.dumps({"mfa_token": sys.argv[1], "code": code}))' "$MFA" "$WORK/staff" "$@"; }
+call POST /auth/staff/totp 401 "$(totp_body 000000)"
+check 'd == {"detail": "invalid_code"}' "wrong TOTP code: invalid_code expected"
+call POST /auth/staff/totp 200 "$(totp_body)"
+check 'd["role"] == "pi" and d["token_type"] == "bearer"' "TOTP: console token with role pi expected"
+ADMIN_AUTH=(-H "Authorization: Bearer $(py 'd["access_token"]')")
+call GET /admin/alerts 401 "" "${AUTH[@]}"                        # the child token is not a console token
+call GET /me 401 "" "${ADMIN_AUTH[@]}"                           # and the console token is not a child token
+
+call GET /admin/system-status 200 "" "${ADMIN_AUTH[@]}"
 check 'd["services"]["db"] == "ok" and d["foods"]["rows"] > 0 and d["foods"]["loggable"] > 0' "system-status: db ok and foods"
 check 'len(d["dataset_versions"]) == 7 and all(v["sha256"] for v in d["dataset_versions"])' "system-status: 7 dataset_versions"
 echo "     foods: $(py 'd["foods"]')"
@@ -168,7 +209,7 @@ echo "     photo: $(py 'd["services"]["photo_pipeline"]') $(py 'd["photo_compone
 # ---------------------------------------------------------------- negative checks (read-only requests)
 call POST /auth/login 401 "$(login_body "WRNG-WRNG-WRNG")"
 call GET /admin/system-status 401 ""
-call GET /admin/system-status 401 "" -H "X-Admin-Token: wrong-admin-token"
+call GET /admin/system-status 401 "" -H "Authorization: Bearer wrong-admin-token"
 call GET "/meals?from=$TODAY&to=$TODAY" 200 "" "${AUTH[@]}"
 check 'len(d) == 1' "exactly one meal expected (replay and negative checks write nothing)"
 echo "     meals today: $(py 'len(d)')"
@@ -187,7 +228,7 @@ check 'd == {"detail": "key_mismatch"}' "withdraw with a wrong key: key_mismatch
 call POST /me/withdraw 204 "$(login_body "$KEY")" "${AUTH[@]}"
 call GET /me 401 "" "${AUTH[@]}"
 call POST /auth/login 401 "$(login_body "$KEY")"
-call GET /admin/withdrawals 200 "" -H "X-Admin-Token: $ADMIN_TOKEN"
+call GET /admin/withdrawals 200 "" "${ADMIN_AUTH[@]}"
 check 'len(d) == 1 and set(d[0]) == {"participant_id", "withdrawn_at"}' "admin withdrawals: one row, pseudonym and date"
 "$PY" "$ROOT/scripts/apply_withdrawals.py" > "$WORK/apply.log" 2>&1 || fail "apply_withdrawals failed: $(tail -3 "$WORK/apply.log")"
 grep -q "0 row(s) deleted" "$WORK/apply.log" || fail "apply_withdrawals: nothing should be left to delete: $(cat "$WORK/apply.log")"

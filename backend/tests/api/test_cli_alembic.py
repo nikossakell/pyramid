@@ -1,4 +1,5 @@
 """scripts/create_participant.py και Alembic: `alembic upgrade head` σε καινούργια SQLite, χωρίς διαφορά από τα μοντέλα."""
+import io
 import re
 import sqlite3
 from pathlib import Path
@@ -19,7 +20,9 @@ ROOT = BACKEND.parent
 
 
 def alembic_config(url: str) -> Config:
-    cfg = Config(str(BACKEND / "alembic.ini"))
+    # Δικό του buffer: το Config δεσμεύει το sys.stdout όταν φορτωθεί το alembic, και αν αυτό έγινε μέσα σε test
+    # που έκλεισε την καταγραφή του (capsys), το command.check γράφει σε κλειστό αρχείο.
+    cfg = Config(str(BACKEND / "alembic.ini"), stdout=io.StringIO())
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     cfg.set_main_option("sqlalchemy.url", url)
     cfg.attributes["configure_logger"] = False

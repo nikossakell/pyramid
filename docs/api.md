@@ -13,6 +13,7 @@ JWT (bearer). Δεν υπάρχει εγγραφή μέσω API: οι συμμε
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/health` | Η εφαρμογή και η βάση απαντούν. |
+| GET | `/clock` | `{timezone, now, today}`: ζώνη της εφαρμογής (`APP_TIMEZONE`), ώρα του server (UTC, ISO 8601) και η σημερινή ημέρα σε αυτή τη ζώνη (Απόφαση 2026-12-17). Το PWA ορίζει την «ημέρα» με αυτά (όχι με τη ζώνη ή την ώρα της συσκευής), ώστε PWA, backend και βάση να λένε το ίδιο «σήμερα». Η σύνδεση Postgres δουλεύει σε UTC (`timezone=UTC`). |
 | POST | `/auth/login` | Κλειδί → JWT. Ίδιο `401` για κάθε αποτυχία· `429` μετά από πολλές αποτυχίες ανά IP, με header `Retry-After` (δευτερόλεπτα)· `403 {"detail": "not_yet_available"}` για την ομάδα ελέγχου πριν το `CONTROL_ACCESS_FROM`· `403 {"study_ended": true}` για την ομάδα παρέμβασης μετά το τέλος της μελέτης. |
 
 Το `403 {"study_ended": true}` έρχεται και σε **κάθε** αίτημα με token, από την επομένη της τελευταίας ημέρας μελέτης
@@ -22,22 +23,24 @@ JWT (bearer). Δεν υπάρχει εγγραφή μέσω API: οι συμμε
 
 | Method | Path | Notes |
 |---|---|---|
-| GET / PATCH | `/me` | Μόνο `{arm, avatar_id, photo_available, photo_status}`. `photo_status`: `available` / `suspended` / `unavailable` (το PWA δείχνει ίδιο κείμενο για τα δύο τελευταία). Avatar από κλειστή λίστα. |
+| GET / PATCH | `/me` | Μόνο `{arm, avatar_id, photo_available, photo_status, favourite_food}`. `photo_status`: `available` / `suspended` / `unavailable` (το PWA δείχνει ίδιο κείμενο για τα δύο τελευταία). Avatar από κλειστή λίστα. `favourite_food` (Απόφαση 2026-12-17, migration 013): `null` ή `{food_id, name_el, food_group, about_el}`. PATCH με `avatar_id` ή/και `favourite_food_id` (κανένα: `422 nothing_to_update`)· άγνωστο ή `null` τρόφιμο: `422 unknown_food`· **μπαίνει μία φορά**: άλλη τιμή όταν έχει ήδη οριστεί → `409 favourite_already_set` (ίδια τιμή: χωρίς σφάλμα). Audit `favourite_food_set {food_id}`. |
 | POST | `/me/withdraw` | Ανάκληση συγκατάθεσης = διαγραφή λογαριασμού (Απόφαση 2026-12-13, `docs/withdrawal.md`). `{access_key}`: το κλειδί του συμμετέχοντα του token (ίδιο HMAC με το login). → `204`. Λάθος κλειδί: `403 {"detail": "key_mismatch"}` (audit `withdraw_key_mismatch`), μετρά στο ίδιο όριο αποτυχιών ανά IP με το login → `429 too_many_attempts` + `Retry-After`. Μία συναλλαγή: audit `consent_withdrawn` (χωρίς payload), γραμμή στο `withdrawals`, hard delete σε `meal_items`, `meals`, `day_status`, `feedback_records`, `card_drops`, `participants`, `alerts.participant_id` → NULL. Μετά: κάθε token του → `401`, το κλειδί στο login → ίδιο `401` με κάθε άγνωστο κλειδί. |
-| GET | `/food-groups` | Οι 11 κύριες ομάδες στη σειρά εμφάνισης: `[{code, label_el, shown, sort}]`. `shown=false`: όχι ως «ομάδα που είχες». `sort`: ακέραια σειρά εμφάνισης από το CSV (δεν είναι τιμή θρεπτικού· η μόνη ακέραια τιμή σε απάντηση προς το παιδί). |
+| POST | `/me/help-message` | Μήνυμα του παιδιού προς την ερευνητική ομάδα (Απόφαση 2026-12-14, `docs/admin_console.md` §6). `{token, text ≤ 500}`: `token` = το `help_token` ενός μηνύματος υποστήριξης του `/ask`. → `201 {"sent": true}`. `403 invalid_token` (άλλο παιδί, άλλο aud, όχι high)· `404 not_available` (`RISK_AUTO_ALERTS_ENABLED=false`)· `409 already_sent`· `410 expired` (24 ώρες)· `429 help_limit` (`HELP_MESSAGE_MAX_PER_DAY`, 3). Συνδέεται με το ανοιχτό alert της κατηγορίας (ή νέο high), γεγονός `help_message`, email χωρίς κείμενο, audit `help_message_sent {alert_id, chars}`. |
+| GET | `/food-groups` | Οι 11 κύριες ομάδες στη σειρά εμφάνισης: `[{code, label_el, shown, sort, description_el, offers_el}]` (`description_el`: τι είναι η ομάδα· `offers_el`: τι δίνει στον οργανισμό· σε λέξεις, για την οθόνη «Κατηγορίες», ΠΡΟΣΧΕΔΙΟ [*διαιτολόγος]). `shown=false`: όχι ως «ομάδα που είχες». `sort`: ακέραια σειρά εμφάνισης από το CSV (δεν είναι τιμή θρεπτικού· η μόνη ακέραια τιμή σε απάντηση προς το παιδί). |
+| GET | `/foods/{food_id}/about` | `{food_id, name_el, food_group, about_el}`: τι δίνει το φαγητό, σε λέξεις και μόνο θετικά (ποτέ «βρες κάτι πιο υγιεινό»· χωρίς αριθμούς, R1). Από τα θρεπτικά μιας μεσαίας μερίδας ως προς τις τιμές αναφοράς EFSA 10–16 ετών (`app/services/food_info.py`)· χωρίς ξεχωριστό θρεπτικό: το κείμενο της ομάδας ή μια σταθερή θετική πρόταση. Άγνωστο: `404 unknown_food`. [*διαιτολόγος] |
 | GET | `/foods/search?q=&group=` | `[{food_id, name_el, food_group}]`, χωρίς θρεπτικά. Με `group` και χωρίς `q`: τα τρόφιμα της ομάδας, αλφαβητικά (έως 50). Άγνωστη ομάδα: `422 unknown_group`. |
 | POST | `/meals/photo` | Raw `image/jpeg` (όχι multipart), ≤ 1 MB, πλευρά ≤ 448 px. Προτάσεις, **τίποτα δεν αποθηκεύεται**. Κάθε απόρριψη: `422 {"rejected": true}`. Αναστολή: `403`· χωρίς φίλτρα: `503 {"photo_unavailable": true}`. |
-| POST | `/meals/text` | `{text ≤ 300}` → ίδια μορφή προτάσεων. Τίποτα δεν αποθηκεύεται. |
+| POST | `/meals/text` | `{text ≤ 300}` → ίδια μορφή προτάσεων. Τίποτα δεν αποθηκεύεται. Με `RISK_AUTO_ALERTS_ENABLED=true` περνά από τον ίδιο έλεγχο κινδύνου με το `/ask` (`data/risk_lexicon.json`) → audit `risk_signal {category, severity, source}` και, αν χρειάζεται, αυτόματο alert· η απάντηση προς το παιδί δεν αλλάζει. |
 | POST | `/meals/confirm` | `{client_meal_id, eaten_on, meal_slot, source, items:[{food_id, portion, ai_suggested}], analysis_id?}` → `{meal_id, eaten_on, meal_slot, food_groups, created}`. Idempotent (βλ. παρακάτω). `portion`: `small` / `medium` / `large`, η επιλογή του παιδιού στο S08 (προεπιλογή του PWA `medium`). Τα γραμμάρια από τη μερίδα (server). **Η μερίδα δεν αλλάζει ποτέ μετά** (Απόφαση 2026-12-10): δεν υπάρχει `PATCH`/`PUT` σε γεύματα. |
 | GET | `/meals?from=&to=` | Μόνο τα γεύματα του ίδιου παιδιού: `{meal_id, eaten_on, meal_slot, source, created_at, items:[{item_id, food_id, name_el, portion, food_group, ai_suggested}]}`. Χωρίς γραμμάρια. Τα διαγραμμένα τρόφιμα και γεύματα δεν εμφανίζονται. |
 | DELETE | `/meals/{meal_id}` | Soft delete όλου του γεύματος → `204`. **Μόνο αν `eaten_on` == σήμερα** (today-only deletion, Απόφαση 2026-12-10) (`APP_TIMEZONE`, ρολόι του server), αλλιώς `409 {"detail": "meal_locked"}`· και για backdated γεύμα (καταγράφηκε σήμερα για χθες). Ξένο, ανύπαρκτο ή ήδη διαγραμμένο: `404 not_found`. Audit `meal_deleted`. Αν η ημέρα ήταν πλήρης και μένει με < 2 τρόφιμα, γίνεται μη πλήρης (βλ. `/days/{day}/complete`). Χωρίς ρύθμιση (το `ALLOW_MEAL_DELETE` αφαιρέθηκε). |
 | DELETE | `/meals/{meal_id}/items/{item_id}` | Soft delete ενός τροφίμου → `200 {"meal_deleted": bool}` (`true`: ήταν το τελευταίο, διαγράφηκε και το γεύμα). Ίδιοι κανόνες: σήμερα μόνο (`409 meal_locked`), αλλιώς `404`· ήδη διαγραμμένο τρόφιμο `404` (όχι `200`). Audit `meal_item_deleted` (`meal_id`, `food_id`, `eaten_on`, `at`, χωρίς κείμενο). Το διαγραμμένο τρόφιμο φεύγει από `/meals`, `/feedback/today`, rule engine και κάρτες· οι γραμμές μένουν στη βάση (`meal_items.deleted_at`, μετάβαση 006). |
-| GET | `/days?from=&to=` | `[{day, completed}]` για κάθε ημέρα του εύρους (έως 31, προεπιλογή σήμερα). |
-| POST | `/days/{day}/complete` | Δήλωση «πλήρης ημέρα» (με τουλάχιστον δύο γεύματα, αλλιώς `422 day_has_too_few_meals`). Διαθέσιμη και με `COMPLETE_DAY_MODE=auto`· υπερισχύει. Πλήρης ημέρα που μετά από διαγραφή (τροφίμου ή γεύματος) μένει με λιγότερα από 2 τρόφιμα γίνεται ξανά μη πλήρης (`GET /days` → `completed: false`, audit `day_reopened {day, n_foods, was, reason}`)· μπορεί να δηλωθεί ξανά. Με ≥ 2 τρόφιμα μένει πλήρης, ακόμα κι αν έμεινε ένα γεύμα. |
+| GET | `/days?from=&to=` | `[{day, completed}]` για κάθε ημέρα του εύρους (έως 31, προεπιλογή σήμερα). Με `COMPLETE_DAY_MODE=auto` (προεπιλογή από 2026-12-17) σημειώνει πρώτα πλήρεις τις **περασμένες** ημέρες του εύρους με ≥ `AUTO_COMPLETE_MIN_MEALS` γεύματα (ίδιο με τη νυχτερινή εργασία· η σημερινή ποτέ πριν τελειώσει). |
+| POST | `/days/{day}/complete` | Το PWA δεν το χρησιμοποιεί πια (η μέρα κλείνει μόνη της, 2026-12-17)· μένει για scripts και για `COMPLETE_DAY_MODE=declared`. Δήλωση «πλήρης ημέρα» (με τουλάχιστον δύο γεύματα, αλλιώς `422 day_has_too_few_meals`). Διαθέσιμη και με `COMPLETE_DAY_MODE=auto`· υπερισχύει. Πλήρης ημέρα που μετά από διαγραφή (τροφίμου ή γεύματος) μένει με λιγότερα από 2 τρόφιμα γίνεται ξανά μη πλήρης (`GET /days` → `completed: false`, audit `day_reopened {day, n_foods, was, reason}`)· μπορεί να δηλωθεί ξανά. Με ≥ 2 τρόφιμα μένει πλήρης, ακόμα κι αν έμεινε ένα γεύμα. |
 | GET | `/feedback/today` | `{messages:[{id, text}], food_groups_today}`· rule engine 7 ημερών + presenter + ασφάλεια. Δεν περιμένει ποτέ το LLM: αν δεν υπάρχει έτοιμο κείμενο Krikri, δίνει το σταθερό κείμενο και η παραγωγή γίνεται στο παρασκήνιο (φαίνεται σε επόμενο GET). Με ανοιχτό safety alert: κανένα μήνυμα. `food_groups_today`: μόνο ομάδες με `shown=true`, στη σειρά εμφάνισης. |
 | GET | `/cards` | `[{id, tier, day, opened}]`. |
 | POST | `/cards/{id}/open` | Ξένη κάρτα `404`. |
-| POST | `/ask` | Βοηθός (S13), `{question ≤ 300}` → `{kind, text, sources?, helplines?, suggestions?}`. Με `ASK_ENABLED=false`: `501`. `429 ask_limit` μετά το ημερήσιο όριο· `503 {"ask_busy": true}` / `503 {"ask_unavailable": true}`. |
+| POST | `/ask` | Βοηθός (S13), `{question ≤ 300}` → `{kind, text, sources?, helplines?, suggestions?, help_token?}`. `helplines` (μόνο στο `support`): 1056, 116111, 11525 και, με αυτοτραυματισμό, 1018 πρώτο· ποτέ 112 (Απόφαση 14). `help_token`: μόνο σε `support` κατηγορίας high και με `RISK_AUTO_ALERTS_ENABLED=true` (24 ώρες, μία χρήση, για το `POST /me/help-message`). `parts` (μόνο στο `answer`, 2026-12-17): το ίδιο κείμενο σε μηνύματα συζήτησης (ολόκληρες προτάσεις, έως 2 / 320 χαρακτήρες το καθένα, `" ".join(parts) == text`)· το PWA τα δείχνει ένα-ένα με «πληκτρολογεί…», και νέα ερώτηση διακόπτει τη ροή («Πες μου τα υπόλοιπα» από τη μνήμη). Η απάντηση ελέγχεται ολόκληρη: έως 900 χαρακτήρες / 8 προτάσεις· αν περνά μόνο το μήκος, κρατιούνται οι πρώτες ολόκληρες προτάσεις, αλλιώς δεύτερη κλήση με οδηγία για μικρότερη απάντηση. `kind: clarify` (2026-12-17): η ερώτηση δεν έγινε κατανοητή (ασαφής, πολύ σύντομη ή χωρίς πηγή) → ζητά να γραφτεί αλλιώς, με `suggestions`. Πριν από την αναζήτηση η ερώτηση περνά από `ai_pipeline/rag/query_understanding.py` (greeklish, ορθογραφικά λάθη, «Τι έχουν οι φακές» → ερώτηση για θρεπτικά συστατικά)· audit `query_rule`, `query_clear`, `greeklish`, `rewritten_used`. Ο έλεγχος κινδύνου (`support` / `sensitive`) διαβάζει το `data/risk_lexicon.json` (ρίζες λέξεων, κλίσεις, greeklish, φωνητική αντιστοίχιση για ορθογραφικά λάθη)· με `RISK_AUTO_ALERTS_ENABLED=true` γράφει και `risk_signal` / αυτόματο alert (βλ. `/meals/text`). Με `ASK_ENABLED=false`: `501`. `429 ask_limit` μετά το ημερήσιο όριο· `503 {"ask_busy": true}` / `503 {"ask_unavailable": true}`. |
 
 ### Προτάσεις (`/meals/photo`, `/meals/text`)
 
@@ -83,18 +86,36 @@ offline).
 | `{"ask_busy": true}` | `ask_busy` | «Ο βοηθός απαντά σε κάποιον άλλον…» |
 | οτιδήποτε άλλο (π.χ. `{"ask_unavailable": true}`) | `service_unavailable` | γενικό· στον Βοηθό «Ο βοηθός δεν είναι διαθέσιμος…» |
 
-## Admin (`X-Admin-Token`, μόνο από το VPN του ΑΠΘ μέσω Nginx)
+## Κονσόλα ερευνητών (`/admin/*`, Απόφαση 2026-12-13, `docs/admin_console.md`)
+
+**Είσοδος σε δύο βήματα, μόνο από τα δίκτυα `ADMIN_ALLOWED_CIDRS`** (VPN του ΑΠΘ· Nginx `allow/deny` και ξανά ο backend):
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/admin/alerts?status=` | Κωδικός, είδος (`safety` / `operational`), κατηγορία, κατάσταση. `status=new\|in_progress\|closed` για τις καρτέλες. |
-| GET | `/admin/alerts/{id}` | Το alert και το χρονολόγιό του: `events:[{event, from_status, to_status, at}]`, `event = created \| status_changed \| note_updated`. Χωρίς το κείμενο της σημείωσης. |
-| POST | `/admin/alerts/{id}/status` | `{status, note}`· κλείσιμο ενός safety alert επαναφέρει την ανατροφοδότηση. Γράφει γεγονός στο χρονολόγιο. |
-| GET | `/admin/participants` | `[{participant_id, arm, active, enrolled_on, study_ended, photo_suspended_until}]`. |
-| POST | `/admin/participants/{id}/deactivate` | Ανάκληση μέσω της ομάδας: `active=false`, ακύρωση όλων των tokens (τα δεδομένα μένουν· η διαγραφή από την εφαρμογή είναι το `POST /me/withdraw`). |
-| GET | `/admin/photo-suspensions` | Κωδικός, έως πότε, πλήθος απορρίψεων. Το πλήθος είναι το `n_rejections` του payload του `photo_suspended` (γράφεται τη στιγμή της αναστολής)· ποτέ μέτρηση των `photo_rejected`. |
-| GET | `/admin/withdrawals` | Ανακλήσεις από την εφαρμογή: `[{participant_id, withdrawn_at}]` (από τον πίνακα `withdrawals`), για να καταστρέψει ο Κύριος Ερευνητής την αντιστοίχιση ονόματος ↔ κωδικού και τα έντυπα. Τίποτα άλλο για τον συμμετέχοντα. |
-| GET | `/admin/system-status` | `photo_components` (`real` / `missing` per component), `versions` (sha256 of the reference CSVs and food tables, `rag_sources.csv`, prompt/presenter versions, models), `services` (`db`, `llm`, `photo_pipeline` `available` / `unavailable`, `last_card_job`), `foods` (`rows`, `loggable`, `excluded`) and `dataset_versions` (one row per loaded food CSV). Κανένα δεδομένο συμμετέχοντα. |
+| POST | `/auth/login` | Το ίδιο endpoint με το παιδί. Κλειδί **προσωπικού** (28 χαρακτήρες, `scripts/staff.py`) από επιτρεπόμενο δίκτυο → `{"mfa_required": true, "mfa_token", "expires_in": 300}` (JWT `aud=staff_mfa`, μίας χρήσης, 5 λεπτά). Από άλλο δίκτυο, ανενεργός ή κλειδωμένος λογαριασμός, ή χωρίς `STAFF_TOTP_KEY`: **το ίδιο `401`** με ένα λάθος κλειδί (audit `staff_login_denied {staff_id, reason}`). |
+| POST | `/auth/staff/totp` | `{mfa_token, code}` → `{access_token, token_type, expires_in, role}` (JWT `aud=admin`, `sub`=staff_id, `ADMIN_TOKEN_TTL_MINUTES`, προεπιλογή 30). Κωδικός TOTP 6 ψηφίων, ±1 βήμα 30 s, κάθε βήμα μία φορά. `401 invalid_code` (λάθος κωδικός)· `401 mfa_expired` (έληξε, ήδη χρησιμοποιημένο, άλλο δίκτυο, ανενεργός)· `429 staff_locked` + `Retry-After` μετά από `STAFF_TOTP_MAX_FAILURES` (5) λάθη → κλείδωμα `STAFF_LOCK_MINUTES` (15). |
+
+Τα tokens δεν ανταλλάσσονται: token παιδιού (χωρίς `aud`) στο `/admin/*` → `401`· token κονσόλας στα endpoints του
+παιδιού → `401`. Ο ρόλος διαβάζεται από τη βάση σε κάθε αίτημα (ο ρόλος του token είναι μόνο για το UI). Αίτημα από
+δίκτυο εκτός `ADMIN_ALLOWED_CIDRS` → `403 forbidden`· ρόλος χωρίς δικαίωμα → `403 forbidden_role`. Κάθε ενέργεια
+γράφει το `staff_id` στο payload του `audit_log` (`participant_id` NULL για τα γεγονότα εισόδου).
+
+| Method | Path | Ρόλος | Notes |
+|---|---|---|---|
+| GET | `/admin/me` | pi, oncall | `{label, role}`. |
+| GET | `/admin/alerts?status=&severity=&category=&limit=&offset=` | pi, oncall | Νεότερα πρώτα. `[{id, participant_id, kind, category, severity, source, blocks_feedback, status, note, created_at, updated_at, read, help_messages_count}]`. `read`: αυτός ο λογαριασμός το άνοιξε μετά την τελευταία δραστηριότητα (δημιουργία, νέο σήμα, μήνυμα παιδιού)· `help_messages_count`: μόνο πλήθος. `severity`: `high` / `medium`· `source`: `auto` (έλεγχος κινδύνου) / `manual` (CLI)· `blocks_feedback`: κρατά την ανατροφοδότηση όσο είναι ανοιχτό. Σύνολο στο header `X-Total-Count`. `limit` 1–200 (προεπιλογή 50). |
+| GET | `/admin/alerts/{id}` | pi, oncall | Το alert, `help_messages:[{at, text}]` (το μήνυμα του ίδιου του παιδιού προς την ομάδα· audit `help_messages_viewed {alert_id, staff_id, count}`) και `events:[{event, from_status, to_status, at, actor_role, count}]`, `event = created \| status_changed \| note_updated \| repeat_signal \| escalated \| help_message`. Το σημειώνει αναγνωσμένο για τον λογαριασμό. **Μόνο ρόλος** (`pi` / `oncall` / `system`), ποτέ label ή staff_id· καμία σημείωση ανά γεγονός (μία σημείωση στο alert). `count`: μόνο στο `repeat_signal`, σήματα συνολικά. |
+| POST | `/admin/alerts/{id}/status` | pi, oncall | `{status: in_progress \| closed, note?}` («Ανέλαβα» / «Κλείσιμο»· `new` → `422`). Κλείσιμο επαναφέρει την ανατροφοδότηση. Audit `alert_status_changed {alert_id, from, to, staff_id}`. |
+| POST | `/admin/alerts/{id}/escalate` | pi, oncall | Κλιμάκωση alert μεσαίας προτεραιότητας: `blocks_feedback=true`, γεγονός `escalated`, audit `alert_escalated {alert_id, staff_id}`. Κλειστό → `409 alert_closed`. |
+| POST | `/admin/alerts/{id}/unread` | pi, oncall | Σήμανση ως μη αναγνωσμένο, μόνο για τον λογαριασμό που το ζητά. → `204`. |
+| GET | `/admin/system-status` | pi, oncall | `jobs` (τελευταία εκτέλεση κάθε εργασίας από το `job_runs`), `alert_email` (`{enabled, pending, retrying, failed}`: μόνο πλήθη), `risk` (`{auto_alerts_enabled, lexicon_version, medium_threshold, medium_window_days}`), `photo_components` (`real` / `missing`), `versions` (sha256 των CSV, `rag_sources.csv`, prompt/presenter, μοντέλα), `services` (`db`, `llm`, `photo_pipeline`, `last_card_job`), `foods`, `dataset_versions`. Κανένα δεδομένο συμμετέχοντα. |
+| GET | `/admin/participants` | pi | `[{participant_id, arm, active, enrolled_on, study_ended, photo_suspended_until}]`. |
+| POST | `/admin/participants/{id}/deactivate` | pi | Ανάκληση μέσω της ομάδας: `active=false`, ακύρωση όλων των tokens (τα δεδομένα μένουν· η διαγραφή από την εφαρμογή είναι το `POST /me/withdraw`). Audit με `staff_id`. |
+| GET | `/admin/photo-suspensions` | pi | Κωδικός, έως πότε, πλήθος απορρίψεων (το `n_rejections` του `photo_suspended`· ποτέ μέτρηση των `photo_rejected`). |
+| POST | `/admin/photo-suspensions/{participant_id}/lift` | pi | Άρση: η αναστολή λήγει τώρα, το μέτρημα των απορρίψεων ξεκινά από την αρχή. Χωρίς ενεργή αναστολή → `404 not_suspended`. Audit `photo_suspension_lifted {staff_id}`. |
+| GET | `/admin/withdrawals` | pi | Ανακλήσεις από την εφαρμογή: `[{participant_id, withdrawn_at}]`, για να καταστρέψει ο Κύριος Ερευνητής την αντιστοίχιση ονόματος ↔ κωδικού. Audit `withdrawals_viewed {staff_id, rows}`. |
+
+Η εξαγωγή δεδομένων μένει **μόνο CLI** (Κύριος Ερευνητής). Δεν υπάρχει endpoint για A04 (dpia.md:65).
 
 Κανένα admin endpoint δεν επιστρέφει γεύματα ή κείμενα παιδιών.
 
@@ -141,7 +162,7 @@ services δεν εκθέτουν τίποτα (`docs/database.md`, «Who reads `
 
 ## Δεν υπάρχουν ακόμα
 
-Logout (το token λήγει μόνο του· ανάκληση με το admin deactivate ή, από τον ίδιο τον συμμετέχοντα, με το `POST /me/withdraw`), `/game/*` (decks, μάχες: the game will be a
+Logout του παιδιού (το token λήγει μόνο του· ανάκληση με το admin deactivate ή, από τον ίδιο τον συμμετέχοντα, με το `POST /me/withdraw`· η κονσόλα κάνει έξοδο σβήνοντας το token στον browser), `/game/*` (decks, μάχες: the game will be a
 JavaScript framework later; no API is designed). Κατάλογος καρτών (`/cards/catalog`,
 περιεχόμενο κάρτας): μόνο πρόταση, `docs/card_catalog_proposal.md`. Επίσης εκτός: Αποστολές, αποτελέσματα παιχνιδιού.
 **Επεξεργασία γεύματος δεν θα υπάρξει** (Απόφαση 2026-12-10): διόρθωση = διαγραφή τροφίμου/γεύματος σήμερα και νέα

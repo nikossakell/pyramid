@@ -1,4 +1,4 @@
-"""Κάρτες (νυχτερινή εργασία idempotent, μόνο ομάδα παρέμβασης), /cards, admin (X-Admin-Token, χωρίς γεύματα), /ask 501,
+"""Κάρτες (νυχτερινή εργασία idempotent, μόνο ομάδα παρέμβασης), /cards, admin (token κονσόλας, χωρίς γεύματα), /ask 501,
 scripts/create_alert.py."""
 import importlib.util
 import json
@@ -8,13 +8,12 @@ from pathlib import Path
 import pytest
 
 from app.core.clock import utcnow
-from app.db.models import Alert, AlertEvent, AuditLog, CardDrop, DayStatus, JobRun, Meal, MealItem, Participant
+from app.db.models import Alert, AlertEvent, AuditLog, CardDrop, DayStatus, JobRun, Meal, MealItem, Participant, Staff
 from app.jobs import daily_card_drops
 from app.services.card_service import run_card_drops
 
 from .conftest import SECRETS, add_participant, assert_no_numbers, login
 
-ADMIN = {"X-Admin-Token": SECRETS["ADMIN_TOKEN"]}
 ROOT = Path(__file__).resolve().parents[3]
 DAY = date(2026, 11, 9)
 
@@ -111,7 +110,9 @@ def test_card_job_cli(app, db, capsys, tmp_path):
     for _ in range(2):
         assert daily_card_drops.main(["--date", DAY.isoformat()], settings=settings) == 0
     out = capsys.readouterr().out.strip().splitlines()
-    assert out == [f"day={DAY.isoformat()} participants=1 new_cards=3", f"day={DAY.isoformat()} participants=1 new_cards=0"]
+    # COMPLETE_DAY_MODE=auto (προεπιλογή από 2026-12-17): το job τυπώνει και πόσες ημέρες έκλεισε μόνο του
+    assert out == [f"day={DAY.isoformat()} participants=1 new_cards=3 auto_completed=0",
+                   f"day={DAY.isoformat()} participants=1 new_cards=0 auto_completed=0"]
     job_app.state.engine.dispose()
 
 
@@ -162,8 +163,8 @@ ADMIN_CALLS = [("get", "/api/v1/admin/alerts", None),
                ("get", "/api/v1/admin/withdrawals", None)]
 
 
-@pytest.mark.parametrize("headers", [{}, {"X-Admin-Token": "wrong"}, {"X-Admin-Token": ""},
-                                     {"Authorization": f"Bearer {SECRETS['ADMIN_TOKEN']}"}])
+@pytest.mark.parametrize("headers", [{}, {"X-Admin-Token": "wrong"}, {"Authorization": "Bearer wrong"},
+                                     {"Authorization": f"Bearer {SECRETS['JWT_SECRET']}"}])
 def test_admin_requires_token(client, headers):
     for method, url, body in ADMIN_CALLS:
         r = getattr(client, method)(url, headers=headers, **({"json": body} if body else {}))
@@ -176,26 +177,28 @@ def test_child_token_is_not_admin(client, child):
         assert client.get(url, headers=headers).status_code == 401
 
 
-def test_alerts_list_and_status(client, child, db):
+def test_alerts_list_and_status(admin, client, child, db):
     p, _, _ = child
     alert = Alert(participant_id=p.id, kind="safety", category="disordered_eating")
     db.add(alert)
     db.commit()
-    rows = client.get("/api/v1/admin/alerts", headers=ADMIN).json()
+    rows = client.get("/api/v1/admin/alerts", headers=admin).json()
     assert [(r["participant_id"], r["kind"], r["category"], r["status"]) for r in rows] == [
         (str(p.id), "safety", "disordered_eating", "new")]
     assert all(rows[0][k].endswith(("Z", "+00:00")) for k in ("created_at", "updated_at"))   # UTC, όχι αμφίσημο
-    r = client.post(f"/api/v1/admin/alerts/{alert.id}/status", json={"status": "closed", "note": "ok"}, headers=ADMIN)
+    r = client.post(f"/api/v1/admin/alerts/{alert.id}/status", json={"status": "closed", "note": "ok"}, headers=admin)
     assert r.status_code == 200 and r.json()["status"] == "closed" and r.json()["note"] == "ok"
-    assert client.get("/api/v1/admin/alerts", params={"status": "new"}, headers=ADMIN).json() == []
+    assert client.get("/api/v1/admin/alerts", params={"status": "new"}, headers=admin).json() == []
     a = db.query(AuditLog).filter_by(event="alert_status_changed").one()
+    staff_id = a.payload.pop("staff_id")                     # ποιος (λογοδοσία)· δεν εμφανίζεται στην κονσόλα
     assert a.payload == {"alert_id": str(alert.id), "from_status": "new", "to_status": "closed"}
-    assert client.post(f"/api/v1/admin/alerts/{alert.id}/status", json={"status": "done"}, headers=ADMIN).status_code == 422
+    assert staff_id == str(db.query(Staff).one().id)
+    assert client.post(f"/api/v1/admin/alerts/{alert.id}/status", json={"status": "done"}, headers=admin).status_code == 422
 
 
-def test_deactivate_revokes_access(client, child, db):
+def test_deactivate_revokes_access(admin, client, child, db):
     p, key, headers = child
-    r = client.post(f"/api/v1/admin/participants/{p.id}/deactivate", headers=ADMIN)
+    r = client.post(f"/api/v1/admin/participants/{p.id}/deactivate", headers=admin)
     assert r.status_code == 200 and r.json() == {"participant_id": str(p.id), "active": False}
     assert client.get("/api/v1/me", headers=headers).status_code == 401           # token ακυρώθηκε
     assert client.post("/api/v1/auth/login", json={"access_key": key}).status_code == 401
@@ -205,22 +208,22 @@ def test_deactivate_revokes_access(client, child, db):
 
 
 @pytest.mark.parametrize("settings_overrides", [{"fake_photo": True}])
-def test_photo_suspensions_endpoint(client, child):
+def test_photo_suspensions_endpoint(admin, client, child):
     from .photos import dark_jpeg
     p, _, headers = child
     for _ in range(5):
         client.post("/api/v1/meals/photo", content=dark_jpeg(), headers={**headers, "Content-Type": "image/jpeg"})
-    rows = client.get("/api/v1/admin/photo-suspensions", headers=ADMIN).json()
+    rows = client.get("/api/v1/admin/photo-suspensions", headers=admin).json()
     assert len(rows) == 1 and set(rows[0]) == {"participant_id", "suspended_until", "n_rejections"}
     assert rows[0]["participant_id"] == str(p.id) and rows[0]["n_rejections"] == 5
 
 
-def test_admin_responses_contain_no_meals(app, client, child, db):
+def test_admin_responses_contain_no_meals(admin, app, client, child, db):
     p, _, headers = child
     add_day(db, p.id, DAY)
     db.add(Alert(participant_id=p.id, kind="operational", category="device_lost"))
     db.commit()
-    dump = json.dumps([client.get(url, headers=ADMIN).json() for _, url, _ in ADMIN_CALLS if _ == "get"],
+    dump = json.dumps([client.get(url, headers=admin).json() for _, url, _ in ADMIN_CALLS if _ == "get"],
                       ensure_ascii=False)
     for forbidden in ("lentils", "Φακές", "milk", "meal", "food", "grams", "portion", "text"):
         assert forbidden not in dump
@@ -274,22 +277,24 @@ def _events(db, alert_id):
             db.query(AlertEvent).filter_by(alert_id=alert_id).order_by(AlertEvent.id)]
 
 
-def test_alert_timeline(client, child, db):
+def test_alert_timeline(admin, client, child, db):
     p, _, _ = child
     alert = alert_service.create_alert(db, p.id, "safety", "disordered_eating")
     db.commit()
     assert _events(db, alert.id) == [("created", None, "new")]
     url = f"{ALERTS}/{alert.id}"
 
-    assert client.post(f"{url}/status", json={"status": "in_progress"}, headers=ADMIN).status_code == 200
-    assert client.post(f"{url}/status", json={"status": "in_progress", "note": SECRET_NOTE}, headers=ADMIN).status_code == 200
-    assert client.post(f"{url}/status", json={"status": "in_progress", "note": SECRET_NOTE}, headers=ADMIN).status_code == 200
-    assert client.post(f"{url}/status", json={"status": "closed", "note": "τέλος"}, headers=ADMIN).status_code == 200
+    assert client.post(f"{url}/status", json={"status": "in_progress"}, headers=admin).status_code == 200
+    assert client.post(f"{url}/status", json={"status": "in_progress", "note": SECRET_NOTE}, headers=admin).status_code == 200
+    assert client.post(f"{url}/status", json={"status": "in_progress", "note": SECRET_NOTE}, headers=admin).status_code == 200
+    assert client.post(f"{url}/status", json={"status": "closed", "note": "τέλος"}, headers=admin).status_code == 200
 
-    r = client.get(url, headers=ADMIN)
+    r = client.get(url, headers=admin)
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"id", "participant_id", "kind", "category", "status", "note", "created_at", "updated_at", "events"}
+    assert set(body) == {"id", "participant_id", "kind", "category", "severity", "source", "blocks_feedback", "status",
+                         "note", "created_at", "updated_at", "events", "read", "help_messages", "help_messages_count"}
+    assert (body["severity"], body["source"], body["blocks_feedback"]) == ("high", "manual", True)
     assert (body["status"], body["note"], body["participant_id"]) == ("closed", "τέλος", str(p.id))
     assert [(e["event"], e["from_status"], e["to_status"]) for e in body["events"]] == [
         ("created", None, "new"),
@@ -298,22 +303,23 @@ def test_alert_timeline(client, child, db):
         #                                                   τρίτη κλήση: τίποτα δεν άλλαξε -> κανένα γεγονός
         ("status_changed", "in_progress", "closed"),
         ("note_updated", None, "closed")]
-    assert all(set(e) == {"event", "from_status", "to_status", "at"} for e in body["events"])
+    assert all(set(e) == {"event", "from_status", "to_status", "at", "actor_role", "count"} for e in body["events"])
+    assert [e["actor_role"] for e in body["events"]][1:] == ["pi"] * (len(body["events"]) - 1)   # ρόλος, ποτέ label
     assert all(e["at"].endswith(("Z", "+00:00")) for e in body["events"])
     assert [e["at"] for e in body["events"]] == sorted(e["at"] for e in body["events"])
     assert SECRET_NOTE not in json.dumps(body["events"], ensure_ascii=False)          # η σημείωση ποτέ στο γεγονός
     stored = json.dumps([[a.event, a.payload] for a in db.query(AuditLog)], ensure_ascii=False)
     assert SECRET_NOTE not in stored                                                  # ούτε στο audit
-    assert client.get(f"{ALERTS}/00000000-0000-0000-0000-000000000000", headers=ADMIN).status_code == 404
-    assert client.get(f"{ALERTS}/not-a-uuid", headers=ADMIN).status_code == 422
+    assert client.get(f"{ALERTS}/00000000-0000-0000-0000-000000000000", headers=admin).status_code == 404
+    assert client.get(f"{ALERTS}/not-a-uuid", headers=admin).status_code == 422
 
 
-def test_alert_created_before_the_timeline_has_no_events(client, child, db):
+def test_alert_created_before_the_timeline_has_no_events(admin, client, child, db):
     p, _, _ = child
     old = Alert(participant_id=p.id, kind="operational", category="device_lost")     # όπως πριν από τη μετάβαση 004
     db.add(old)
     db.commit()
-    assert client.get(f"{ALERTS}/{old.id}", headers=ADMIN).json()["events"] == []
+    assert client.get(f"{ALERTS}/{old.id}", headers=admin).json()["events"] == []
 
 
 def test_alert_events_are_append_only_in_the_orm(child, db):
@@ -347,7 +353,7 @@ def test_record_event_accepts_only_known_values(child, db):
             alert_service.record_event(db, alert, **bad)                              # καμία θέση για ελεύθερο κείμενο
 
 
-def test_alert_tabs_by_status(client, child, db):
+def test_alert_tabs_by_status(admin, client, child, db):
     p, _, _ = child
     made = {}
     for status in ("new", "in_progress", "closed", "new"):
@@ -357,10 +363,10 @@ def test_alert_tabs_by_status(client, child, db):
         db.commit()
         made.setdefault(status, []).append(str(alert.id))
     for status, ids in made.items():
-        rows = client.get(ALERTS, params={"status": status}, headers=ADMIN).json()
+        rows = client.get(ALERTS, params={"status": status}, headers=admin).json()
         assert sorted(r["id"] for r in rows) == sorted(ids) and {r["status"] for r in rows} == {status}
-    assert len(client.get(ALERTS, headers=ADMIN).json()) == 4
-    assert client.get(ALERTS, params={"status": "open"}, headers=ADMIN).status_code == 422
+    assert len(client.get(ALERTS, headers=admin).json()) == 4
+    assert client.get(ALERTS, params={"status": "open"}, headers=admin).status_code == 422
 
 
 def test_create_alert_cli_writes_the_created_event(tmp_path):
@@ -384,7 +390,7 @@ def test_create_alert_cli_writes_the_created_event(tmp_path):
 PARTICIPANTS = "/api/v1/admin/participants"
 
 
-def test_participants_list(app, client, db):
+def test_participants_list(admin, app, client, db):
     n = app.state.settings.STUDY_DURATION_DAYS
     from app.core.clock import local_today
     today = local_today(app.state.settings.tz, utcnow())
@@ -398,7 +404,7 @@ def test_participants_list(app, client, db):
     db.commit()
     add_day(db, a.id, today)
 
-    rows = client.get(PARTICIPANTS, headers=ADMIN).json()
+    rows = client.get(PARTICIPANTS, headers=admin).json()
     assert [r["participant_id"] for r in rows] == [str(x.id) for x in (control, ended, a, gone)]   # κατά ημερομηνία εγγραφής
     assert all(set(r) == {"participant_id", "arm", "active", "enrolled_on", "study_ended", "photo_suspended_until"}
                for r in rows)
@@ -418,16 +424,20 @@ def test_participants_list(app, client, db):
 STATUS = "/api/v1/admin/system-status"
 
 
-def test_system_status_without_models(app, client, child, db):
+def test_system_status_without_models(admin, app, client, child, db):
     from app.services.food_catalog import sha256_file
     p, _, _ = child
     add_day(db, p.id, DAY)
     alert_service.create_alert(db, p.id, "safety", "disordered_eating", note=SECRET_NOTE)
     db.commit()
-    r = client.get(STATUS, headers=ADMIN)
+    r = client.get(STATUS, headers=admin)
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"photo_components", "versions", "services", "foods", "dataset_versions"}
+    assert set(body) == {"jobs", "alert_email", "risk", "photo_components", "versions", "services", "foods",
+                         "dataset_versions"}
+    assert body["jobs"] == [] and body["alert_email"] == {"enabled": False, "pending": 1, "retrying": 0, "failed": 0}
+    assert body["risk"] == {"auto_alerts_enabled": False, "lexicon_version": "risk-lexicon-0.3-draft",
+                            "medium_threshold": 3, "medium_window_days": 7}
     assert body["foods"] == {"rows": 24, "loggable": 24, "excluded": 0}
     assert sorted(d["table_name"] for d in body["dataset_versions"]) == sorted(
         ["food_sources", "nutrients", "foods", "food_nutrients", "food_portions", "food_aliases",
@@ -452,7 +462,7 @@ def test_system_status_without_models(app, client, child, db):
 
 @pytest.mark.parametrize("settings_overrides", [{"fake_photo": True, "LLM_BASE_URL": "http://llm.internal:8080/v1",
                                                  "LLM_MODEL": "krikri-test"}])
-def test_system_status_services(app, client, db):
+def test_system_status_services(admin, app, client, db):
     calls = []
 
     def probe(base_url, model, timeout_s):
@@ -460,7 +470,7 @@ def test_system_status_services(app, client, db):
         return True
 
     app.state.llm_probe = probe
-    body = client.get(STATUS, headers=ADMIN).json()
+    body = client.get(STATUS, headers=admin).json()
     assert calls == [("http://llm.internal:8080/v1", "krikri-test", 2.0)]         # GET /models με timeout 2 s
     assert body["services"]["llm"] == "ok" and body["services"]["photo_pipeline"] == "available"
     assert body["photo_components"] == {"nsfw": "real", "face": "real", "food_gate": "real", "recognizer": "real"}
@@ -469,12 +479,12 @@ def test_system_status_services(app, client, db):
     assert "llm.internal" not in json.dumps(body)                                 # το URL δεν βγαίνει
 
     app.state.llm_probe = lambda base_url, model, timeout_s: False
-    assert client.get(STATUS, headers=ADMIN).json()["services"]["llm"] == "unavailable"
+    assert client.get(STATUS, headers=admin).json()["services"]["llm"] == "unavailable"
 
     def boom(base_url, model, timeout_s):
         raise RuntimeError("secret detail http://llm.internal")
     app.state.llm_probe = boom
-    r = client.get(STATUS, headers=ADMIN)
+    r = client.get(STATUS, headers=admin)
     assert r.status_code == 200 and r.json()["services"]["llm"] == "unavailable" and "secret detail" not in r.text
 
 
@@ -486,7 +496,7 @@ def test_http_llm_probe_fails_closed_and_fast():
     assert http_llm_probe("not a url", "m", 0.5) is False
 
 
-def test_job_runs_and_last_card_job(app, client, db):
+def test_job_runs_and_last_card_job(admin, app, client, db):
     from app.services.card_service import run_card_job
     settings, catalog = app.state.settings, app.state.catalog_store.current()
     p, _ = add_participant(app, enrollment_date=DAY)
@@ -495,17 +505,17 @@ def test_job_runs_and_last_card_job(app, client, db):
     run = db.query(JobRun).one()
     assert (run.job, run.day, run.status, run.count) == ("daily_card_drops", DAY, "ok", 3)
     assert run.finished_at is not None and run.finished_at >= run.started_at
-    last = client.get(STATUS, headers=ADMIN).json()["services"]["last_card_job"]
+    last = client.get(STATUS, headers=admin).json()["services"]["last_card_job"]
     assert set(last) == {"day", "run_at", "finished_at", "status", "drops"}
     assert (last["day"], last["status"], last["drops"]) == (DAY.isoformat(), "ok", 3)
     assert last["run_at"].endswith(("Z", "+00:00"))
 
     run_card_job(db, catalog, DAY, settings)                                      # δεύτερη εκτέλεση: καμία νέα κάρτα
-    last = client.get(STATUS, headers=ADMIN).json()["services"]["last_card_job"]
+    last = client.get(STATUS, headers=admin).json()["services"]["last_card_job"]
     assert (last["status"], last["drops"]) == ("ok", 0) and db.query(JobRun).count() == 2
 
 
-def test_failed_job_run_is_recorded(app, client, db, monkeypatch):
+def test_failed_job_run_is_recorded(admin, app, client, db, monkeypatch):
     from app.services import card_service
     p, _ = add_participant(app, enrollment_date=DAY)
     add_day(db, p.id, DAY)
@@ -518,19 +528,19 @@ def test_failed_job_run_is_recorded(app, client, db, monkeypatch):
     db.expire_all()
     run = db.query(JobRun).one()
     assert (run.status, run.count) == ("failed", None) and run.finished_at is not None
-    last = client.get(STATUS, headers=ADMIN).json()["services"]["last_card_job"]
+    last = client.get(STATUS, headers=admin).json()["services"]["last_card_job"]
     assert (last["status"], last["drops"]) == ("failed", None)
     assert "exploded" not in json.dumps(last)                                     # κανένα μήνυμα σφάλματος στην έξοδο
 
 
-def test_new_admin_responses_contain_no_meals_or_child_text(app, client, child, db):
+def test_new_admin_responses_contain_no_meals_or_child_text(admin, app, client, child, db):
     p, _, headers = child
     add_day(db, p.id, DAY)
     client.post("/api/v1/meals/text", json={"text": "φακές με ψωμί"}, headers=headers)
     alert = alert_service.create_alert(db, p.id, "operational", "device_lost")
     db.commit()
     for url in (f"{ALERTS}/{alert.id}", PARTICIPANTS, STATUS, f"{ALERTS}?status=new"):
-        r = client.get(url, headers=ADMIN)
+        r = client.get(url, headers=admin)
         assert r.status_code == 200, url
         for forbidden in ("lentils", "spinach", "Φακές", "φακές", "grams", "food_id", "meal_slot", "eaten_on"):
             assert forbidden not in r.text, (url, forbidden)

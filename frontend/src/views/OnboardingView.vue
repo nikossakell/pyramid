@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // S03 Πρώτη χρήση (ΚΡΑΤΑ): 4 βήματα με επιστροφή + επιλογή avatar (C06). Δεν αντικαθιστά τη γραπτή συναίνεση.
 // Βήμα 3: κείμενο φωτογραφίας κατά mockups_delta §3 (D1 = server)· η φράση «δεν φεύγει από το κινητό» δεν υπάρχει.
-// «Ξεκίνα» → PATCH /me {avatar_id}, σημάδι onboarding στη συσκευή, S04.
+// Βήμα 6 (Απόφαση 2026-12-17): «Το αγαπημένο σου φαγητό» από τον κατάλογο, με περιγραφή μόλις διαλεχτεί (μόνο θετικά·
+// ποτέ «βρες κάτι πιο υγιεινό»). Προαιρετικό («Αργότερα»)· αποθηκεύεται στο προφίλ στον server, ΜΙΑ φορά.
+// «Ξεκίνα» → PATCH /me {avatar_id, favourite_food_id}, σημάδι onboarding στη συσκευή, S04.
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
@@ -11,6 +13,8 @@ import AvatarPicker from '@/components/ui/AvatarPicker.vue'
 import LogoMark from '@/components/ui/LogoMark.vue'
 import Icon from '@/components/ui/Icon.vue'
 import { AVATARS } from '@/components/ui/avatars'
+import FavouritePicker from '@/components/profile/FavouritePicker.vue'
+import type { FoodAbout } from '@/api/foods'
 import { ApiError, OFFLINE } from '@/api/client'
 import { PRIVACY_PHOTO_APPROVAL, PRIVACY_PHOTO_COPY } from '@/lib/copy'
 import { useAuthStore } from '@/stores/auth'
@@ -29,24 +33,34 @@ const STEPS = [
   { title: 'Βοηθός AI και βοήθεια', text: 'Ο βοηθός είναι AI, όχι άνθρωπος. Μπορεί να κάνει λάθη. Αν χρειαστείς βοήθεια, πάτα εδώ.' },
 ]
 
-const step = ref(1)                        // 1–4 κείμενα, 5 = avatar
+const step = ref(1)                        // 1–4 κείμενα, 5 = avatar, 6 = αγαπημένο φαγητό
 const avatar = ref<string | null>(null)
+const favourite = ref<FoodAbout | null>(null)
 const busy = ref(false)
 const isAvatarStep = computed(() => step.value === 5)
+const isFavStep = computed(() => step.value === 6)
+const isTextStep = computed(() => step.value <= 4)
 
 onMounted(async () => {
   try { await me.load() } catch { /* offline: συνεχίζουμε */ }
   avatar.value = me.avatarId ?? AVATARS[0].id
 })
 
-async function finish(): Promise<void> {
+async function finish(withFavourite = true): Promise<void> {
   busy.value = true
   try {
     if (avatar.value && avatar.value !== me.avatarId) await me.setAvatar(avatar.value)
+    const fav = withFavourite ? favourite.value : null
+    if (fav && !me.favourite) {
+      try { await me.setFavourite(fav.food_id) } catch (e) {
+        if (!(e instanceof ApiError && e.status === 409)) throw e         // ορίστηκε ήδη (π.χ. από άλλη συσκευή)
+        await me.load(true).catch(() => {})
+      }
+    }
     auth.markOnboarded()
     router.replace({ name: 'today' })
   } catch (e) {
-    if (e instanceof ApiError && e.status === OFFLINE) ui.toast('Χρειάζεται σύνδεση για να αποθηκευτεί το avatar. Δοκίμασε ξανά.', 'error')
+    if (e instanceof ApiError && e.status === OFFLINE) ui.toast('Χρειάζεται σύνδεση για να αποθηκευτούν οι επιλογές σου. Δοκίμασε ξανά.', 'error')
     else if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) ui.toast('Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.', 'error')
   } finally {
     busy.value = false
@@ -59,7 +73,7 @@ async function finish(): Promise<void> {
     <TopBar :avatar="false" />
     <span v-if="step === 4" class="help-ring" aria-hidden="true" />
     <main class="screen__body body">
-      <template v-if="!isAvatarStep">
+      <template v-if="isTextStep">
         <StepDots :total="4" :current="step" />
 
         <div class="hero" :class="{ 'hero--dark': step === 3 }">
@@ -84,17 +98,29 @@ async function finish(): Promise<void> {
         </div>
       </template>
 
-      <template v-else>
+      <template v-else-if="isAvatarStep">
         <h2 class="t-display title">Διάλεξε avatar</h2>
         <p class="lead muted">Θα εμφανίζεται πάνω δεξιά. Μπορείς να το αλλάξεις όποτε θες.</p>
         <AvatarPicker v-model="avatar" />
+      </template>
+
+      <template v-else>
+        <h2 class="t-display title">Το αγαπημένο σου φαγητό</h2>
+        <p v-if="me.favourite" class="lead">Το έχεις ήδη διαλέξει: <b>{{ me.favourite.name_el }}</b>.</p>
+        <template v-else>
+          <p class="lead muted">Ποιο φαγητό σού αρέσει πιο πολύ; Θα σου πούμε τι σου δίνει. Το διαλέγεις μία φορά.</p>
+          <FavouritePicker v-model="favourite" />
+        </template>
       </template>
     </main>
 
     <footer class="screen__footer row">
       <AppButton v-if="step > 1" variant="secondary" :block="false" class="back" @click="step--">Πίσω</AppButton>
-      <AppButton v-if="!isAvatarStep" @click="step++">Επόμενο</AppButton>
-      <AppButton v-else :loading="busy" @click="finish">Ξεκίνα</AppButton>
+      <AppButton v-if="!isFavStep" @click="step++">Επόμενο</AppButton>
+      <template v-else>
+        <AppButton v-if="!favourite && !me.favourite" variant="secondary" :loading="busy" @click="finish(false)">Αργότερα</AppButton>
+        <AppButton v-else :loading="busy" @click="finish()">Ξεκίνα</AppButton>
+      </template>
     </footer>
   </div>
 </template>

@@ -26,12 +26,12 @@ alembic/      001 αρχικό σχήμα · 002 meals.client_meal_id · 003 day
 
 | | |
 |---|---|
-| Χωρίς token | `GET /health` · `POST /auth/login` (429 με `Retry-After`· 403 `not_yet_available` / `{"study_ended": true}`) |
-| Παιδί | `GET` `PATCH /me` (`photo_status`) · `GET /food-groups` · `GET /foods/search?q=&group=` |
+| Χωρίς token | `GET /health` · `GET /clock` · `POST /auth/login` (429 με `Retry-After`· 403 `not_yet_available` / `{"study_ended": true}`) |
+| Παιδί | `GET` `PATCH /me` (`photo_status`, `favourite_food`) · `GET /food-groups` · `GET /foods/search?q=&group=` · `GET /foods/{food_id}/about` |
 | Γεύματα | `POST /meals/photo` · `POST /meals/text` (προτάσεις με `alternatives`) · `POST /meals/confirm` (idempotent με `client_meal_id`) · `GET /meals` · `DELETE /meals/{meal_id}` · `DELETE /meals/{meal_id}/items/{item_id}` (μόνο σήμερα, αλλιώς `409 meal_locked`) |
 | Ημέρες | `GET /days?from=&to=` · `POST /days/{day}/complete` |
 | Ανατροφοδότηση, κάρτες | `GET /feedback/today` · `GET /cards` · `POST /cards/{card_id}/open` · `POST /ask` (501) |
-| Admin (`X-Admin-Token`) | `GET /admin/alerts?status=` · `GET /admin/alerts/{id}` (χρονολόγιο) · `POST /admin/alerts/{id}/status` · `GET /admin/participants` · `POST /admin/participants/{id}/deactivate` · `GET /admin/photo-suspensions` · `GET /admin/system-status` |
+| Κονσόλα (κλειδί προσωπικού + TOTP, [`docs/admin_console.md`](../docs/admin_console.md)) | `POST /auth/login` → `POST /auth/staff/totp` · `GET /admin/me` · `GET /admin/alerts?status=&severity=&category=&limit=&offset=` · `GET /admin/alerts/{id}` (χρονολόγιο) · `POST /admin/alerts/{id}/status` · `POST /admin/alerts/{id}/escalate` · `GET /admin/system-status` · μόνο pi: `GET /admin/participants` · `POST /admin/participants/{id}/deactivate` · `GET /admin/photo-suspensions` · `POST /admin/photo-suspensions/{participant_id}/lift` · `GET /admin/withdrawals` |
 
 ## Local test with Swagger (development)
 
@@ -49,8 +49,10 @@ cd backend && ENVIRONMENT=development uvicorn app.main:app --reload --no-access-
    have today's date and a new `client_meal_id`; a second Execute with the same body → `200`, `created: false`),
    `/days`, `/days/{day}/complete`, `/feedback/today`, `/cards`. `/meals/photo` needs the models
    (`PHOTO_CONTENT_FILTER=real`, `PHOTO_RECOGNIZER=olivegemma`, `make models`); without them it returns `503`.
-4. **Authorize** → `AdminToken` with `ADMIN_TOKEN` → `/admin/system-status` (food rows, `dataset_versions`),
-   `/admin/participants`, `/admin/alerts`.
+4. Console: create a **test** staff account with your own authenticator (`make staff-create LABEL=dev-pi ROLE=pi`,
+   needs `STAFF_TOTP_KEY` in `.env`, see `docs/admin_console.md`), `POST /api/v1/auth/login` with its key from
+   `127.0.0.1` → `mfa_token` → `POST /api/v1/auth/staff/totp` with the 6-digit code → **Authorize** → `AdminJWT` →
+   `/admin/system-status` (food rows, `dataset_versions`, jobs, email outbox), `/admin/participants`, `/admin/alerts`.
 
 `make smoke` (`scripts/smoke_test.sh`) runs the same path with `curl` in a temporary database `pyramid_smoke_<timestamp>` (created, migrated, seeded, its own backend and participant, dropped at the end, also on failure); it never touches the development database and fails on any unexpected status.
 
@@ -90,7 +92,12 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 |---|---|---|
 | `ENVIRONMENT` | — (**υποχρεωτικό**) | `development` / `test` / `production`. Χωρίς αυτό η εφαρμογή, τα scripts (`create_participant.py`, `create_alert.py`) και η νυχτερινή εργασία δεν ξεκινούν |
 | `DATABASE_URL` | — | `postgresql+psycopg://...` (production), `sqlite:///...` (τοπικά) |
-| `JWT_SECRET`, `ACCESS_KEY_PEPPER`, `ADMIN_TOKEN` | — | ≥ 32 χαρακτήρες σε production |
+| `JWT_SECRET`, `ACCESS_KEY_PEPPER` | — | ≥ 32 χαρακτήρες σε production |
+| `STAFF_TOTP_KEY` | — | κλειδί Fernet για τα μυστικά TOTP της κονσόλας (υποχρεωτικό σε production· `docs/admin_console.md`) |
+| `ADMIN_ALLOWED_CIDRS` | `127.0.0.1/32,::1/128` | δίκτυα της κονσόλας (στην εγκατάσταση: τα ranges του VPN του ΑΠΘ) |
+| `ADMIN_TOKEN_TTL_MINUTES` | 30 | διάρκεια σύνδεσης στην κονσόλα |
+| `RISK_AUTO_ALERTS_ENABLED` | `false` | αυτόματα alerts κινδύνου (`data/risk_lexicon.json`)· ενεργό μόνο μετά την έγκριση του λεξικού από τον παιδίατρο |
+| `ALERT_EMAIL_ENABLED` | `false` | email για τα alerts (`SMTP_*`, `ALERT_EMAIL_TO`· STARTTLS υποχρεωτικό) |
 | `ACCESS_TOKEN_TTL_MINUTES` | 720 | ΠΡΟΣΧΕΔΙΟ |
 | `LOGIN_MAX_FAILURES` / `LOGIN_WINDOW_MINUTES` | 30 / 15 | ανά IP, in-memory (ένας worker) |
 | `CONTROL_ACCESS_FROM` | κενό | ομάδα ελέγχου: 403 μέχρι αυτή την ημέρα |
@@ -108,7 +115,7 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 | `DATABASE_URL` | dev: `127.0.0.1:5432/pyramid` | τρόφιμα, θρεπτικά, μερίδες, συνώνυμα και label map είναι στη βάση (migration 005, `make seed`)· χωρίς τρόφιμα: `/health` `foods: empty`, 503 `foods_unavailable` |
 | `DISPLAY_FOOD_GROUPS_CSV` | `display_food_groups.csv` | ΠΡΟΣΧΕΔΙΟ: ετικέτες, `shown`, σειρά των 16 ομάδων (11 + 5 classification-only, shown=false) |
 | `MEAL_BACKDATE_DAYS` | 1 | ΠΡΟΣΧΕΔΙΟ |
-| `COMPLETE_DAY_MODE` / `AUTO_COMPLETE_MIN_MEALS` | `declared` / 2 | ΠΡΟΣΧΕΔΙΟ, ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: `auto` = και η νυχτερινή εργασία |
+| `COMPLETE_DAY_MODE` / `AUTO_COMPLETE_MIN_MEALS` | `auto` / 2 | Απόφαση 2026-12-17: η μέρα γίνεται πλήρης μόνη της όταν περάσει με ≥ 2 γεύματα (νυχτερινή εργασία και `GET /days`)· το PWA δεν έχει πια κουμπί δήλωσης. `declared` = μόνο με `POST /days/{day}/complete` |
 | `EVALUATION_WINDOW_DAYS` | 7 | ΠΡΟΣΧΕΔΙΟ (ο rule engine θέλει ≥ 3 πλήρεις ημέρες) |
 | `LLM_BASE_URL` + `LLM_MODEL` | κενά | Krikri· χωρίς αυτά μόνο σταθερά κείμενα. Το `GET /feedback/today` δεν περιμένει ποτέ το LLM: η παραγωγή γίνεται στο παρασκήνιο και φαίνεται στο επόμενο GET |
 | `PRESENTER_TIMEOUT_SECONDS` / `_MAX_ATTEMPTS` / `_RETRY_INTERVAL_SECONDS` / `_MAX_PENDING` | 20 / 3 / 300 / 20 | ΠΡΟΣΧΕΔΙΟ· `docs/decisions/2026-12-01_krikri_presenter_async.txt` |

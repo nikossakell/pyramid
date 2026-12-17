@@ -15,8 +15,11 @@ eaten_on == σήμερα (APP_TIMEZONE, ρολόι του server). Αλλιώς 
 Πλήρης ημέρα και διαγραφή: αν μετά από διαγραφή (τροφίμου ή γεύματος) η ημέρα έχει λιγότερα από
 MIN_FOODS_FOR_COMPLETE_DAY τρόφιμα, παύει να είναι πλήρης (completed=False, audit day_reopened). Με ≥ 2 τρόφιμα
 μένει πλήρης, ακόμα κι αν έμεινε ένα γεύμα (το όριο των δύο γευμάτων ελέγχεται μόνο στη δήλωση).
-Πλήρης ημέρα (ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ): δήλωση του παιδιού (complete_day, ≥ 1 γεύμα, completed_by=child) και, μόνο με
-COMPLETE_DAY_MODE=auto, η νυχτερινή εργασία (auto_complete_day, ≥ AUTO_COMPLETE_MIN_MEALS γεύματα, completed_by=auto).
+Πλήρης ημέρα (Απόφαση 2026-12-17, COMPLETE_DAY_MODE=auto, προεπιλογή): ημέρα που ΠΕΡΑΣΕ (APP_TIMEZONE) με
+≥ AUTO_COMPLETE_MIN_MEALS γεύματα· τη σημειώνει η νυχτερινή εργασία (auto_complete_day, completed_by=auto) και, για όσες
+δεν πρόλαβε (π.χ. γεύμα που γράφτηκε το πρωί για χθες ή εργασία που δεν έτρεξε), το GET /days (catch_up_auto_complete).
+Η σημερινή ημέρα δεν γίνεται ποτέ πλήρης πριν τελειώσει. Η δήλωση του παιδιού (complete_day, ≥ 2 γεύματα,
+completed_by=child) μένει μόνο στο API (το PWA δεν έχει πια κουμπί).
 Η δήλωση υπερισχύει: ημέρα «auto» που τη δηλώνει το παιδί γίνεται «child»· το αντίστροφο δεν γίνεται ποτέ.
 Τα σφάλματα είναι MealError(status, detail) και τα μετατρέπει σε HTTP το api/.
 """
@@ -245,6 +248,26 @@ def auto_complete_day(db: Session, participant: Participant, day: date, settings
         db.rollback()
         return False
     return True
+
+
+def catch_up_auto_complete(db: Session, participant: Participant, start: date, end: date, settings: Settings,
+                           now: datetime) -> int:
+    """GET /days, μόνο με COMPLETE_DAY_MODE=auto: σημειώνει πλήρεις τις ημέρες του εύρους που ΠΕΡΑΣΑΝ (πριν από σήμερα,
+    APP_TIMEZONE) με ≥ AUTO_COMPLETE_MIN_MEALS γεύματα και δεν είναι ήδη πλήρεις. Πόσες σημείωσε τώρα."""
+    if settings.COMPLETE_DAY_MODE != "auto":
+        return 0
+    last = min(end, local_today(settings.tz, now) - timedelta(days=1))
+    if start > last or (last - start).days >= MAX_LIST_RANGE_DAYS:
+        return 0
+    counts = db.execute(select(Meal.eaten_on, func.count(Meal.id)).where(
+        Meal.participant_id == participant.id, Meal.eaten_on >= start, Meal.eaten_on <= last,
+        Meal.deleted_at.is_(None)).group_by(Meal.eaten_on)).all()
+    candidates = sorted(d for d, n in counts if n >= settings.AUTO_COMPLETE_MIN_MEALS)
+    if not candidates:
+        return 0
+    done = set(db.scalars(select(DayStatus.day).where(DayStatus.participant_id == participant.id,
+                                                      DayStatus.completed.is_(True), DayStatus.day.in_(candidates))))
+    return sum(auto_complete_day(db, participant, d, settings, now) for d in candidates if d not in done)
 
 
 def list_days(db: Session, participant: Participant, start: date, end: date) -> list[tuple[date, bool]]:

@@ -1,4 +1,4 @@
-"""Swagger UI / OpenAPI για demo: Authorize με JWT παιδιού και X-Admin-Token, upload raw image/jpeg, παραδείγματα με
+"""Swagger UI / OpenAPI για demo: Authorize με JWT παιδιού και token κονσόλας, upload raw image/jpeg, παραδείγματα με
 τη σημερινή ημερομηνία. Ποτέ σε production."""
 from zoneinfo import ZoneInfo
 
@@ -28,16 +28,19 @@ def test_swagger_ui_served_with_persistent_authorization(client):
 def test_security_schemes_for_child_and_admin(openapi):
     schemes = openapi["components"]["securitySchemes"]
     assert schemes["ChildJWT"] == {**schemes["ChildJWT"], "type": "http", "scheme": "bearer"}
-    assert schemes["AdminToken"] == {**schemes["AdminToken"], "type": "apiKey", "in": "header", "name": "X-Admin-Token"}
+    assert schemes["AdminJWT"] == {**schemes["AdminJWT"], "type": "http", "scheme": "bearer"}
+    assert "AdminToken" not in schemes
     paths = openapi["paths"]
-    child = {("/api/v1/me", "get"), ("/api/v1/me/withdraw", "post"), ("/api/v1/meals/photo", "post"), ("/api/v1/feedback/today", "get"),
+    child = {("/api/v1/me", "get"), ("/api/v1/me/withdraw", "post"), ("/api/v1/me/help-message", "post"), ("/api/v1/meals/photo", "post"), ("/api/v1/feedback/today", "get"),
              ("/api/v1/cards", "get"), ("/api/v1/ask", "post")}
     for path, method in child:
         assert paths[path][method]["security"] == [{"ChildJWT": []}], path
     for path, ops in paths.items():
         if path.startswith("/api/v1/admin/"):
-            assert all(op["security"] == [{"AdminToken": []}] for op in ops.values()), path
+            assert all(op["security"] == [{"AdminJWT": []}] for op in ops.values()), path
+    assert "security" not in paths["/api/v1/auth/staff/totp"]["post"]
     assert "security" not in paths["/api/v1/auth/login"]["post"] and "security" not in paths["/api/v1/health"]["get"]
+    assert "security" not in paths["/api/v1/clock"]["get"]
 
 
 def test_photo_is_a_raw_jpeg_upload_not_multipart(openapi):
@@ -66,11 +69,13 @@ def test_examples_use_today_and_valid_foods(app, client, openapi, child):
 
 
 def test_every_endpoint_is_documented(openapi):
-    expected = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/me", "/api/v1/me/withdraw", "/api/v1/foods/search", "/api/v1/food-groups", "/api/v1/meals/photo",
+    expected = {"/api/v1/health", "/api/v1/clock", "/api/v1/foods/{food_id}/about", "/api/v1/auth/login", "/api/v1/auth/staff/totp", "/api/v1/me", "/api/v1/me/withdraw", "/api/v1/me/help-message", "/api/v1/foods/search", "/api/v1/food-groups", "/api/v1/meals/photo",
                 "/api/v1/meals/text", "/api/v1/meals/confirm", "/api/v1/meals", "/api/v1/meals/{meal_id}",
                 "/api/v1/meals/{meal_id}/items/{item_id}",
                 "/api/v1/days", "/api/v1/days/{day}/complete", "/api/v1/feedback/today", "/api/v1/cards", "/api/v1/cards/{card_id}/open",
                 "/api/v1/ask", "/api/v1/admin/alerts", "/api/v1/admin/alerts/{alert_id}", "/api/v1/admin/alerts/{alert_id}/status",
+                "/api/v1/admin/alerts/{alert_id}/escalate", "/api/v1/admin/alerts/{alert_id}/unread", "/api/v1/admin/me",
+                "/api/v1/admin/photo-suspensions/{participant_id}/lift",
                 "/api/v1/admin/participants", "/api/v1/admin/system-status",
                 "/api/v1/admin/participants/{participant_id}/deactivate", "/api/v1/admin/photo-suspensions",
                 "/api/v1/admin/withdrawals"}

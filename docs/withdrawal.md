@@ -21,7 +21,8 @@ the app; this deletes the account and the study data. Withdrawal through the res
 1. `audit_log` gets `consent_withdrawn` (participant_id, ts; empty payload).
 2. `withdrawals` gets (participant_id, withdrawn_at). No other columns, no foreign key.
 3. Hard delete of the participant's rows in `meal_items` (soft-deleted ones too), `meals`, `day_status`,
-   `feedback_records`, `card_drops`, and the `participants` row.
+   `feedback_records`, `card_drops`, `help_messages` (the child's messages to the team, decision 2026-12-14), and the
+   `participants` row.
 4. `alerts.participant_id` is set to NULL (migration 007): the safety record and its append-only `alert_events`
    timeline stay, unlinked from the participant in that table.
 

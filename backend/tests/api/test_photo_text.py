@@ -10,7 +10,7 @@ from app.db.models import AuditLog, Meal, MealItem, Participant
 from app.services.photo_pipeline import PhotoPipeline
 from tests.fakes import FakeBrightnessFilter, FakeFaceGate, FakeNsfwFilter, FakeRecognizer
 
-from .conftest import add_participant, assert_no_numbers, login
+from .conftest import add_participant, admin_headers, assert_no_numbers, login
 from .photos import bomb_jpeg, dark_jpeg, jpeg, png
 
 PHOTO, TEXT = "/api/v1/meals/photo", "/api/v1/meals/text"
@@ -426,7 +426,7 @@ def test_no_admin_endpoint_exposes_model_output(app, client, child, db):
     photo = post_photo(client, headers, jpeg()).json()
     text = client.post(TEXT, json={"text": "φακές"}, headers=headers).json()
     _confirm(client, headers, [("lentils", "medium")], photo["analysis_id"])
-    admin = {"X-Admin-Token": "a" * 40}
+    admin = admin_headers(app)
     paths = [path for path, ops in app.openapi()["paths"].items()                 # όλα τα GET του admin
              if path.startswith("/api/v1/admin") and "get" in ops]
     assert "/api/v1/admin/system-status" in paths

@@ -32,11 +32,11 @@
 src/
 ├── main.ts                 createApp + Pinia + router, CSS, καταχώρηση SW (μόνο PROD)
 ├── App.vue                 κέλυφος: SideNav (expanded), OfflineBanner, RouterView, Toast, HelpSheet, M09, Diagnostics· flush ουράς
-├── router/index.ts         διαδρομές, beforeEach → authGuard, onError → S20β, installApiHandlers
+├── router/index.ts         διαδρομές, beforeEach → authGuard (ή, για /admin/*, lazy admin/guard), onError → S20β, installApiHandlers
 ├── router/guard.ts         authGuard (token / onboarding), χωρίς router και browser, ώστε να ελέγχεται σε tests
 ├── api/                    λεπτά modules ανά resource πάνω από τον client
 │   ├── client.ts           fetch wrapper: /api/v1, Bearer, ApiError, 401/403/429, 503 → ένα detail, timeout
-│   ├── auth.ts             POST /auth/login
+│   ├── auth.ts             POST /auth/login (token παιδιού ή, για κλειδί προσωπικού, {mfa_required, mfa_token})
 │   ├── me.ts               GET/PATCH /me, POST /me/withdraw (ανάκληση συγκατάθεσης)
 │   ├── meals.ts            /meals, /days, /meals/photo, /meals/text, /meals/confirm, DELETE γεύματος/τροφίμου·
 │   │                       τύποι, MEAL_SLOTS, PORTIONS, canDeleteMeal
@@ -45,6 +45,16 @@ src/
 │   ├── cards.ts            GET /cards (μόνο λίστα)
 │   ├── ask.ts              POST /ask (Βοηθός), timeout 300 s
 │   └── diagnostics.ts      GET /diagnostics και τύποι σταδίων
+├── admin/                  κονσόλα ερευνητών (Απόφαση 2026-12-13, docs/admin_console.md): ΜΟΝΟ lazy chunks
+│   ├── session.ts          συνεδρία κονσόλας (Pinia `console-session`): token σε μνήμη + sessionStorage `console.session`,
+│   │                       προειδοποίηση 2' πριν τη λήξη, αυτόματη έξοδος· POST /auth/staff/totp
+│   ├── api.ts              fetch για /api/v1/admin/* με το token της κονσόλας (401 → έξοδος, X-Total-Count)
+│   ├── guard.ts            φύλακας ρόλων (oncall: A01–A03· pi: όλα)
+│   ├── copy.ts             κείμενα της κονσόλας [*προς έγκριση], κατηγορίες [*SOP]
+│   ├── console.css         ουδέτερη εμφάνιση, responsive (κινητό: πίνακες → κάρτες κάτω από 720 px, 16 px, στόχοι ≥ 44 px·
+│   │                       μενού σε μία γραμμή με οριζόντια κύλιση, snap, το επιλεγμένο στο κέντρο: ConsoleLayout)
+│   └── ConsoleLayout.vue, AlertsView.vue (A01), AlertDetailView.vue (A02), SystemStatusView.vue (A03),
+│       SuspensionsView.vue (A05), WithdrawalsView.vue (A06)
 ├── stores/                 Pinia (βλ. §4): auth, me, meals, log, queue, ui, chat, diagnostics
 ├── views/                  μία οθόνη ανά διαδρομή (βλ. §3)
 ├── components/
@@ -109,7 +119,15 @@ OfflineBanner.
 | `/study-ended` | study-ended | StudyEndView | S19 | ✓ |
 | `/error` | error | ErrorView | S20β | ✓ |
 | `/not-yet` | not-yet | NotYetOpenView | S21 | ✓ |
+| `/admin` | — | redirect → `console-alerts` (κέλυφος `admin/ConsoleLayout`) | κονσόλα | ✓ (`meta.console`) |
+| `/admin/alerts` | console-alerts | admin/AlertsView | A01 Ειδοποιήσεις (pi, oncall) | ✓ (`meta.console`) |
+| `/admin/alerts/:id` | console-alert | admin/AlertDetailView | A02 Λεπτομέρεια (pi, oncall) | ✓ (`meta.console`) |
+| `/admin/system` | console-system | admin/SystemStatusView | A03 Κατάσταση συστήματος (pi, oncall) | ✓ (`meta.console`) |
+| `/admin/suspensions` | console-suspensions | admin/SuspensionsView | A05 Αναστολές (pi) | ✓ (`meta.console`) |
+| `/admin/withdrawals` | console-withdrawals | admin/WithdrawalsView | A06 Ανακλήσεις (pi) | ✓ (`meta.console`) |
 | `/:pathMatch(.*)*` | — | redirect → `/app` | | |
+
+A04 δεν υπάρχει (dpia.md:65).
 
 **Guards.**
 - `router.beforeEach` → `authGuard` (`router/guard.ts`): συνδεδεμένος στο `/login` → `today` ή `onboarding`· public → περνά· χωρίς έγκυρο token
@@ -118,6 +136,16 @@ OfflineBanner.
   403 `{"study_ended": true}` → logout + `me.clear()` + `/study-ended`· 403 `not_yet_available` → `/not-yet` (ο server
   το δίνει στην ομάδα ελέγχου πριν το `CONTROL_ACCESS_FROM`). 401 με token → `auth.expire()` → M09.
 - `router.onError` (π.χ. αποτυχία φόρτωσης chunk) → `/error`.
+- **Κονσόλα** (`meta.console`): το `beforeEach` φορτώνει lazy το `admin/guard.ts` αντί για το `authGuard`. Χωρίς συνεδρία
+  κονσόλας → `login`· ρόλος χωρίς δικαίωμα → `console-alerts`. Ο server ελέγχει ξανά δίκτυο, token και ρόλο σε κάθε
+  αίτημα. Η είσοδος είναι η ίδια S02: κλειδί προσωπικού → βήμα 6ψήφιου κωδικού στην ίδια οθόνη, σε ξεχωριστό
+  ναυτικό πάνελ («Το κλειδί είναι σωστό», «Βήμα 2 από 2», 6 κουτιά ψηφίων πάνω από ένα input με `inputmode="numeric"`,
+  `autocomplete="one-time-code"`, αντίστροφη μέτρηση, αυτόματη υποβολή στα 6 ψηφία)· λάθος κωδικός, κλείδωμα (429), λήξη βήματος (5' ή
+  `mfa_expired` → πίσω στο κλειδί). Το `admin/session.ts` φορτώνεται μόνο μετά από σωστό κωδικό.
+- Η εφαρμογή του παιδιού δεν έχει σύνδεσμο, κείμενο ή στατικό import της κονσόλας (`tests/console.test.ts`)· το entry
+  chunk έχει μόνο τη διαδρομή `/admin` και τα lazy imports. Το token της κονσόλας δεν μπαίνει ποτέ σε localStorage ή
+  σε κλειδί `pyramid.*`· ο service worker δεν αποθηκεύει ποτέ `/api/v1/admin/*` και `/api/v1/auth/staff/*`
+  (`tests/sw.test.ts`).
 
 ```mermaid
 flowchart TD
@@ -144,23 +172,35 @@ flowchart TD
   API{{"API client"}} -.->|403 study_ended| S19["/study-ended S19"]
   API -.->|403 not_yet_available| S21["/not-yet S21"]
   API -.->|401| M09["M09 → /login"]
+  S02 -->|κλειδί προσωπικού + κωδικός| A01["/admin/alerts A01"] --> A02["/admin/alerts/:id A02"]
+  A01 --> A03["/admin/system A03"]
+  A01 -->|pi| A05["/admin/suspensions A05"]
+  A01 -->|pi| A06["/admin/withdrawals A06"]
 ```
 
 Στο expanded (≥1024) το `App.vue` δείχνει `SideNav` σε κάθε μη-public οθόνη εκτός της κάμερας· σε compact/medium κάθε
-view βάζει μόνο του `TopBar` και `BottomNav`.
+view βάζει μόνο του `TopBar` και `BottomNav`. Η σελίδα κυλά ολόκληρη· η `TopBar` (με ελαφριά σκιά) και το `BottomNav`
+είναι **sticky** (2026-12-14). Στο S13 η γραμμή «Μιλάς με AI» κολλά κάτω από την TopBar, η φόρμα πάνω από το BottomNav,
+και κάθε νέο μήνυμα κυλά ομαλά στο τέλος (χωρίς κίνηση με μειωμένη κίνηση).
+
+Χωρίς «πηδήματα» πλάτους: `html { scrollbar-gutter: stable }` (η μπάρα κύλισης δεν αλλάζει το πλάτος όταν μια οθόνη
+μακραίνει), οι τοπικές γραμματοσειρές φορτώνουν με `preload` και το app κάνει mount αφού έρθουν (το πολύ 800 ms,
+`main.ts`): η Extra Condensed είναι πολύ στενότερη από τη γραμματοσειρά του συστήματος. Μπάρες κύλισης native αλλά
+διακριτικές παντού (`base.css`: λεπτές, ημιδιάφανες, `--scrollbar-thumb`).
 
 ## 4. State (Pinia)
 
 | Store | Τι κρατά | Πού μένει |
 |---|---|---|
-| `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/withdraw/markOnboarded` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
+| `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/withdraw/markOnboarded`. Έξοδος ή είσοδος **άλλου** συμμετέχοντα (`sub` ≠ `queue.owner`, π.χ. αδέρφια σε ένα κινητό): `forgetChild()` = `chat.reset()` + `me.clear()` (και `pyramid.favourite_food`) + `log.start()` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
 | `me` | `/me` (`arm`, `avatar_id`, `photo_status`)· `favouriteFood` | `me` στη μνήμη· `pyramid.favourite_food` σε localStorage (δεν στέλνεται στον server) |
 | `meals` | γεύματα εβδομάδας (+ εύρη του S12), ημέρες, ομάδες, feedback, κάρτες | μνήμη + cache `pyramid.cache.v1` σε localStorage για offline S04δ· σβήνει στο logout |
 | `log` | πρόχειρη καταγραφή: slot, ημέρα, source, `analysis_id`, `client_meal_id`, items (με `portion`), κείμενο, `image` (Blob) | **μόνο μνήμη**· η εικόνα μηδενίζεται πάντα μέσα στο `analyzeImage()` (S07) |
 | `queue` | ουρά offline επιβεβαιώσεων και ιδιοκτήτης (`sub` του JWT) | localStorage `pyramid.queue.v1`, `pyramid.queue.owner` |
 | `ui` | θέμα, `online`, toasts, `helpOpen`, `reduceMotion` | `pyramid.prefs` (μόνο `theme`· παλιά πεδία σβήνονται μία φορά) |
-| `chat` | μηνύματα Βοηθού, suggestions, `pending`, `timedOut`, `disabled` | μόνο μνήμη (χάνεται στην ανανέωση) |
+| `chat` | μηνύματα Βοηθού, suggestions, `pending`, `timedOut`, `disabled`· στο μήνυμα υποστήριξης `helpToken` / `help` (πλαίσιο μηνύματος προς την ομάδα, `sendHelp`) | μόνο μνήμη (χάνεται στην ανανέωση, στην Έξοδο και στην είσοδο άλλου παιδιού) |
 | `diagnostics` | `/diagnostics`, ίχνος τελευταίας φωτογραφίας / ερώτησης / feedback | μόνο μνήμη |
+| `console-session` (`admin/session.ts`, lazy) | token κονσόλας, `role`, `expiresAt`, `warning`, `ended` | μνήμη + **sessionStorage** `console.session` (κλείνει με την καρτέλα). Ποτέ localStorage, ποτέ `pyramid.*`. Κλειδί και κωδικός TOTP ποτέ |
 
 **IndexedDB δεν χρησιμοποιείται πουθενά.** Η Cache Storage χρησιμοποιείται μόνο από τον service worker (app shell και
 μοντέλα, ποτέ `/api/`).
@@ -329,12 +369,17 @@ PYRAMID_KEY=<κλειδί> node scripts/screenshots.mjs   # Playwright, 360/768/
 
 Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
 
-**Tests** (`frontend/tests/`, 15 αρχεία, 184 tests, όλα περνούν στις 2026-12-13). Οι περισσότερες τρέχουν σε Node με
+**Tests** (`frontend/tests/`, 16 αρχεία, 207 tests, όλα περνούν στις 2026-12-13). Οι περισσότερες τρέχουν σε Node με
 `tests/helpers/browser.ts` (localStorage, `navigator.onLine`, `window` στη μνήμη)· οι δοκιμές mount δηλώνουν
 `// @vitest-environment jsdom` και χρησιμοποιούν `@vue/test-utils` και `tests/helpers/dom.ts` (`matchMedia`):
 - `components.test.ts` (mount): PortionChoice (radio, βελάκια, ετικέτα)· MealDetail (διαγραφή μόνο σήμερα, M07,
   Άκυρο, προειδοποίηση όταν η πλήρης ημέρα θα μείνει με < 2 τρόφιμα, μερίδα μόνο κείμενο).
 - `guard.test.ts`: δημόσιες, χωρίς token, ληγμένο token, χωρίς onboarding, συνδεδεμένος στο `/login`.
+- `console.test.ts` (mount): S02 με κλειδί προσωπικού (βήμα κωδικού με `inputmode`/`autocomplete`, επιτυχία → A01 με
+  token μόνο στο sessionStorage, λάθος κωδικός, κλείδωμα, λήξη βήματος με 401 και με χρόνο, κλειδί παιδιού χωρίς
+  αλλαγή)· συνεδρία (επαναφορά, προειδοποίηση και έξοδος στη λήξη, 401 → έξοδος, Έξοδος)· ρόλοι (φύλακας, πλοήγηση
+  oncall / pi)· A01 (κωδικός + κατηγορία, φίλτρα, σελίδες, ανανέωση 60 s)· A02 (μόνο ρόλος στο χρονολόγιο, «Ανέλαβα»,
+  «Κλείσιμο», κλιμάκωση)· A05 «Άρση»· κανένα στατικό import ή κείμενο της κονσόλας στην εφαρμογή του παιδιού.
 - `client.test.ts`: Bearer, JSON / raw JPEG, 401 → M09, 403 study_ended / not_yet_available, 429 Retry-After,
   timeout / offline → status 0, 204.
 - `stores.test.ts`: auth (login, logout, expire), meals (cache, offline, clear), log (εικόνα ξεχνιέται), queue (σειρά,
@@ -355,7 +400,7 @@ Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
 - `yunet.test.ts` (27): decode σε γνωστές απαντήσεις, fail-closed, `makeInput`, ονόματα εξόδων· golden tests με
   `~/datasets/face_gate_golden` (ίδια απόφαση με cv2/server).
 - `sw.test.ts`: precache του app shell (`/app`, όχι `/`), εκκίνηση εκτός σύνδεσης, διάρκεια ζωής caches, sha256
-  μοντέλων, έκδοση ORT, metadata μόνο στο SHELL, `/api/` ποτέ.
+  μοντέλων, έκδοση ORT, metadata μόνο στο SHELL, `/api/` ποτέ (ούτε `/api/v1/admin/*`, `/api/v1/auth/staff/*` και η σελίδα `/admin`).
 
 **Δεν καλύπτονται**: οι views και τα υπόλοιπα components (υπάρχουν πια `@vue/test-utils` και jsdom, δοκιμές mount
 μόνο για PortionChoice και MealDetail), stores `me`, `diagnostics`. Τα golden tests εξαρτώνται από τοπικό dataset εκτός repo.

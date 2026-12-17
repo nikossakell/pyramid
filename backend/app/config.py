@@ -4,12 +4,18 @@ app/config.py — ρυθμίσεις της εφαρμογής (pydantic-setting
 Τα ονόματα ακολουθούν το υπάρχον .env.example / docker-compose (docs/backend_spec_v1.md, Τροποποίηση 1).
 Όλα τα όρια είναι ΠΡΟΣΧΕΔΙΟ (R7) μέχρι το πάγωμα της πιλοτικής μελέτης.
 
-Μυστικά (JWT_SECRET, ACCESS_KEY_PEPPER, ADMIN_TOKEN) και DATABASE_URL (περιέχει κωδικό) είναι SecretStr και
+Μυστικά (JWT_SECRET, ACCESS_KEY_PEPPER, STAFF_TOTP_KEY) και DATABASE_URL (περιέχει κωδικό) είναι SecretStr και
 τα σφάλματα επικύρωσης δεν τυπώνουν τιμές (hide_input_in_errors), ώστε μια αποτυχημένη εκκίνηση να μη
 γράψει μυστικό στο log.
 
 Σε ENVIRONMENT=production η εφαρμογή ΑΡΝΕΙΤΑΙ να ξεκινήσει αν: κάποιο μυστικό έχει
-λιγότερους από MIN_SECRET_LENGTH χαρακτήρες, το CORS_ORIGINS περιέχει "*" ή API_DOCS=true.
+λιγότερους από MIN_SECRET_LENGTH χαρακτήρες, το STAFF_TOTP_KEY δεν είναι κλειδί Fernet, το CORS_ORIGINS περιέχει "*"
+ή API_DOCS=true.
+
+Κονσόλα ερευνητή (Απόφαση 2026-12-13, docs/admin_console.md): λογαριασμοί προσωπικού (πίνακας staff, μόνο με
+scripts/staff.py) με κλειδί + υποχρεωτικό TOTP. Το /admin/* και η είσοδος προσωπικού μόνο από ADMIN_ALLOWED_CIDRS
+(δεύτερο επίπεδο μετά τον Nginx). Η IP είναι το request.client.host, που το uvicorn παίρνει από το X-Forwarded-For
+ΜΟΝΟ για αιτήματα από το FORWARDED_ALLOW_IPS (ο Nginx).
 
 ENVIRONMENT είναι ΥΠΟΧΡΕΩΤΙΚΟ (καμία προεπιλογή, Απόφαση 37 του 2026-11-12): χωρίς αυτό η εφαρμογή δεν ξεκινά.
 There is no demo mode (DEMO_MODE and the demo photo components were removed on 2026-12-04).
@@ -19,6 +25,7 @@ DATA_DIR: τοπικά <repo>/data· στο container (κώδικας στο /ap
 λύνονται ως προς το DATA_DIR.
 """
 from datetime import date
+from ipaddress import ip_address, ip_network, IPv4Network, IPv6Network
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Optional
@@ -31,7 +38,7 @@ from ai_pipeline.vision.face_gate_params import PARAMS as FACE_GATE_PARAMS
 
 ROOT = Path(__file__).resolve().parents[2]
 MIN_SECRET_LENGTH = 32
-SECRET_FIELDS = ("JWT_SECRET", "ACCESS_KEY_PEPPER", "ADMIN_TOKEN")
+SECRET_FIELDS = ("JWT_SECRET", "ACCESS_KEY_PEPPER")
 MODEL_PINS = ("FOOD_GATE_METADATA_SHA256", "SIGLIP_REVISION", "SIGLIP_SHA256", "NSFW_REVISION", "NSFW_SHA256",
               "FACE_REVISION", "FACE_MODEL_SHA256")
 DEFAULT_AVATAR_IDS = ",".join(f"avatar_{i:02d}" for i in range(1, 13))
@@ -50,7 +57,16 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: Literal["HS256"] = "HS256"          # μόνο HS256: κανένα άλλο αλγόριθμο δεν δέχεται το decode
     ACCESS_TOKEN_TTL_MINUTES: int = Field(720, ge=5, le=7 * 24 * 60)   # ΠΡΟΣΧΕΔΙΟ (ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: TTL token)
     ACCESS_KEY_PEPPER: SecretStr
-    ADMIN_TOKEN: SecretStr
+    # --- κονσόλα ερευνητή: προσωπικό με κλειδί + TOTP (scripts/staff.py, docs/admin_console.md) ---
+    # Κλειδί Fernet για την κρυπτογράφηση του μυστικού TOTP στη βάση (staff.totp_secret_enc). Κενό = καμία είσοδος
+    # προσωπικού (401 όπως κάθε λάθος κλειδί). Δημιουργία: python -c "from cryptography.fernet import Fernet;
+    # print(Fernet.generate_key().decode())". Ποτέ σε log.
+    STAFF_TOTP_KEY: Optional[SecretStr] = None
+    # /admin/* και είσοδος προσωπικού μόνο από αυτά τα δίκτυα (VPN του ΑΠΘ στην παραγωγή). Λίστα με κόμμα.
+    ADMIN_ALLOWED_CIDRS: str = "127.0.0.1/32,::1/128"
+    ADMIN_TOKEN_TTL_MINUTES: int = Field(30, ge=5, le=240)          # ΠΡΟΣΧΕΔΙΟ: διάρκεια token κονσόλας
+    STAFF_TOTP_MAX_FAILURES: int = Field(5, ge=1, le=20)            # λάθος κωδικοί στη σειρά -> κλείδωμα
+    STAFF_LOCK_MINUTES: int = Field(15, ge=1, le=24 * 60)           # διάρκεια κλειδώματος
     # ΠΡΟΣΧΕΔΙΟ: αποτυχίες ανά IP σε LOGIN_WINDOW_MINUTES (in-memory, ένας worker). Χαλαρό σκόπιμα: πολλά παιδιά
     # μπορεί να μοιράζονται IP (ακαδημίες, σχολεία). Με κλειδιά 60 bit, 30 δοκιμές / 15 λεπτά (~10^6 τον χρόνο)
     # από μία IP βρίσκουν οποιοδήποτε από 200 κλειδιά κατά μέσο όρο σε ~3·10^9 χρόνια: η ασφάλεια δεν αλλάζει.
@@ -80,9 +96,10 @@ class Settings(BaseSettings):
     CANDIDATE_PREFIX_MIN: int = Field(4, ge=2, le=20)
     CANDIDATE_MIN_RATIO: float = Field(0.75, gt=0, le=1)
     MEAL_BACKDATE_DAYS: int = Field(1, ge=0, le=7)    # ΠΡΟΣΧΕΔΙΟ: γεύμα από σήμερα έως τόσες ημέρες πριν
-    # «Πλήρης ημέρα» (ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ #3). declared: τη δηλώνει το παιδί (POST /days/{day}/complete). auto: επιπλέον, η
-    # νυχτερινή εργασία σημειώνει πλήρη τη χθεσινή ημέρα με ≥ AUTO_COMPLETE_MIN_MEALS επιβεβαιωμένα γεύματα.
-    COMPLETE_DAY_MODE: Literal["declared", "auto"] = "declared"   # ΠΡΟΣΧΕΔΙΟ
+    # «Πλήρης ημέρα» (Απόφαση 2026-12-17: αυτόματη). auto: ημέρα που πέρασε (APP_TIMEZONE) με ≥ AUTO_COMPLETE_MIN_MEALS
+    # επιβεβαιωμένα γεύματα είναι πλήρης· τη σημειώνει η νυχτερινή εργασία και, αν εκείνη δεν έτρεξε, το GET /days.
+    # Το PWA δεν έχει πια κουμπί δήλωσης. declared: μόνο με POST /days/{day}/complete (παλιά συμπεριφορά, για scripts).
+    COMPLETE_DAY_MODE: Literal["declared", "auto"] = "auto"       # ΠΡΟΣΧΕΔΙΟ
     AUTO_COMPLETE_MIN_MEALS: int = Field(2, ge=1, le=10)          # ΠΡΟΣΧΕΔΙΟ: ίδιο με τον ορισμό προσήλωσης
 
     # --- ανατροφοδότηση ---
@@ -120,6 +137,29 @@ class Settings(BaseSettings):
     ASK_MIN_SIMILARITY: float = Field(0.765, ge=0, le=1)   # κάτω από αυτό: «δεν έχω πληροφορία» χωρίς μοντέλο
     ASK_TIMEOUT_SECONDS: float = Field(120.0, gt=0, le=600)
     ASK_MAX_PER_DAY: int = Field(30, ge=1)         # ερωτήσεις ανά παιδί και ημέρα (APP_TIMEZONE), μετά 429
+
+    # --- αυτόματα alerts κινδύνου (data/risk_lexicon.json· Απόφαση 2026-12-13, docs/admin_console.md) ---
+    # Ίδιος έλεγχος στο /ask και στο /meals/text. false (προεπιλογή) μέχρι να εγκρίνει ο παιδίατρος το λεξικό: τότε
+    # δεν γράφεται τίποτα (ούτε σήμα στο audit). Το παιδί βλέπει τα ίδια είτε true είτε false.
+    RISK_AUTO_ALERTS_ENABLED: bool = False
+    RISK_MEDIUM_THRESHOLD: int = Field(3, ge=1, le=50)       # [*παιδίατρος] σήματα medium ...
+    RISK_MEDIUM_WINDOW_DAYS: int = Field(7, ge=1, le=90)     # [*παιδίατρος] ... σε τόσες ημέρες -> alert
+    # Μήνυμα παιδιού προς την ομάδα (POST /me/help-message): ενεργό μόνο μαζί με τα αυτόματα alerts (κάποιος το βλέπει).
+    HELP_MESSAGE_MAX_PER_DAY: int = Field(3, ge=1, le=20)    # [*SOP] μηνύματα ανά κωδικό σε 24 ώρες
+
+    # --- email για τα alerts (python -m app.jobs.alert_notifications από cron / systemd timer κάθε 5 λεπτά) ---
+    # Σταθερό, ελάχιστο κείμενο: ποτέ κωδικός, κατηγορία ή σύνδεσμος με ids. STARTTLS υποχρεωτικό.
+    ALERT_EMAIL_ENABLED: bool = False
+    ALERT_EMAIL_TO: str = ""                                  # λίστα με κόμμα
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = Field(587, ge=1, le=65535)
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: Optional[SecretStr] = None
+    SMTP_FROM: str = ""
+    SMTP_TIMEOUT_SECONDS: float = Field(20.0, gt=0, le=120)
+    ALERT_REMIND_HOURS: int = Field(4, ge=1, le=72)           # [*SOP] υπενθύμιση όσο ένα alert μένει «new»
+    ALERT_SUMMARY_HOUR: int = Field(8, ge=0, le=23)           # [*SOP] ώρα (APP_TIMEZONE) της ημερήσιας σύνοψης
+    ALERT_EMAIL_MAX_ATTEMPTS: int = Field(5, ge=1, le=50)     # αποστολές ανά email πριν γίνει failed
 
     # Διαγνωστικά για την ανάπτυξη (ΟΧΙ σε production): ανάλυση ανά στάδιο στις απαντήσεις φωτογραφίας και feedback,
     # GET /diagnostics. Μόνο κλειστές τιμές (κατάσταση, ms), ποτέ σκορ μοντέλων, URL ή μηνύματα σφαλμάτων.
@@ -171,6 +211,22 @@ class Settings(BaseSettings):
     def _empty_str(cls, v):
         return None if isinstance(v, str) and not v.strip() else v
 
+    @field_validator("STAFF_TOTP_KEY", "SMTP_PASSWORD", mode="before")
+    @classmethod
+    def _empty_secret(cls, v):
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("ADMIN_ALLOWED_CIDRS")
+    @classmethod
+    def _valid_cidrs(cls, v: str) -> str:
+        nets = [n.strip() for n in v.split(",") if n.strip()]
+        for n in nets:
+            try:
+                ip_network(n, strict=False)
+            except ValueError as e:
+                raise ValueError(f"ADMIN_ALLOWED_CIDRS: not a network: {n!r}") from e
+        return v
+
     @field_validator("CONTROL_ACCESS_FROM", "API_DOCS", mode="before")
     @classmethod
     def _empty_date(cls, v):
@@ -202,6 +258,31 @@ class Settings(BaseSettings):
         return frozenset(a.strip() for a in self.AVATAR_IDS.split(",") if a.strip())
 
     @property
+    def alert_email_to(self) -> list[str]:
+        return [a.strip() for a in self.ALERT_EMAIL_TO.split(",") if a.strip()]
+
+    @model_validator(mode="after")
+    def _alert_email_complete(self) -> "Settings":
+        if self.ALERT_EMAIL_ENABLED:
+            missing = [n for n, v in (("ALERT_EMAIL_TO", self.alert_email_to), ("SMTP_HOST", self.SMTP_HOST.strip()),
+                                      ("SMTP_FROM", self.SMTP_FROM.strip())) if not v]
+            if missing:
+                raise ValueError("ALERT_EMAIL_ENABLED=true needs " + ", ".join(missing))
+        return self
+
+    @property
+    def admin_networks(self) -> list[IPv4Network | IPv6Network]:
+        return [ip_network(n.strip(), strict=False) for n in self.ADMIN_ALLOWED_CIDRS.split(",") if n.strip()]
+
+    def admin_ip_allowed(self, host: Optional[str]) -> bool:
+        """Είναι η IP του αιτήματος σε κάποιο από τα ADMIN_ALLOWED_CIDRS; (όχι IP, π.χ. «testclient» -> όχι)"""
+        try:
+            addr = ip_address(host or "")
+        except ValueError:
+            return False
+        return any(addr in net for net in self.admin_networks)
+
+    @property
     def tz(self) -> ZoneInfo:
         return ZoneInfo(self.APP_TIMEZONE)
 
@@ -225,6 +306,8 @@ class Settings(BaseSettings):
             return self
         problems = [f"{name} shorter than {MIN_SECRET_LENGTH} characters" for name in SECRET_FIELDS
                      if len(getattr(self, name).get_secret_value()) < MIN_SECRET_LENGTH]
+        if not _is_fernet_key(self.STAFF_TOTP_KEY):
+            problems.append("STAFF_TOTP_KEY must be a Fernet key (docs/admin_console.md)")
         if "*" in self.cors_origins:
             problems.append('CORS_ORIGINS must not contain "*"')
         if self.API_DOCS:
@@ -236,6 +319,17 @@ class Settings(BaseSettings):
         if problems:
             raise ValueError("refusing to start in production: " + "; ".join(problems))
         return self
+
+
+def _is_fernet_key(key: Optional[SecretStr]) -> bool:
+    if key is None:
+        return False
+    from cryptography.fernet import Fernet
+    try:
+        Fernet(key.get_secret_value().encode())
+    except (ValueError, TypeError):
+        return False
+    return True
 
 
 @lru_cache

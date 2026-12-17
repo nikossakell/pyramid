@@ -1,0 +1,149 @@
+DECISION: RESEARCHER CONSOLE (ADMIN PANEL + UI), STAFF LOGIN WITH MANDATORY TOTP, AUTOMATIC RISK ALERTS, EMAIL
+Date: 13/12/2026
+Status: decided by the team. Texts marked [*προς έγκριση] wait for approval; risk categories and timings marked
+        [*SOP] wait for the SOP; [*παιδίατρος] values wait for the paediatrician.
+Context: docs/admin_console.md, docs/api.md, docs/database.md, docs/frontend_structure.md; branch admin-panel
+         (fast-forwarded to db-checks). docs/dpia.md not edited (see Decision 12).
+
+Decision 1: Staff accounts replace the shared X-Admin-Token.
+  - Table staff (migration 009): id, label (unique ASCII, not a name), role pi|oncall, key_hmac (HMAC with the same
+    pepper and a "staff:" prefix), totp_secret_enc, totp_last_step, active, failed_attempts, locked_until, created_at.
+  - Key: 28 Crockford characters (140 bit). scripts/staff.py (make staff-create / staff-reset-totp / staff-disable /
+    staff-list) prints the key, the otpauth URI and a QR once; the account is written only after the first code
+    verifies. No recovery codes. Accounts are disabled, never deleted (staff_id in audit keeps its meaning).
+  - Claude Code never created a real account and never saw a real key or TOTP secret: tests use generated fixtures.
+  - ADMIN_TOKEN removed from the settings; an old .env line is ignored.
+
+Decision 2: Two-step login on the same endpoint and screen.
+  - POST /auth/login with a staff key from ADMIN_ALLOWED_CIDRS, active, not locked → {mfa_required, mfa_token}
+    (JWT aud=staff_mfa, jti, single use, 5 minutes). Every other case → the same 401 as a wrong key (audit
+    staff_login_denied {staff_id, reason}); failures count in the per-IP login limiter.
+  - POST /auth/staff/totp {mfa_token, code}: valid_window=1, a time step is accepted once (totp_last_step), 5 failures
+    → 15-minute lock (429 staff_locked + Retry-After). Success → JWT aud=admin, sub=staff_id, role, TTL
+    ADMIN_TOKEN_TTL_MINUTES (30).
+  - Token separation: child tokens carry no aud and are rejected if they do; admin tokens are rejected by child
+    endpoints. The role is read from the database on every request.
+  - Roles: oncall = alerts + system status; pi = everything. /admin/participants and deactivate: pi only.
+  - Audit (participant_id NULL, staff_id in the payload): staff_login_key_ok, staff_login_denied, staff_totp_failed,
+    staff_locked, staff_login_ok, staff_created, staff_totp_reset, staff_disabled; every console action writes the
+    acting staff_id (alert_status_changed, alert_escalated, participant_deactivated, photo_suspension_lifted,
+    withdrawals_viewed).
+
+Decision 3: Network. /admin/* and /auth/staff/* only from ADMIN_ALLOWED_CIDRS (AUTh VPN; dev default
+  127.0.0.1/32,::1/128). The backend check is the second layer behind Nginx allow/deny. X-Forwarded-For is trusted
+  only from FORWARDED_ALLOW_IPS (uvicorn --proxy-headers); Nginx replaces it with $remote_addr. Fixed on the way: the
+  Nginx /api/v1/admin/ block did not forward X-Forwarded-For (the backend would have seen the Nginx IP); a block for
+  /api/v1/auth/staff/ was added. At deployment, Nginx allow 10.0.0.0/8 must be narrowed to the AUTh VPN ranges.
+
+Decision 4: Fernet only for the TOTP secret (STAFF_TOTP_KEY). This changes the earlier pyproject decision "no
+  cryptography / no field encryption": cryptography is now a dependency, used for this one field only. New
+  dependencies: cryptography 51.0.1 (Apache-2.0 OR BSD-3-Clause), pyotp 2.12.5 (MIT), segno 1.6.6 (BSD-3-Clause).
+
+Decision 5: Automatic risk alerts. This SUPERSEDES docs/backend_spec_v1.md:25-26 (Τροποποίηση 4: «Κανένα αυτόματο
+  alert») and docs/project_structure_ai.md (safety_monitoring row and §9: alerts only by CLI), following
+  Architecture v0.4 (input safety check → risk alerts, code + category → on-call researcher).
+  - Gate: RISK_AUTO_ALERTS_ENABLED (default false) until the paediatrician approves the lexicon.
+  - One check for /ask and /meals/text: the stems moved from rag_qa.py to data/risk_lexicon.json
+    (ai_pipeline/safety/risk_lexicon.py). What the child sees is unchanged (support / sensitive exactly as before;
+    tested stem by stem). Each hit → audit risk_signal {category, severity, source} (code + category only).
+  - Alerts carry code + category + severity + source only (migration 010: severity, source, blocks_feedback;
+    alert_events.actor_role, count; events repeat_signal, escalated).
+  - high: alert on the first hit. medium: alert at RISK_MEDIUM_THRESHOLD (3) hits within RISK_MEDIUM_WINDOW_DAYS (7)
+    [*παιδίατρος]. While an alert of the same code + category is open: repeat_signal event with the running count.
+  - NSFW not included: the stored photo_rejected payload only says reason="content" (NSFW and face are not
+    distinguishable once persisted), and adding that link would identify the screening per child.
+  - /meals/text: the child's response is NOT changed. Proposal for review: show the same support text as /ask
+    (helplines) when a high category matches in /meals/text, instead of only food suggestions.
+
+Decision 6: Severity and feedback blocking.
+  - Every former "support" stem → high (categories self_harm, purging, food_restriction, body_distress [*SOP]).
+    high → kind=safety, blocks_feedback=true: /feedback/today is silenced immediately (existing rule unchanged).
+  - medium only for an explicit subset of the former "sensitive" stems (weight_control [*SOP]): παραλειπ, πιο λεπτ,
+    πιο ελαφρ, σιλουετ, ειμαι χοντρ. Never the common diet words (θερμιδ, κιλ, παχ, διαιτ). Left out on purpose:
+    νηστ (Lent foods: «νηστίσιμο»), αδυνατ («αδύνατο»), χοντρ alone («χοντρό ψωμί»). medium → blocks_feedback=false
+    (non-blocking flag); it blocks only if a human escalates it (POST /admin/alerts/{id}/escalate, button in A02).
+  - Both lists are in data/risk_lexicon.json, marked [*SOP], version risk-lexicon-0.1-draft.
+  - Changed on 14/12/2026 for purging (Decision 13).
+
+Decision 7: Timeline shows the role only (pi / oncall / system): no label, no per-event note; a single note on the
+  alert. The acting staff_id is written in the audit_log payload of every console action (accountability) and is
+  never shown in the UI.
+
+Decision 8: Email notifications through an outbox (migration 011, alert_notifications: kind new|reminder|
+  daily_summary, status pending|sent|failed|skipped, attempts, last_error = exception type + SMTP code only).
+  - Job: python -m app.jobs.alert_notifications from a systemd timer (or cron) every 5 minutes (docs/admin_console.md
+    §5); each run in job_runs, failed if a send failed. smtplib with mandatory STARTTLS (certificate checked).
+  - Settings: ALERT_EMAIL_ENABLED=false, ALERT_EMAIL_TO, SMTP_HOST/PORT/USER/PASSWORD/FROM; reminder after
+    ALERT_REMIND_HOURS (4, [*SOP]) while the alert is still new; daily summary (count of open alerts) from
+    ALERT_SUMMARY_HOUR (8, [*SOP]).
+  - Text [*προς έγκριση]: subject «PYRAMID: νέα ειδοποίηση»; body «Υπάρχει νέα ειδοποίηση προτεραιότητας
+    {high|medium}. Συνδεθείτε στην κονσόλα.» The priority word is the value high|medium as in the plan. No code,
+    category, id or link. Email addresses live only in the settings.
+
+Decision 9: Console endpoints. GET /admin/me; GET /admin/alerts with status/severity/category filters and
+  limit/offset (total in X-Total-Count, the list shape is unchanged); POST .../status only in_progress | closed;
+  /admin/system-status kept (not renamed) and extended with the last run per job, email outbox counts and the risk
+  settings; POST /admin/photo-suspensions/{code}/lift (pi: the suspension ends now, so earlier rejections no longer
+  count); /admin/withdrawals (pi). A04 not implemented (dpia.md:65 «Τίποτα νέο»). Data export stays CLI-only.
+
+Decision 10: Console UI (frontend/src/admin, lazy chunks only). Same S02 screen with an in-place 6-digit step
+  (inputmode="numeric", autocomplete="one-time-code"); token in memory + sessionStorage "console.session" (never
+  localStorage, never pyramid.*); warning 2 minutes before expiry, logout at expiry and on 401; the service worker
+  never caches /api/v1/admin/* or /api/v1/auth/staff/*. Screens A01, A02, A03, A05, A06, role-based navigation,
+  desktop ≥ 1024 px, neutral styling. The console texts are in frontend/src/admin/copy.ts, not lib/copy.ts, so they
+  load only with the console chunk and the child app carries no console text; the S02 code-step texts are in
+  lib/copy.ts. All [*προς έγκριση]; category labels [*SOP].
+
+Decision 11: Allow-list kept: no endpoint reads photo_processed, text_processed, suggestion_outcome, photo_rejected,
+  screening_rejected. New internal reader: risk_alerts reads risk_signal (counts only, returns nothing).
+
+Decision 12: docs/dpia.md is not edited. dpia.md:61 and dpia.md:65 still mention X-Admin-Token: "DPIA text to update
+  at next revision" (listed in docs/admin_console.md §7).
+
+ADDENDUM, 14/12/2026 (requested by the team after manual testing)
+
+Decision 13: Purging is medium, not high. «Εμετός» is too common a word (a stomach bug) to show emergency helplines on
+  the first mention. Category purging (εμετ, ξερναω, καθαρτικ, βγαζω το φαγητο) → severity medium, child_response
+  sensitive (fixed text F5), same as weight_control: alert at RISK_MEDIUM_THRESHOLD (3) signals within
+  RISK_MEDIUM_WINDOW_DAYS (7), non-blocking until escalated. Lexicon version risk-lexicon-0.2-draft. [*SOP /
+  *παιδίατρος: confirm that the whole purging category, not only «εμετ», belongs here.]
+
+Decision 14: The support message no longer lists 112. The child is not in a civil emergency; the lines are for
+  children and adolescents [*SOP]: 1056 (Το Χαμόγελο του Παιδιού, 24h, free), 116111 (helpline for children and
+  adolescents, 24h, free), 11525 («Μαζί για το Παιδί», Mon–Fri 9:00–19:00), and 1018 (Κλίμακα, suicide intervention,
+  24h) first, only when self_harm matches. 10306 removed (adult psychosocial line). Numbers checked on the official
+  pages on 14/12/2026; to re-check before launch. New text [*προς έγκριση]: calm, adult first, then «μπορείς να πάρεις
+  τηλέφωνο».
+
+Decision 15: Child message to the research team (first stored child free text).
+  - In the support message only: «Αν ντρέπεσαι να πάρεις τηλέφωνο, δεν είσαι μόνος ή μόνη. Μπορείς να γράψεις ένα
+    μήνυμα εδώ και εμείς θα σε βοηθήσουμε.» [*προς έγκριση]. Note under the field: read by a person of the team, not
+    the AI.
+  - Real need only: /ask returns help_token (JWT aud=help_message, sub, high categories, jti, 24 h) only for a
+    support answer with a high category AND RISK_AUTO_ALERTS_ENABLED=true (otherwise nobody watches). POST
+    /me/help-message needs that token: same child, not expired (410), one message per token (409, unique jti),
+    HELP_MESSAGE_MAX_PER_DAY (3) per 24 h (429), 500 characters. Disabled alerts → 404.
+  - Storage: table help_messages (migration 012: participant, alert, token_jti, text, created_at). Linked to the open
+    alert of the category, or a new high alert. alert_events gets event help_message (no text); email kind
+    help_message (no text); audit help_message_sent {alert_id, chars} (no text).
+  - Reading: only GET /admin/alerts/{id} (A02), first on the page; each read writes audit help_messages_viewed
+    {alert_id, staff_id, count}. The list shows only a count (help_messages_count).
+  - Deleted with consent withdrawal (purge). Not encrypted in the database (database access control only).
+  - This conflicts with the earlier rule «no child free text stored». The team asked for it explicitly. It needs a
+    DPIA assessment before RISK_AUTO_ALERTS_ENABLED is switched on (docs/admin_console.md §7). docs/dpia.md not
+    edited.
+
+Decision 16: Console and child app usability.
+  - Read / unread per console account (table alert_reads, migration 012): opening A02 marks it read; new activity of
+    the child or the system (created, repeat_signal, help_message) makes it unread again; staff actions do not.
+    POST /admin/alerts/{id}/unread. GET /admin/alerts returns read and help_messages_count.
+  - Console: responsive (no 1024 px minimum; tables become cards under 720 px), 16 px text, buttons and links ≥ 44 px,
+    larger error / notice boxes, the active menu link changes colour only (no width change). On mobile the menu is one
+    horizontally scrollable row with scroll snap; the selected link is centred on every navigation, faded edges show
+    that more links exist.
+  - Child app: the chat, profile (and «αγαπημένο φαγητό») and draft meal are cleared at logout and at the login of a
+    different participant (siblings on one phone); sticky TopBar with a light shadow and sticky BottomNav; chat
+    auto-scroll to the newest message (no animation with reduced motion); the «Μιλάς με AI» line stays visible;
+    subtle native scrollbars everywhere (thin, translucent); scrollbar-gutter: stable and preloaded local fonts
+    (the app mounts after the fonts, at most 800 ms), which removed the horizontal layout shifts measured on every
+    screen.

@@ -24,6 +24,9 @@
    `scripts/sync_models.sh` for the in-browser models), then `make seed` with the
    production `DATABASE_URL` to load the food tables.
 5. `make check-ephemeral` must pass before any participant is enrolled.
+6. Researcher console (`docs/admin_console.md`): `STAFF_TOTP_KEY` in `.env`; narrow the Nginx `allow 10.0.0.0/8`
+   and `ADMIN_ALLOWED_CIDRS` to the AUTh VPN ranges; create the two staff accounts (by a person, §2); email settings
+   and the 5-minute timer for `python -m app.jobs.alert_notifications` (§5).
 
 ## Rollback
 

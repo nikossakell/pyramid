@@ -15,3 +15,13 @@ class FoodGroupOut(BaseModel):
     label_el: str
     shown: bool          # false: το UI δεν τη δείχνει ως «ομάδα που είχες» (μένει στις «Κατηγορίες»)
     sort: int
+    description_el: str = ""     # τι είναι η ομάδα (οθόνη «Κατηγορίες», ΠΡΟΣΧΕΔΙΟ [*διαιτολόγος])
+    offers_el: str = ""          # τι δίνει στον οργανισμό, με λέξεις, χωρίς αριθμούς (R1)
+
+
+class FoodAboutOut(BaseModel):
+    """«Τι έχει αυτό το φαγητό» σε λέξεις (app/services/food_info.py): χωρίς αριθμούς, μόνο θετικά."""
+    food_id: str
+    name_el: str
+    food_group: str
+    about_el: str

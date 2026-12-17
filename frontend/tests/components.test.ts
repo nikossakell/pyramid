@@ -14,7 +14,7 @@ vi.mock('@/api/diagnostics', () => ({ getDiagnostics: vi.fn() }))
 
 import PortionChoice from '@/components/log/PortionChoice.vue'
 import MealDetail from '@/components/history/MealDetail.vue'
-import type { Meal } from '@/api/meals'
+import type { Meal, MealItem } from '@/api/meals'
 import { DAY_REOPENS_COPY, PAST_MEAL_COPY } from '@/lib/copy'
 import { addDays, todayIso } from '@/lib/dates'
 import { useMealsStore } from '@/stores/meals'
@@ -60,9 +60,9 @@ describe('MealDetail', () => {
 
   const mountDetail = (m: Meal) => mount(MealDetail, { props: { meal: m }, attachTo: document.body })
 
-  it('σημερινό γεύμα: κουμπί ανά τρόφιμο και για όλο το γεύμα· μερίδα μόνο ως κείμενο', () => {
+  it('σημερινό γεύμα: μόνο «Διαγραφή γεύματος», κανένα κουμπί στα τρόφιμα· μερίδα μόνο ως κείμενο', () => {
     const w = mountDetail(meal(todayIso()))
-    expect(w.findAll('button.rm').map((b) => b.attributes('aria-label'))).toEqual(['Αφαίρεσε: Μήλο', 'Αφαίρεσε: Γάλα'])
+    expect(w.findAll('.cell button')).toHaveLength(0)
     expect(w.text()).toContain('Διαγραφή γεύματος')
     expect(w.findAll('.portion').map((p) => p.text())).toEqual(['Μικρή μερίδα', 'Μικρή μερίδα'])
     expect(w.find('[role="radiogroup"]').exists()).toBe(false)                                  // καμία επεξεργασία μερίδας
@@ -71,7 +71,7 @@ describe('MealDetail', () => {
 
   it('χθεσινό γεύμα: κανένα κουμπί διαγραφής, ουδέτερο κείμενο', () => {
     const w = mountDetail(meal(addDays(todayIso(), -1)))
-    expect(w.findAll('button.rm')).toHaveLength(0)
+    expect(w.findAll('.cell button')).toHaveLength(0)
     expect(w.text()).not.toContain('Διαγραφή γεύματος')
     expect(w.text()).toContain(PAST_MEAL_COPY)
     w.unmount()
@@ -82,7 +82,7 @@ describe('MealDetail', () => {
     useMealsStore().upsertMeal(m)
     api.deleteMealItem.mockResolvedValue({ meal_deleted: false })
     const w = mountDetail(m)
-    await w.findAll('button.rm')[0].trigger('click')
+    ;(w.vm as unknown as { openDelete: (i: MealItem) => void }).openDelete(m.items[0]); await flushPromises()
     const dialog = document.querySelector('[role="alertdialog"]')!
     expect(dialog.textContent).toContain('Να φύγει το «Μήλο»;')
     const confirm = [...dialog.querySelectorAll('button')].find((b) => b.textContent?.includes('Διαγραφή'))!
@@ -99,7 +99,7 @@ describe('MealDetail', () => {
     for (const x of [m, ...others]) s.upsertMeal(x)
     s.days = [{ day: todayIso(), completed }]
     const w = mountDetail(m)
-    await w.findAll('button.rm')[0].trigger('click')
+    ;(w.vm as unknown as { openDelete: (i: MealItem) => void }).openDelete(m.items[0]); await flushPromises()
     return { w, text: document.querySelector('[role="alertdialog"]')!.textContent ?? '' }
   }
 

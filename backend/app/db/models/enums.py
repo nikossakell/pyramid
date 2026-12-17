@@ -57,10 +57,49 @@ class AlertStatus(str, Enum):
     CLOSED = "closed"
 
 
+class AlertSeverity(str, Enum):
+    HIGH = "high"                  # κρατά αμέσως την ανατροφοδότηση πρόσληψης (/feedback/today)
+    MEDIUM = "medium"              # αυτόματο: δεν την κρατά, εκτός αν το κλιμακώσει άνθρωπος (escalated)
+
+
+class AlertSource(str, Enum):
+    MANUAL = "manual"              # scripts/create_alert.py
+    AUTO = "auto"                  # app/services/risk_alerts.py (RISK_AUTO_ALERTS_ENABLED)
+
+
 class AlertEventType(str, Enum):
     CREATED = "created"
     STATUS_CHANGED = "status_changed"
     NOTE_UPDATED = "note_updated"      # άλλαξε η σημείωση του ερευνητή· το κείμενό της ΔΕΝ γράφεται στο event
+    REPEAT_SIGNAL = "repeat_signal"    # νέο σήμα κινδύνου ενώ το alert είναι ανοιχτό· count = σήματα συνολικά
+    ESCALATED = "escalated"            # άνθρωπος έκανε το alert να κρατά την ανατροφοδότηση (medium -> blocking)
+    HELP_MESSAGE = "help_message"      # το παιδί έστειλε μήνυμα στην ομάδα (help_messages)· το κείμενο ΟΧΙ εδώ
+
+
+class ActorRole(str, Enum):
+    """Ποιος έκανε την ενέργεια στο χρονολόγιο: μόνο ρόλος, ποτέ label ή όνομα (Απόφαση 2026-12-13, σημείο 4)."""
+    PI = "pi"
+    ONCALL = "oncall"
+    SYSTEM = "system"                  # αυτόματο (έλεγχος κινδύνου)
+
+
+class StaffRole(str, Enum):
+    PI = "pi"                      # Κύριος Ερευνητής: όλη η κονσόλα
+    ONCALL = "oncall"              # εφημερεύων: alerts και κατάσταση συστήματος
+
+
+class NotificationKind(str, Enum):
+    NEW = "new"                        # νέο alert
+    REMINDER = "reminder"              # alert ακόμα «new» μετά από ALERT_REMIND_HOURS
+    DAILY_SUMMARY = "daily_summary"    # πλήθος ανοιχτών alerts, μία φορά την ημέρα (χωρίς alert_id)
+    HELP_MESSAGE = "help_message"      # το παιδί έγραψε στην ομάδα (το email ΔΕΝ περιέχει το κείμενο)
+
+
+class NotificationStatus(str, Enum):
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"                  # μετά από ALERT_EMAIL_MAX_ATTEMPTS αποτυχίες
+    SKIPPED = "skipped"                # το alert έκλεισε πριν σταλεί το email
 
 
 class JobStatus(str, Enum):

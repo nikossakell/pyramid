@@ -139,7 +139,7 @@ def test_withdrawal_works_with_the_append_only_triggers(pg_engine):
     from datetime import timedelta
     key = "ABCD-EFGH-JKMN"
     settings = Settings(_env_file=None, ENVIRONMENT="test", DATABASE_URL=PG_TEST_URL, JWT_SECRET="j" * 40,
-                        ACCESS_KEY_PEPPER="p" * 40, ADMIN_TOKEN="a" * 40)
+                        ACCESS_KEY_PEPPER="p" * 40)
     with Session(pg_engine) as s:
         p = Participant(key_hmac=key_hmac(normalize_access_key(key), "p" * 40), sex="M", age_years_at_enrollment=13,
                         arm="intervention", enrollment_date=date(2026, 11, 2))

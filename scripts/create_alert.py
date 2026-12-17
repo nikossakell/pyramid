@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.config import Settings  # noqa: E402
 from app.db.models import Participant  # noqa: E402
 from app.db.models.alert import MAX_NOTE_CHARS  # noqa: E402
-from app.db.models.enums import AlertKind  # noqa: E402
+from app.db.models.enums import AlertKind, AlertSeverity  # noqa: E402
 from app.db.session import make_engine, make_sessionmaker  # noqa: E402
 from app.services import alert_service  # noqa: E402
 
@@ -32,6 +32,8 @@ def parse_args(argv: Optional[list[str]]) -> argparse.Namespace:
     p.add_argument("--participant", required=True, type=uuid.UUID)
     p.add_argument("--kind", required=True, choices=[k.value for k in AlertKind])
     p.add_argument("--category", required=True, help="π.χ. disordered_eating, self_harm, device_lost (a-z, 0-9, _)")
+    p.add_argument("--severity", default=AlertSeverity.HIGH.value, choices=[v.value for v in AlertSeverity],
+                   help="high (προεπιλογή): κρατά αμέσως την ανατροφοδότηση· medium: μόνο προτεραιότητα στην κονσόλα")
     p.add_argument("--note", default=None, help=f"σημείωση ερευνητή, έως {MAX_NOTE_CHARS} χαρακτήρες")
     args = p.parse_args(argv)
     if not CATEGORY.match(args.category):
@@ -49,7 +51,8 @@ def main(argv: Optional[list[str]] = None, settings: Optional[Settings] = None) 
         if db.get(Participant, args.participant) is None:
             print("unknown participant", file=sys.stderr)
             return 1
-        alert = alert_service.create_alert(db, args.participant, args.kind, args.category, args.note)   # + γεγονός, audit
+        alert = alert_service.create_alert(db, args.participant, args.kind, args.category, args.note,   # + γεγονός, audit
+                                           severity=args.severity)
         db.commit()
         alert_id = alert.id
     engine.dispose()

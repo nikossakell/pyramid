@@ -10,11 +10,10 @@ from ai_pipeline.vision.types import RecognizedFood, RecognizerBusy, RecognizerU
 from app.db.models import AuditLog
 from app.main import create_app
 from app.services.photo_pipeline import PhotoPipeline, build_photo_pipeline
-from tests.api.conftest import SECRETS, add_participant, build_app, login, make_settings
+from tests.api.conftest import LOCAL_CLIENT, add_participant, admin_headers, build_app, login, make_settings
 from tests.api.photos import jpeg
 
 PHOTO = "/api/v1/meals/photo"
-ADMIN = {"X-Admin-Token": SECRETS["ADMIN_TOKEN"]}
 
 
 class RealRecognizer:
@@ -100,12 +99,13 @@ def _mixed_app(recognizer):
 
 def test_pipeline_audit_and_status_show_components():
     app = _mixed_app(RealRecognizer())
-    with TestClient(app) as client:
+    admin = admin_headers(app, "oncall")
+    with TestClient(app, client=LOCAL_CLIENT) as client:
         headers = login(client, add_participant(app)[1])
         assert client.get("/api/v1/me", headers=headers).json()["photo_status"] == "available"
         r = post(client, headers)
         assert r.status_code == 200 and r.json()["suggestions"][0]["food_id"] == "lentils"
-        status = client.get("/api/v1/admin/system-status", headers=ADMIN).json()
+        status = client.get("/api/v1/admin/system-status", headers=admin).json()
     assert "demo_mode" not in status
     assert status["photo_components"] == {"nsfw": "real", "face": "real", "food_gate": "real", "recognizer": "real"}
     assert status["services"]["photo_pipeline"] == "available"
