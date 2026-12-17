@@ -26,8 +26,8 @@ alembic/      001 αρχικό σχήμα · 002 meals.client_meal_id · 003 day
 
 | | |
 |---|---|
-| Χωρίς token | `GET /health` · `POST /auth/login` (429 με `Retry-After`· 403 `not_yet_available` / `{"study_ended": true}`) |
-| Παιδί | `GET` `PATCH /me` (`photo_status`) · `GET /food-groups` · `GET /foods/search?q=&group=` |
+| Χωρίς token | `GET /health` · `GET /clock` · `POST /auth/login` (429 με `Retry-After`· 403 `not_yet_available` / `{"study_ended": true}`) |
+| Παιδί | `GET` `PATCH /me` (`photo_status`, `favourite_food`) · `GET /food-groups` · `GET /foods/search?q=&group=` · `GET /foods/{food_id}/about` |
 | Γεύματα | `POST /meals/photo` · `POST /meals/text` (προτάσεις με `alternatives`) · `POST /meals/confirm` (idempotent με `client_meal_id`) · `GET /meals` · `DELETE /meals/{meal_id}` · `DELETE /meals/{meal_id}/items/{item_id}` (μόνο σήμερα, αλλιώς `409 meal_locked`) |
 | Ημέρες | `GET /days?from=&to=` · `POST /days/{day}/complete` |
 | Ανατροφοδότηση, κάρτες | `GET /feedback/today` · `GET /cards` · `POST /cards/{card_id}/open` · `POST /ask` (501) |
@@ -115,7 +115,7 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 | `DATABASE_URL` | dev: `127.0.0.1:5432/pyramid` | τρόφιμα, θρεπτικά, μερίδες, συνώνυμα και label map είναι στη βάση (migration 005, `make seed`)· χωρίς τρόφιμα: `/health` `foods: empty`, 503 `foods_unavailable` |
 | `DISPLAY_FOOD_GROUPS_CSV` | `display_food_groups.csv` | ΠΡΟΣΧΕΔΙΟ: ετικέτες, `shown`, σειρά των 16 ομάδων (11 + 5 classification-only, shown=false) |
 | `MEAL_BACKDATE_DAYS` | 1 | ΠΡΟΣΧΕΔΙΟ |
-| `COMPLETE_DAY_MODE` / `AUTO_COMPLETE_MIN_MEALS` | `declared` / 2 | ΠΡΟΣΧΕΔΙΟ, ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ: `auto` = και η νυχτερινή εργασία |
+| `COMPLETE_DAY_MODE` / `AUTO_COMPLETE_MIN_MEALS` | `auto` / 2 | Απόφαση 2026-12-17: η μέρα γίνεται πλήρης μόνη της όταν περάσει με ≥ 2 γεύματα (νυχτερινή εργασία και `GET /days`)· το PWA δεν έχει πια κουμπί δήλωσης. `declared` = μόνο με `POST /days/{day}/complete` |
 | `EVALUATION_WINDOW_DAYS` | 7 | ΠΡΟΣΧΕΔΙΟ (ο rule engine θέλει ≥ 3 πλήρεις ημέρες) |
 | `LLM_BASE_URL` + `LLM_MODEL` | κενά | Krikri· χωρίς αυτά μόνο σταθερά κείμενα. Το `GET /feedback/today` δεν περιμένει ποτέ το LLM: η παραγωγή γίνεται στο παρασκήνιο και φαίνεται στο επόμενο GET |
 | `PRESENTER_TIMEOUT_SECONDS` / `_MAX_ATTEMPTS` / `_RETRY_INTERVAL_SECONDS` / `_MAX_PENDING` | 20 / 3 / 300 / 20 | ΠΡΟΣΧΕΔΙΟ· `docs/decisions/2026-12-01_krikri_presenter_async.txt` |

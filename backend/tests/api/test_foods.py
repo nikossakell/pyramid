@@ -180,8 +180,10 @@ def test_food_groups_endpoint(client, child):
     assert r.status_code == 200
     body = r.json()
     assert [g["code"] for g in body] == ALL_GROUPS                              # οι 11 και οι 5 κρυφές, στη σειρά
-    assert all(set(g) == {"code", "label_el", "shown", "sort"} for g in body)
-    assert body[2] == {"code": "legumes", "label_el": "Όσπρια", "shown": True, "sort": 3}
+    assert all(set(g) == {"code", "label_el", "shown", "sort", "description_el", "offers_el"} for g in body)
+    assert {k: body[2][k] for k in ("code", "label_el", "shown", "sort")} == {"code": "legumes", "label_el": "Όσπρια",
+                                                                             "shown": True, "sort": 3}
+    assert all(g["description_el"] and g["offers_el"] for g in body)          # κείμενα της οθόνης «Κατηγορίες»
     assert [g["sort"] for g in body] == sorted(g["sort"] for g in body)         # ακέραιοι του CSV, αύξουσα σειρά
     assert all(type(g["sort"]) is int for g in body)
     assert [g["code"] for g in body if not g["shown"]] == ["processed_meat", "salty_snacks", *EXTRA_GROUPS]

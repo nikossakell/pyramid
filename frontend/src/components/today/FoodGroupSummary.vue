@@ -2,7 +2,9 @@
 // C12 FoodGroupSummary (ΑΛΛΑΞΕ): οι ομάδες (shown=true) από το /food-groups σε πλέγμα 3 στηλών (9 ομάδες χωρούν στα 390 px,
 // mockups_delta §4). Παρούσα = πράσινο γέμισμα + σημάδι + έντονη ετικέτα· απούσα = ουδέτερο γκρι, ποτέ κόκκινο.
 // Χωρίς ποσότητες ή ποσοστά (R1). Η πρόταση είναι [*πρότυπο] μέχρι την έγκριση του διαιτολόγου.
+// Κάθε ομάδα ανοίγει την οθόνη της κατηγορίας της (2026-12-17)· «Όλες» → /categories.
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import Icon from '@/components/ui/Icon.vue'
 import type { FoodGroup } from '@/api/foods'
 
@@ -20,14 +22,20 @@ const sentence = computed(() => {
 
 <template>
   <section aria-label="Ομάδες τροφίμων σήμερα" class="card box">
-    <h2 class="t-caption head">Ομάδες τροφίμων σήμερα</h2>
+    <div class="headrow">
+      <h2 class="t-caption head">Ομάδες τροφίμων σήμερα</h2>
+      <RouterLink to="/categories" class="all">Όλες οι κατηγορίες</RouterLink>
+    </div>
     <ul class="grid">
-      <li v-for="g in groups" :key="g.code" class="cell" :class="{ 'cell--on': present.includes(g.code) }">
-        <span class="ico">
-          <Icon :name="g.code" :size="26" :stroke="1.9" />
-          <span v-if="present.includes(g.code)" class="tick"><Icon name="check" :size="11" :stroke="3.2" /></span>
-        </span>
-        <span class="lbl">{{ g.label_el }}</span>
+      <li v-for="g in groups" :key="g.code">
+        <RouterLink :to="{ name: 'category', params: { code: g.code } }" class="cell pressable" :class="{ 'cell--on': present.includes(g.code) }"
+                    :aria-label="`${g.label_el}${present.includes(g.code) ? ', το είχες σήμερα' : ''}: δες την κατηγορία`">
+          <span class="ico">
+            <Icon :name="g.code" :size="26" :stroke="1.9" />
+            <span v-if="present.includes(g.code)" class="tick"><Icon name="check" :size="11" :stroke="3.2" /></span>
+          </span>
+          <span class="lbl">{{ g.label_el }}</span>
+        </RouterLink>
       </li>
     </ul>
     <p class="sentence">{{ sentence }} <span class="muted t-caption">[*πρότυπο]</span></p>
@@ -36,9 +44,11 @@ const sentence = computed(() => {
 
 <style scoped>
 .box { border-radius: 20px; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
-.head { font-weight: 700; font-size: calc(15px * var(--text-scale)); padding: 0 4px; }
+.headrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.head { font-weight: 700; font-size: calc(15px * var(--text-scale)); }
+.all { font-weight: 700; font-size: calc(13px * var(--text-scale)); color: var(--color-text-muted); text-underline-offset: 3px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 4px; }
-.cell { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; color: inherit; text-decoration: none; border-radius: 14px; padding: 2px 0; }
 .ico { position: relative; width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--color-absent); color: var(--color-absent); }
 .cell--on .ico { background: var(--color-positive); color: #fff; border: 0; }
 .tick { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-ink); color: var(--color-on-ink); border: 2px solid var(--color-bg); display: flex; align-items: center; justify-content: center; }

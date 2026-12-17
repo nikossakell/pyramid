@@ -20,6 +20,7 @@ import { useLogStore, type DraftItem } from '@/stores/log'
 import { useMealsStore } from '@/stores/meals'
 import { useQueueStore } from '@/stores/queue'
 import { useUiStore } from '@/stores/ui'
+import { useMeStore } from '@/stores/me'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import { isServiceUnavailable, serviceMessage } from '@/lib/serviceMessages'
 
@@ -28,6 +29,7 @@ const log = useLogStore()
 const meals = useMealsStore()
 const queue = useQueueStore()
 const ui = useUiStore()
+const me = useMeStore()
 const { isExpanded } = useBreakpoint()
 
 const saving = ref(false)
@@ -104,14 +106,17 @@ async function onCta(): Promise<void> {
   }
   saving.value = true
   const body = log.body()
+  // Για το S11: ονόματα (ερώτηση προς τον Βοηθό) και αν το γεύμα έχει το αγαπημένο φαγητό του παιδιού (2026-12-17).
+  const names = log.items.map((i) => i.name_el)
+  const extra = { foods: names.join('|'), ...(me.isFavourite(log.items.map((i) => i.food_id)) ? { fav: '1' } : {}) }
   try {
     const res = await confirmMeal(body)
     meals.loadToday().catch(() => {})
-    router.replace({ name: 'saved', query: { slot: res.meal_slot, groups: res.food_groups.join(',') } })
+    router.replace({ name: 'saved', query: { slot: res.meal_slot, groups: res.food_groups.join(','), ...extra } })
   } catch (e) {
     if (e instanceof ApiError && e.status === OFFLINE && body.source === 'manual') {
-      queue.enqueue({ body, names: log.items.map((i) => i.name_el), groups: groupsOf() })
-      router.replace({ name: 'saved', query: { slot: body.meal_slot, groups: groupsOf().join(','), queued: '1' } })
+      queue.enqueue({ body, names, groups: groupsOf() })
+      router.replace({ name: 'saved', query: { slot: body.meal_slot, groups: groupsOf().join(','), queued: '1', ...extra } })
     } else if (e instanceof ApiError && e.status === OFFLINE) {
       ui.toast('Δεν στάλθηκε. Έλεγξε τη σύνδεση και πάτα ξανά «Σωστό, αποθήκευσε».', 'error')
     } else if (isServiceUnavailable(e)) {

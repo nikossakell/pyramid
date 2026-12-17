@@ -96,9 +96,10 @@ class Settings(BaseSettings):
     CANDIDATE_PREFIX_MIN: int = Field(4, ge=2, le=20)
     CANDIDATE_MIN_RATIO: float = Field(0.75, gt=0, le=1)
     MEAL_BACKDATE_DAYS: int = Field(1, ge=0, le=7)    # ΠΡΟΣΧΕΔΙΟ: γεύμα από σήμερα έως τόσες ημέρες πριν
-    # «Πλήρης ημέρα» (ΑΝΟΙΧΤΗ ΑΠΟΦΑΣΗ #3). declared: τη δηλώνει το παιδί (POST /days/{day}/complete). auto: επιπλέον, η
-    # νυχτερινή εργασία σημειώνει πλήρη τη χθεσινή ημέρα με ≥ AUTO_COMPLETE_MIN_MEALS επιβεβαιωμένα γεύματα.
-    COMPLETE_DAY_MODE: Literal["declared", "auto"] = "declared"   # ΠΡΟΣΧΕΔΙΟ
+    # «Πλήρης ημέρα» (Απόφαση 2026-12-17: αυτόματη). auto: ημέρα που πέρασε (APP_TIMEZONE) με ≥ AUTO_COMPLETE_MIN_MEALS
+    # επιβεβαιωμένα γεύματα είναι πλήρης· τη σημειώνει η νυχτερινή εργασία και, αν εκείνη δεν έτρεξε, το GET /days.
+    # Το PWA δεν έχει πια κουμπί δήλωσης. declared: μόνο με POST /days/{day}/complete (παλιά συμπεριφορά, για scripts).
+    COMPLETE_DAY_MODE: Literal["declared", "auto"] = "auto"       # ΠΡΟΣΧΕΔΙΟ
     AUTO_COMPLETE_MIN_MEALS: int = Field(2, ge=1, le=10)          # ΠΡΟΣΧΕΔΙΟ: ίδιο με τον ορισμό προσήλωσης
 
     # --- ανατροφοδότηση ---

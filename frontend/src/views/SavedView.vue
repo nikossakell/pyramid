@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // S11 Αποθηκεύτηκε (ΚΡΑΤΑ): «Καταγράφηκε!», «Το μεσημεριανό σου είχε όσπρια.» [*πρότυπο] από τα food_groups του
-// /meals/confirm (ή από το πρόχειρο όταν μπήκε στην ουρά). Η κάρτα δεν απονέμεται εδώ. «Θέλεις να μάθεις κάτι;» → Βοηθός.
+// /meals/confirm (ή από το πρόχειρο όταν μπήκε στην ουρά). Η κάρτα δεν απονέμεται εδώ.
+// 2026-12-17: «Θέλεις να μάθεις κάτι για αυτό το γεύμα;» → Βοηθός με έτοιμη ερώτηση για τα φαγητά του γεύματος, που
+// στέλνεται αμέσως (?ask=). Αν το γεύμα είχε το αγαπημένο φαγητό (?fav=1): μικρή, διακριτική ετικέτα. Τα εικονίδια
+// ομάδων ανοίγουν την οθόνη της κατηγορίας.
 import { computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
@@ -27,6 +30,22 @@ const sentence = computed(() => {
   return `Το ${s} σου είχε ${l.slice(0, -1).join(', ')} και ${l[l.length - 1]}.`
 })
 
+const favourite = computed(() => route.query.fav === '1')
+const foods = computed(() => String(route.query.foods ?? '').split('|').map((f) => f.trim()).filter(Boolean))
+
+function list(xs: string[]): string {
+  return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} και ${xs[xs.length - 1]}`
+}
+/** Η έτοιμη ερώτηση για τον Βοηθό [*προς έγκριση]. Χωρίς ονόματα: γενική ερώτηση για τις ομάδες του γεύματος. */
+const question = computed(() => {
+  const names = foods.value.slice(0, 4).map((f) => f.toLowerCase())
+  if (names.length) return `Πες μου περισσότερα για ${names.length === 1 ? 'το φαγητό' : 'τα φαγητά'} ${list(names.map((n) => `«${n}»`))}: τι θρεπτικές ουσίες μπορεί να ${names.length === 1 ? 'έχει' : 'έχουν'};`
+  const l = groups.value.map((g) => g.label_el.toLowerCase())
+  if (l.length) return `Πες μου περισσότερα για ${list(l)}: τι θρεπτικές ουσίες μπορεί να έχουν;`
+  return 'Πες μου περισσότερα για το γεύμα μου: τι θρεπτικές ουσίες μπορεί να έχει;'
+})
+function askAbout(): void { router.replace({ name: 'chat', query: { ask: question.value } }) }
+
 onMounted(() => log.start())        // το πρόχειρο τελείωσε· η εικόνα και το κείμενο ξεχνιούνται
 </script>
 
@@ -37,16 +56,19 @@ onMounted(() => log.start())        // το πρόχειρο τελείωσε· 
       <span class="ok"><Icon name="check" :size="48" :stroke="3" /></span>
       <h2 class="t-display big" role="status">Καταγράφηκε!</h2>
       <p class="lead">{{ sentence }} <span class="muted t-caption">[*πρότυπο]</span></p>
+      <p v-if="favourite" class="fav" data-test="fav-label"><Icon name="heart" :size="16" :stroke="2.4" />Ει! Αυτό ήταν το αγαπημένο σου! Τοππππ!!!</p>
       <p v-if="queued" class="t-label muted">Θα σταλεί μόλις συνδεθείς ξανά.</p>
       <ul v-if="groups.length" class="groups" aria-label="Ομάδες τροφίμων σε αυτό το γεύμα">
-        <li v-for="g in groups" :key="g.code" class="g">
-          <span class="gico"><Icon :name="g.code" :size="26" :stroke="1.9" /></span>
-          <span class="t-caption glbl">{{ g.label_el }}</span>
+        <li v-for="g in groups" :key="g.code">
+          <RouterLink :to="{ name: 'category', params: { code: g.code } }" class="g pressable" :aria-label="`${g.label_el}: δες την κατηγορία`">
+            <span class="gico"><Icon :name="g.code" :size="26" :stroke="1.9" /></span>
+            <span class="t-caption glbl">{{ g.label_el }}</span>
+          </RouterLink>
         </li>
       </ul>
     </main>
     <footer class="screen__footer foot">
-      <AppButton variant="secondary" icon="chat" @click="router.replace({ name: 'chat' })">Θέλεις να μάθεις κάτι για αυτό το γεύμα;</AppButton>
+      <AppButton variant="secondary" icon="chat" @click="askAbout">Θέλεις να μάθεις κάτι για αυτό το γεύμα;</AppButton>
       <AppButton @click="router.replace({ name: 'today' })">Τέλος</AppButton>
     </footer>
   </div>
@@ -58,7 +80,9 @@ onMounted(() => log.start())        // το πρόχειρο τελείωσε· 
 .big { font-size: calc(34px * var(--text-scale)); }
 .lead { font-size: calc(18px * var(--text-scale)); line-height: 1.45; }
 .groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-.g { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 72px; }
+.g { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 72px; color: inherit; text-decoration: none; border-radius: 16px; }
+.fav { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--color-bg-alt); color: var(--color-text); font-weight: 700; font-size: calc(13.5px * var(--text-scale)); }
+.fav :deep(svg) { color: var(--color-primary); }
 .gico { width: 52px; height: 52px; border-radius: 16px; background: var(--color-positive); color: #fff; display: flex; align-items: center; justify-content: center; }
 .glbl { font-weight: 600; }
 /* expanded: κάρτα 480 px στο κέντρο (dialog), όχι πλήρης οθόνη */

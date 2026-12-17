@@ -76,6 +76,8 @@ class DisplayGroup:
     label_el: str
     shown: bool                        # False: not shown as «a group you had»
     sort: int                          # display order (returned by /food-groups; not a nutrient value)
+    description_el: str = ""           # optional column: what the group is (the «Κατηγορίες» screen, ΠΡΟΣΧΕΔΙΟ)
+    offers_el: str = ""                # optional column: what it gives the body, in words, no numbers (R1)
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,9 @@ class FoodCatalog:
         if not self.display_groups:
             return sorted(codes)
         return [g.code for g in self.display_groups if g.shown and g.code in codes]
+
+    def display_group(self, code: str) -> Optional[DisplayGroup]:
+        return next((g for g in self.display_groups if g.code == code), None)
 
     def foods_in_group(self, code: str) -> list[CatalogFood]:
         return sorted((f for f in self.foods.values() if f.food_group == code), key=lambda f: resolver_key(f.name_el))
@@ -154,7 +159,10 @@ def load_display_groups(display_csv: Path, known_groups: set[str]) -> tuple[Disp
                 raise FoodCatalogError(f"{where}: label_el empty or with digits")
             if shown not in ("true", "false") or not sort.isdigit():
                 raise FoodCatalogError(f"{where}: shown must be true/false and sort a whole number")
-            out[code] = DisplayGroup(code, label, shown == "true", int(sort))
+            description, offers = (r.get("description_el") or "").strip(), (r.get("offers_el") or "").strip()
+            if re.search(r"\d", description + offers):
+                raise FoodCatalogError(f"{where}: description_el / offers_el with digits (R1)")
+            out[code] = DisplayGroup(code, label, shown == "true", int(sort), description, offers)
     if not out:
         raise FoodCatalogError(f"{display_csv.name}: no groups")
     return tuple(sorted(out.values(), key=lambda g: (g.sort, g.code)))

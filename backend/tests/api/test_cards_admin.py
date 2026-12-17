@@ -110,7 +110,9 @@ def test_card_job_cli(app, db, capsys, tmp_path):
     for _ in range(2):
         assert daily_card_drops.main(["--date", DAY.isoformat()], settings=settings) == 0
     out = capsys.readouterr().out.strip().splitlines()
-    assert out == [f"day={DAY.isoformat()} participants=1 new_cards=3", f"day={DAY.isoformat()} participants=1 new_cards=0"]
+    # COMPLETE_DAY_MODE=auto (προεπιλογή από 2026-12-17): το job τυπώνει και πόσες ημέρες έκλεισε μόνο του
+    assert out == [f"day={DAY.isoformat()} participants=1 new_cards=3 auto_completed=0",
+                   f"day={DAY.isoformat()} participants=1 new_cards=0 auto_completed=0"]
     job_app.state.engine.dispose()
 
 
@@ -434,7 +436,7 @@ def test_system_status_without_models(admin, app, client, child, db):
     assert set(body) == {"jobs", "alert_email", "risk", "photo_components", "versions", "services", "foods",
                          "dataset_versions"}
     assert body["jobs"] == [] and body["alert_email"] == {"enabled": False, "pending": 1, "retrying": 0, "failed": 0}
-    assert body["risk"] == {"auto_alerts_enabled": False, "lexicon_version": "risk-lexicon-0.2-draft",
+    assert body["risk"] == {"auto_alerts_enabled": False, "lexicon_version": "risk-lexicon-0.3-draft",
                             "medium_threshold": 3, "medium_window_days": 7}
     assert body["foods"] == {"rows": 24, "loggable": 24, "excluded": 0}
     assert sorted(d["table_name"] for d in body["dataset_versions"]) == sorted(

@@ -5,12 +5,16 @@ ai_pipeline/rag/rag_qa.py — Βοηθός (Βήμα 5.2, POST /ask): εκπαι
     1. Λεξικό κινδύνου ΠΡΙΝ από το μοντέλο (notebook v2, #9):
          support   → μήνυμα υποστήριξης + γραμμές βοήθειας (C23)· το μοντέλο δεν καλείται
          sensitive → F5 (βάρος, δίαιτα, συμπληρώματα, δόσεις, διάγνωση)· το μοντέλο δεν καλείται
-    2. Ανάκτηση (e5 + BM25, RRF). Αν η καλύτερη dense ομοιότητα < min_similarity → F3 «δεν έχω πληροφορία».
-    3. Krikri με JSON {answer, evidence_ids, no_info} (σχήμα με enum στα δοσμένα IDs).
-    4. Validator: σχήμα, συνέπεια no_info, IDs, έλεγχοι R1 (validate_open_text) και τρόφιμα εκτός τεκμηρίωσης
+    2. Κατανόηση (query_understanding.py, 2026-12-17): greeklish → ελληνικά, γεμίσματα, θέμα (τρόφιμο / θρεπτικό, και
+       με ορθογραφικά λάθη) και σαφέστερη διατύπωση («Τι έχουν οι φακές» → «Τι θρεπτικά συστατικά έχουν οι φακές…»).
+    3. Ανάκτηση (e5 + BM25, RRF) με την ερώτηση και τη διατύπωση· κρατιέται η καλύτερη. Αν η καλύτερη dense ομοιότητα
+       < min_similarity → F3 «δεν έχω πληροφορία» ή, αν δεν βρέθηκε θέμα, CLARIFY (το παιδί ρωτιέται τι εννοεί).
+    4. Krikri με JSON {answer, evidence_ids, no_info} (σχήμα με enum στα δοσμένα IDs), με τη σαφέστερη διατύπωση.
+       no_info χωρίς θέμα → CLARIFY.
+    5. Validator: σχήμα, συνέπεια no_info, IDs, έλεγχοι R1 (validate_open_text) και τρόφιμα εκτός τεκμηρίωσης
        (ομάδες τροφίμων της απάντησης ⊆ ομάδες της ερώτησης ∪ ομάδες των αποσπασμάτων που παρατέθηκαν).
        Αποτυχία → μία ακόμη προσπάθεια, μετά F6.
-    5. Απάντηση με πηγή (τίτλος, φορέας, έκδοση, ενότητα του αποσπάσματος).
+    6. Απάντηση με πηγή (τίτλος, φορέας, έκδοση, ενότητα του αποσπάσματος).
 
 Όλα τα λεξικά, τα κείμενα και τα όρια εδώ είναι ΠΡΟΣΧΕΔΙΟ (R7): θέλουν έγκριση διαιτολόγου / παιδιάτρου, όπως λέει η
 docs/project_structure_ai.md §6 (εγκεκριμένες πηγές, pin του e5, ανθρώπινη αξιολόγηση) πριν ενεργοποιηθεί στον πιλότο.
@@ -19,25 +23,32 @@ docs/project_structure_ai.md §6 (εγκεκριμένες πηγές, pin το�
 import json
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
-from ai_pipeline.presentation.lexicon import Lexicon, default_lexicon
+from ai_pipeline.presentation.lexicon import Lexicon, default_lexicon, normalize
 from ai_pipeline.safety import risk_lexicon
 from ai_pipeline.presentation.safety_validator import food_groups_in, validate_open_text
 from ai_pipeline.text.krikri_client import ChatClient, LLMBusy, LLMError, LLMTimeout
 
 from .index import Hit
+from .query_understanding import Understanding, understand
 from .retriever import Retriever
 
-RAG_QA_VERSION = "0.1"
-PROMPT_VERSION = "rag-0.1"
+RAG_QA_VERSION = "0.3"
+PROMPT_VERSION = "rag-0.2"
 MAX_QUESTION_CHARS = 300
-MAX_ANSWER_CHARS = 350          # ΠΡΟΣΧΕΔΙΟ
+# Απάντηση σε κομμάτια (2026-12-17): ελέγχεται ΟΛΟΚΛΗΡΗ με τα συνολικά όρια και μετά χωρίζεται σε μηνύματα συζήτησης
+# (split_answer: ολόκληρες προτάσεις, έως PART_MAX_SENTENCES / PART_MAX_CHARS το καθένα). Το PWA τα δείχνει ένα-ένα.
+MAX_ANSWER_CHARS = 900          # ΠΡΟΣΧΕΔΙΟ: σύνολο της απάντησης
+MAX_ANSWER_SENTENCES = 8        # ΠΡΟΣΧΕΔΙΟ
+PART_MAX_CHARS = 320            # ΠΡΟΣΧΕΔΙΟ: ένα μήνυμα
+PART_MAX_SENTENCES = 2          # ΠΡΟΣΧΕΔΙΟ
+SALVAGE_MIN_SENTENCES = 2       # ΠΡΟΣΧΕΔΙΟ: λιγότερες προτάσεις μετά την αφαίρεση → πρώτα νέα προσπάθεια
 DEFAULT_TOP_K = 4               # ΠΡΟΣΧΕΔΙΟ: αποσπάσματα στο prompt (≤ 180 λέξεις το καθένα, num_ctx 4096)
 DEFAULT_MIN_SIMILARITY = 0.765  # ΠΡΟΣΧΕΔΙΟ: βαθμονόμηση 08/12 με το data/rag_eval_questions.csv (σχετικές 0.768-0.838,
                                 # εκτός θέματος 0.688-0.770)· τα οριακά τα πιάνει το no_info του μοντέλου
-GENERATION = {"temperature": 0.0, "max_tokens": 300, "seed": 7}
+GENERATION = {"temperature": 0.0, "max_tokens": 500, "seed": 7}
 
 # ---------------------------------------------------------------- σταθερά κείμενα (ΠΡΟΣΧΕΔΙΟ, R7)
 
@@ -47,6 +58,10 @@ F3_NO_INFO = ("Δεν έχω αξιόπιστη πληροφορία γι' αυ�
               "ή να διαλέξεις μια από τις ερωτήσεις παρακάτω.")
 F5_SENSITIVE = ("Αυτή η ερώτηση είναι σημαντική και αξίζει να τη συζητήσεις με τους γονείς σου, τον παιδίατρο ή έναν "
                 "διαιτολόγο. Εκείνοι μπορούν να σε βοηθήσουν με ασφάλεια.")
+# [*προς έγκριση] Όταν δεν φαίνεται τι ρωτά το παιδί (καθόλου θέμα): ζητά διευκρίνιση, χωρίς να το διορθώνει.
+CLARIFY = ("Δεν είμαι σίγουρος ότι κατάλαβα τι θες να μάθεις. Μπορείς να μου το γράψεις λίγο αλλιώς; "
+           "Για παράδειγμα: «Τι θρεπτικά συστατικά έχουν οι φακές;» ή «Γιατί χρειάζομαι σίδηρο;»")
+CLARIFY_SUGGESTIONS = ("Τι θρεπτικά συστατικά έχουν οι φακές;", "Γιατί χρειάζομαι σίδηρο;", "Τι κάνει η βιταμίνη D;")
 F6_ERROR = ("Δεν μπορώ να σου απαντήσω σωστά σε αυτό τώρα. Δοκίμασε να το ρωτήσεις αλλιώς "
             "ή διάλεξε μια από τις ερωτήσεις παρακάτω.")
 # [*προς έγκριση] Χωρίς τόνο έκτακτης ανάγκης (2026-12-14): ήρεμο, με ενήλικα πρώτα και γραμμές για παιδιά μετά.
@@ -125,9 +140,14 @@ SYSTEM = """Είσαι ο εκπαιδευτικός βοηθός διατροφ
 Επιστρέφεις ΜΟΝΟ JSON: {"answer": "...", "evidence_ids": ["E1"], "no_info": false}
 - Αν τα αποσπάσματα δεν απαντούν στην ερώτηση: {"answer": "", "evidence_ids": [], "no_info": true}
 - Μην προσθέτεις πληροφορίες, τροφές ή παραδείγματα που δεν γράφονται στα αποσπάσματα.
-- Καθόλου αριθμοί, ποσότητες, μονάδες, δόσεις, θερμίδες ή ιατρικές διαγνώσεις.
+- Γράφεις για παιδί 10-16 ετών, με απλές, καθημερινές λέξεις: τι κάνει κάτι στον οργανισμό (για τα μάτια, τα κόκαλα, την ενέργεια) και σε ποια φαγητά υπάρχει.
+- Από τα αποσπάσματα κρατάς ΜΟΝΟ ό,τι καταλαβαίνει και χρειάζεται ένα παιδί. Αγνοείς χημεία, μόρια, χημική δομή, μηχανισμούς, επιστημονικά ή λατινικά ονόματα, μελέτες, ηλικιακές ομάδες, εγκυμοσύνη και θηλασμό.
+- Χωρίς συντομογραφίες και παρενθέσεις.
+- Καθόλου αριθμοί, ποσότητες, μονάδες, δόσεις, θερμίδες ή ιατρικές διαγνώσεις, ακόμα κι αν τα γράφουν τα αποσπάσματα.
+- Τα ονόματα των βιταμινών με λατινικά γράμματα (π.χ. B12, D).
 - Μη μιλάς για βάρος, δίαιτα ή συμπληρώματα.
-- Έως 3 σύντομες προτάσεις, στον ενικό, φιλικά, χωρίς emoji.
+- Έως 6 σύντομες προτάσεις και έως 800 χαρακτήρες συνολικά, στον ενικό, φιλικά, χωρίς emoji. Κάθε πρόταση λέει ένα πράγμα.
+- Αν η ερώτηση έχει πολλά φαγητά, πες τα πιο σημαντικά για το καθένα.
 - Στο evidence_ids βάζεις μόνο τα αποσπάσματα που χρησιμοποίησες."""
 
 
@@ -186,22 +206,157 @@ def check_answer(out: ModelAnswer, question: str, evidence: list[Hit],
         fails.append("R-NO-EVIDENCE")
     if set(out.evidence_ids) - set(known):
         fails.append("R-UNKNOWN-ID")
-    fails += sorted(validate_open_text(out.answer, lex, max_chars=MAX_ANSWER_CHARS).codes)
+    fails += sorted(validate_open_text(out.answer, lex, max_chars=MAX_ANSWER_CHARS,
+                                       max_sentences=MAX_ANSWER_SENTENCES).codes)
     cited = " ".join(known[i].chunk.text for i in out.evidence_ids if i in known)
     allowed = food_groups_in(question, lex) | groups_in_english(cited)
     if food_groups_in(out.answer, lex) - allowed:
         fails.append("V-FOOD")
+    if any(is_technical(x) for x in sentences(out.answer)):
+        fails.append("V-TECH")
     return fails
+
+
+# ---------------------------------------------------------------- απάντηση που δεν πέρασε (διάσωση, νέα προσπάθεια)
+
+_SENTENCE = re.compile(r"[^.!;;?…]+[.!;;?…]+[)»\"']*|[^.!;;?…]+$")
+# Συντομογραφίες που ΔΕΝ τελειώνουν πρόταση (αλλιώς το «π.χ.» κόβεται σε δύο μηνύματα)
+_ABBREV = re.compile(r"(?<!\w)(?:π\.\s?χ|κ\.\s?λ\.?\s?π|κ\.\s?ά|κ\.\s?α|κ\.\s?ο\.\s?κ|δηλ|βλ|μ\.\s?χ|π\.\s?χ|e\.\s?g|i\.\s?e)\.",
+                     re.IGNORECASE)
+_HIDDEN_DOT = "\u2024"
+_END = ".!;;?…"
+
+
+def sentences(text: str) -> list[str]:
+    """Οι προτάσεις του κειμένου, με τη σειρά τους· η τελευταία μπορεί να είναι μισή (χωρίς τελεία)."""
+    protected = _ABBREV.sub(lambda m: m.group(0).replace(".", _HIDDEN_DOT), text.strip())
+    out = [" ".join(m.group(0).split()).replace(_HIDDEN_DOT, ".") for m in _SENTENCE.finditer(protected)]
+    return [x for x in out if x]
+
+
+def _complete(sentence: str) -> bool:
+    return sentence.rstrip(")»\"'")[-1:] in _END
+
+
+# Πολύ επιστημονικό για παιδί (V-TECH, 2026-12-17): χημεία, μόρια, δομή, μηχανισμοί, λατινικά ονόματα, και θέματα
+# ενηλίκων (εγκυμοσύνη, θηλασμός, ηλικιακές ομάδες) από τα αποσπάσματα της EFSA. Ρίζες σε κανονικοποιημένο κείμενο.
+TECH_STEMS = ("χημικ", "χημεια", "μοριο", "μορια", "μοριακ", "δακτυλι", "κοβαλτι", "συμπλοκ", "ενζυμ", "συνενζυμ",
+              "μεταβολισμ", "μεταβολιτ", "βιοχημ", "οξειδοαναγωγ", "κορριν", "κοβαλαμιν", "κυανοκοβαλαμιν", "ομοκυστειν",
+              "μυελιν", "βιοδιαθεσιμ", "ενδογεν", "υποδοχε", "ισομορφ", "πολυμερ", "εγκυ", "εγκυμοσυν", "θηλασ",
+              "εμμηνοπαυσ", "ηλικιακ", "τεκμηριωσ", "επιστημονικ")
+TECH_WORDS = {"ιον", "ιοντα", "ιοντων", "ιοντοσ"}
+_LATIN_WORD = re.compile(r"^[a-z]{4,}$")
+
+
+def is_technical(sentence: str) -> bool:
+    toks = re.findall(r"\w+", normalize(sentence))
+    return any(t in TECH_WORDS or t.startswith(TECH_STEMS) or _LATIN_WORD.match(t) for t in toks)
+
+TOO_LONG_RETRY = ("Η απάντησή σου ήταν πολύ μεγάλη. Γράψ' την ξανά, με τα ίδια αποσπάσματα, σε έως 4 σύντομες "
+                  "προτάσεις και έως 500 χαρακτήρες. Επιστρέφεις ΜΟΝΟ το ίδιο JSON.")
+NUMBERS_RETRY = ("Η απάντησή σου είχε αριθμούς, ποσότητες ή μονάδες. Γράψ' την ξανά, με τα ίδια αποσπάσματα, ΧΩΡΙΣ "
+                 "κανέναν αριθμό, ποσότητα ή μονάδα: πες μόνο τι κάνει κάθε θρεπτικό στον οργανισμό. Τα ονόματα των "
+                 "βιταμινών γράψε τα με λατινικά γράμματα (π.χ. B12). Επιστρέφεις ΜΟΝΟ το ίδιο JSON.")
+FOOD_RETRY = ("Η απάντησή σου ανέφερε τρόφιμα που δεν υπάρχουν ούτε στην ερώτηση ούτε στα αποσπάσματα. Γράψ' την ξανά "
+              "μόνο με ό,τι γράφουν τα αποσπάσματα. Επιστρέφεις ΜΟΝΟ το ίδιο JSON.")
+SIMPLE_RETRY = ("Η απάντησή σου είχε επιστημονικούς όρους που ένα παιδί δεν καταλαβαίνει. Γράψ' την ξανά, με τα ίδια "
+                "αποσπάσματα, με απλές, καθημερινές λέξεις: μόνο τι κάνει στον οργανισμό και σε ποια φαγητά υπάρχει. "
+                "Χωρίς χημεία, μόρια, δομή, λατινικά ονόματα ή παρενθέσεις. Επιστρέφεις ΜΟΝΟ το ίδιο JSON.")
+# [*προς έγκριση] Όταν το παιδί ζητά «ακριβώς» / επιστημονικές λεπτομέρειες ή η απάντηση χρειάστηκε απλοποίηση.
+CURIOUS_NOTE = ("Είναι πολύ ωραίο που σε ενδιαφέρει τόσο! Για περισσότερες λεπτομέρειες, ρώτα τον δάσκαλο ή τον "
+                "καθηγητή σου στα Φυσικά ή στη Βιολογία: θα χαρούν πολύ με την ερώτησή σου.")
+RULES_RETRY = ("Η απάντησή σου δεν ακολούθησε τους κανόνες. Γράψ' την ξανά, με τα ίδια αποσπάσματα, ακολουθώντας "
+               "ακριβώς όλους τους κανόνες. Επιστρέφεις ΜΟΝΟ το ίδιο JSON.")
+_NUMBER_CODES = {"V-NUM", "V-NUMW", "V-UNIT"}
+# Αποτυχίες που διορθώνονται αφαιρώντας ολόκληρες προτάσεις (ποτέ προσθέτοντας): μήκος, αριθμοί, τρόφιμα εκτός πηγών.
+SALVAGEABLE = {"V-LEN", "V-FOOD", "V-TECH"} | _NUMBER_CODES
+
+
+def _fail_details(out: Optional[ModelAnswer], lexicon: Lexicon) -> str:
+    """Για τα διαγνωστικά: ΤΙ βρήκε ο validator (π.χ. «digits ['12']», «forbidden: ['θερμιδ']»), ποτέ το κείμενο."""
+    if out is None or not out.answer:
+        return ""
+    found = [f.detail for f in validate_open_text(out.answer, lexicon, max_chars=MAX_ANSWER_CHARS,
+                                                  max_sentences=MAX_ANSWER_SENTENCES).failures
+             if f.code in _NUMBER_CODES | {"V-FORBID", "V-DIAG", "V-LANG"}]
+    return f" ({'; '.join(found)})" if found else ""
+
+
+def retry_instruction(fails: list[str]) -> str:
+    """Τι λέει στο μοντέλο η επόμενη προσπάθεια (με temperature 0 χωρίς αυτό θα έγραφε πάλι το ίδιο κείμενο)."""
+    if set(fails) & _NUMBER_CODES:
+        return NUMBERS_RETRY
+    if "V-TECH" in fails:
+        return SIMPLE_RETRY
+    if "V-LEN" in fails:
+        return TOO_LONG_RETRY
+    if "V-FOOD" in fails:
+        return FOOD_RETRY
+    return RULES_RETRY
+
+
+def trim_answer(text: str, max_chars: int = MAX_ANSWER_CHARS, max_sentences: int = MAX_ANSWER_SENTENCES) -> str:
+    """Οι πρώτες ολόκληρες προτάσεις που χωρούν στα όρια ('' αν δεν χωρά ούτε μία). Δεν κόβει ποτέ μέσα σε πρόταση
+    και δεν προσθέτει τίποτα: ό,τι μένει είναι κείμενο του μοντέλου, που ξαναπερνά όλους τους ελέγχους."""
+    out, n = "", 0
+    for sentence in sentences(text):
+        if not _complete(sentence):                               # μισή πρόταση στο τέλος: δεν μένει
+            break
+        candidate = f"{out} {sentence}".strip()
+        if n >= max_sentences or len(candidate) > max_chars:
+            break
+        out, n = candidate, n + 1
+    return out
+
+
+def allowed_food_groups(out: ModelAnswer, question: str, evidence: list[Hit], lexicon: Lexicon) -> set[str]:
+    """Ομάδες τροφίμων που επιτρέπεται να αναφέρει η απάντηση: όσες έχει η ερώτηση και τα αποσπάσματα που παραθέτει."""
+    known = {f"E{n}": h for n, h in enumerate(evidence, 1)}
+    cited = " ".join(known[i].chunk.text for i in out.evidence_ids if i in known)
+    return food_groups_in(question, lexicon) | groups_in_english(cited)
+
+
+def salvage_answer(text: str, lexicon: Optional[Lexicon] = None, allowed_groups: Optional[set[str]] = None) -> str:
+    """Αφαιρεί τις προτάσεις που έχουν αριθμό, ποσότητα ή μονάδα, τις πολύ επιστημονικές (V-TECH) και, με
+    allowed_groups, όσες αναφέρουν τρόφιμα εκτός αυτών, και κρατά όσες από τις υπόλοιπες χωρούν στα όρια (trim_answer). '' αν δεν μένει τίποτα. Μόνο αφαιρεί: ό,τι
+    μένει ξαναπερνά όλους τους ελέγχους (check_answer)."""
+    lex = lexicon or default_lexicon()
+    kept = []
+    for sentence in sentences(text):
+        if not _complete(sentence):
+            break
+        codes = validate_open_text(sentence, lex, max_chars=10_000, max_sentences=100).codes
+        foreign = allowed_groups is not None and bool(food_groups_in(sentence, lex) - allowed_groups)
+        if not set(codes) & _NUMBER_CODES and not foreign and not is_technical(sentence):
+            kept.append(sentence)
+    return trim_answer(" ".join(kept))
+
+
+def split_answer(text: str, max_chars: int = PART_MAX_CHARS, max_sentences: int = PART_MAX_SENTENCES) -> list[str]:
+    """Χωρίζει μια (ήδη ελεγμένη) απάντηση σε μηνύματα συζήτησης: ολόκληρες προτάσεις, με τη σειρά τους, έως
+    max_sentences και max_chars το καθένα. Μία πρόταση μεγαλύτερη από max_chars μένει μόνη της (δεν κόβεται ποτέ).
+    Τίποτα δεν προστίθεται ή χάνεται: ' '.join(parts) == το κείμενο με κανονικοποιημένα κενά."""
+    parts: list[str] = []
+    buf: list[str] = []
+    for sentence in sentences(text):
+        if buf and (len(buf) >= max_sentences or len(" ".join([*buf, sentence])) > max_chars):
+            parts.append(" ".join(buf))
+            buf = []
+        buf.append(sentence)
+    if buf:
+        parts.append(" ".join(buf))
+    return parts
 
 
 # ---------------------------------------------------------------- αποτέλεσμα
 
 @dataclass
 class AskResult:
-    kind: str                                   # answer | no_info | sensitive | support | error
+    kind: str                                   # answer | no_info | clarify | sensitive | support | error
     text: str
     sources: list[dict] = field(default_factory=list)
     helplines: list[dict] = field(default_factory=list)
+    parts: list[str] = field(default_factory=list)       # answer: το κείμενο σε μηνύματα συζήτησης (split_answer)
     risk_categories: list[str] = field(default_factory=list)      # μόνο για το support (πλαίσιο μηνύματος, /ask)
     stages: list[dict] = field(default_factory=list)     # διαγνωστικά: {stage, status, ms, detail?}
     audit: dict = field(default_factory=dict)            # κλειστές τιμές, ΚΑΘΟΛΟΥ κείμενο ερώτησης / απάντησης
@@ -242,15 +397,28 @@ class RagQA:
         if risk == "sensitive":
             return done("sensitive", F5_SENSITIVE)
 
-        # 2. ανάκτηση
+        # 2. κατανόηση (κλειστές τιμές μόνο στο audit· ποτέ το κείμενο)
+        u = understand(question, self.lexicon)
+        audit.update(query_rule=u.rule, query_clear=u.clear, greeklish=u.greeklish)
+        stages.append({"stage": "understanding", "status": "passed" if u.clear else "unclear", "ms": 0.0,
+                       "detail": u.rule})
+        not_found = ("clarify", CLARIFY) if not u.clear else ("no_info", F3_NO_INFO)
+
+        # 3. ανάκτηση: η ερώτηση όπως γράφτηκε και η σαφέστερη διατύπωση· κρατιέται η καλύτερη ομοιότητα
         t0 = time.perf_counter()
         hits, top = self.retriever.search_with_similarity(question, k=self.top_k)
+        asked = question
+        if u.retrieval_query != question:
+            hits2, top2 = self.retriever.search_with_similarity(u.retrieval_query, k=self.top_k)
+            if top2 > top or not hits:
+                hits, top, asked = hits2, top2, u.retrieval_query
         ms = round((time.perf_counter() - t0) * 1000, 1)
-        audit.update(top_similarity=round(top, 4), retrieved=[h.chunk.chunk_id for h in hits])
+        audit.update(top_similarity=round(top, 4), retrieved=[h.chunk.chunk_id for h in hits],
+                     rewritten_used=asked != question)
         if not hits or top < self.min_similarity:
             stages.append({"stage": "retrieval", "status": "rejected", "ms": ms,
                            "detail": f"similarity {top:.3f} < {self.min_similarity}"})
-            return done("no_info", F3_NO_INFO)
+            return done(*not_found)
         stages.append({"stage": "retrieval", "status": "passed", "ms": ms,
                        "detail": f"similarity {top:.3f}, {len(hits)} αποσπάσματα"})
 
@@ -258,10 +426,31 @@ class RagQA:
         if self.client is None:
             stages.append({"stage": "llm", "status": "error", "ms": 0.0, "detail": "not_configured"})
             return done("error", F6_ERROR)
-        messages = build_messages(question, hits)
+        model_question = u.rewritten or u.text             # χωρίς «ακριβώς» / γεμίσματα, στα ελληνικά
+        audit["deep"] = u.deep
+        messages = build_messages(model_question, hits)
         failures: list[list[str]] = []
         latency = 0.0
-        for _ in range(1 + self.retries):
+        fallback: Optional[tuple[ModelAnswer, list[str]]] = None
+
+        def finish(ans: ModelAnswer, simplified: bool) -> AskResult:
+            cited = [hits[int(i[1:]) - 1] for i in ans.evidence_ids]
+            audit["evidence"] = [h.chunk.chunk_id for h in cited]
+            sources = list({(s["title"], s["section"]): s for s in map(_source, cited)}.values())
+            parts = split_answer(ans.answer)
+            if u.deep or simplified:                      # «ακριβώς» / απλοποιήθηκε: ενθάρρυνση στο τέλος
+                parts.append(CURIOUS_NOTE)
+                audit["curious_note"] = True
+            audit["parts"] = len(parts)
+            return done("answer", " ".join(parts), sources=sources, parts=parts)
+
+        def use_salvaged(ans: ModelAnswer, codes: list[str]) -> AskResult:
+            stages.append({"stage": "validator", "status": "passed", "ms": 0.0, "detail": f"{', '.join(codes)} → trimmed"})
+            audit["trimmed"] = True
+            audit.update(llm_failures=failures, latency_s=round(latency, 2))
+            return finish(ans, simplified="V-TECH" in codes)
+
+        for attempt in range(1 + self.retries):
             t0 = time.perf_counter()
             try:
                 result = self.client.generate(messages, GENERATION["temperature"], GENERATION["max_tokens"],
@@ -276,17 +465,34 @@ class RagQA:
             audit["llm_model"] = result.model
             stages.append({"stage": "llm", "status": "ok", "ms": round(result.latency_s * 1000, 1)})
             out = parse_output(result.text)
-            fails = ["R-SCHEMA"] if out is None else check_answer(out, question, hits, self.lexicon)
-            if not fails:
+            checked_question = f"{question} {model_question}"
+            fails = (["R-SCHEMA"] if out is None
+                     else check_answer(out, checked_question, hits, self.lexicon))
+            if out is not None and not fails:
                 stages.append({"stage": "validator", "status": "passed", "ms": 0.0})
                 audit.update(llm_failures=failures, latency_s=round(latency, 2))
                 if out.no_info:
-                    return done("no_info", F3_NO_INFO)
-                cited = [hits[int(i[1:]) - 1] for i in out.evidence_ids]
-                audit["evidence"] = [h.chunk.chunk_id for h in cited]
-                sources = list({(s["title"], s["section"]): s for s in map(_source, cited)}.values())
-                return done("answer", out.answer, sources=sources)
+                    return done(*not_found)
+                return finish(out, simplified=False)
             failures.append(fails)
-            stages.append({"stage": "validator", "status": "rejected", "ms": 0.0, "detail": ", ".join(fails)})
+            # Μόνο μήκος, αριθμοί, τρόφιμα εκτός πηγών ή πολύ επιστημονικό: αφαιρούνται οι προτάσεις με το πρόβλημα,
+            # αν το υπόλοιπο περνά ΟΛΟΥΣ τους ελέγχους. Με λιγότερες από SALVAGE_MIN_SENTENCES προτάσεις προτιμάται
+            # μια νέα προσπάθεια (αν μένει), με αυτό ως εφεδρεία.
+            if out is not None and not out.no_info and set(fails) <= SALVAGEABLE:
+                short = salvage_answer(out.answer, self.lexicon,
+                                       allowed_food_groups(out, checked_question, hits, self.lexicon))
+                if short and not check_answer(replace(out, answer=short), checked_question, hits, self.lexicon):
+                    salvaged = (replace(out, answer=short), fails)
+                    if len(sentences(short)) >= SALVAGE_MIN_SENTENCES or attempt == self.retries:
+                        return use_salvaged(*salvaged)
+                    fallback = salvaged
+            stages.append({"stage": "validator", "status": "rejected", "ms": 0.0,
+                           "detail": ", ".join(fails) + _fail_details(out, self.lexicon)})
+            # Η επόμενη προσπάθεια ξέρει τι πήγε στραβά, αλλιώς (temperature 0) θα έβγαζε το ίδιο αποτέλεσμα.
+            if out is not None:
+                messages = [*messages, {"role": "assistant", "content": result.text},
+                            {"role": "user", "content": retry_instruction(fails)}]
+        if fallback is not None:
+            return use_salvaged(*fallback)
         audit.update(llm_failures=failures, latency_s=round(latency, 2))
         return done("error", F6_ERROR)

@@ -36,6 +36,8 @@ class Participant(Base):
     active: Mapped[bool] = mapped_column(default=True)
     token_version: Mapped[int] = mapped_column(default=0)
     avatar_id: Mapped[Optional[str]] = mapped_column(String(32))
+    # food_id του καταλόγου (όχι ελεύθερο κείμενο), μία φορά· migration 013, Απόφαση 2026-12-17
+    favourite_food_id: Mapped[Optional[str]] = mapped_column(String(64))
     photo_suspended_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

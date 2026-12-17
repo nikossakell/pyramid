@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // S12β Λεπτομέρεια γεύματος: τρόφιμα με τη μερίδα ως λέξη (μόνο ανάγνωση), πρόταση ομάδων, χωρίς γραμμάρια. Η μερίδα
 // διαλέγεται μία φορά στο S08 και δεν αλλάζει ποτέ (Απόφαση 2026-12-10): καμία ενέργεια «Διόρθωσε».
-// Διαγραφή (Απόφαση 2026-12-10): ΜΟΝΟ για γεύμα της σημερινής ημέρας (canDeleteMeal)· κουμπί σε κάθε τρόφιμο
-// (DELETE /meals/{id}/items/{item_id}) και για όλο το γεύμα (DELETE /meals/{id}), πάντα με επιβεβαίωση M07. Προηγούμενες
+// Διαγραφή (Απόφαση 2026-12-10): ΜΟΝΟ για γεύμα της σημερινής ημέρας (canDeleteMeal)· ένα κουμπί «Διαγραφή
+// γεύματος» κάτω κάτω (DELETE /meals/{id}), με επιβεβαίωση M07· κανένα κουμπί πάνω στα τρόφιμα (Απόφαση 2026-12-15).
+// Το openDelete(item) (DELETE /meals/{id}/items/{item_id}) μένει στο API του component. Προηγούμενες
 // ημέρες: μόνο ανάγνωση, χωρίς κουμπί. 409 meal_locked (π.χ. πέρασαν τα μεσάνυχτα) → ουδέτερο κείμενο και ανανέωση.
 // Η διαγραφή θέλει σύνδεση (καμία ουρά διαγραφών). Αν η σημερινή ημέρα είναι πλήρης και θα μείνει με < 2 τρόφιμα, το M07
 // προειδοποιεί ότι παύει να είναι πλήρης (τον κανόνα τον εφαρμόζει ο server).
 // Κοινό περιεχόμενο για τη σελίδα MealDetailView (compact/medium) και το πάνελ δεξιά του S12 (expanded).
 // Άλμπουμ: τα τρόφιμα ως αυτοκόλλητα σε θέσεις, οι ομάδες ως πράσινα chips.
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import FoodSticker from '@/components/album/FoodSticker.vue'
@@ -79,9 +81,6 @@ async function doDelete(): Promise<void> {
     <p v-if="heading" class="sub">{{ weekdayName(meal.eaten_on) }} · καταγράφηκε {{ SOURCE[meal.source] }}</p>
     <ul class="grid" aria-label="Τρόφιμα">
       <li v-for="(i, n) in meal.items" :key="i.item_id" class="cell">
-        <button v-if="canDelete" type="button" class="rm pressable" :aria-label="`Αφαίρεσε: ${i.name_el}`" @click="openDelete(i)">
-          <Icon name="trash" :size="18" :stroke="2.2" />
-        </button>
         <FoodSticker :name="i.name_el" :group="i.food_group" :size="heading ? 64 : 72" :tilt="n % 2 ? 4 : -5" />
         <b class="name">{{ i.name_el }}</b>
         <span class="portion">{{ portionLabel(i.portion) }} μερίδα</span>
@@ -89,7 +88,7 @@ async function doDelete(): Promise<void> {
     </ul>
     <p v-if="sentence" class="t-body sentence">{{ sentence }}</p>
     <div v-if="groupList.length" class="gchips">
-      <span v-for="g in groupList" :key="g.code" class="gchip"><Icon :name="g.code" :size="16" :stroke="2.2" />{{ g.label_el }}</span>
+      <RouterLink v-for="g in groupList" :key="g.code" :to="{ name: 'category', params: { code: g.code } }" class="gchip pressable" :aria-label="`${g.label_el}: δες την κατηγορία`"><Icon :name="g.code" :size="16" :stroke="2.2" />{{ g.label_el }}</RouterLink>
     </div>
     <p v-if="canDelete" class="t-caption muted">Οι αλλαγές κρατιούνται για τη μελέτη.</p>
     <p v-else class="t-caption muted">{{ PAST_MEAL_COPY }}</p>
@@ -116,10 +115,9 @@ async function doDelete(): Promise<void> {
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .cell { position: relative; border-radius: 16px; background: var(--color-surface); padding: 12px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
 .name { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: calc(18px * var(--text-scale)); line-height: 1; overflow-wrap: anywhere; margin-top: 4px; }
-.rm { position: absolute; top: 2px; right: 2px; width: var(--touch); height: var(--touch); display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--color-text-muted); }
 .portion { font-weight: 600; font-size: calc(12.5px * var(--text-scale)); color: var(--color-text-muted); }
 .sentence { font-weight: 600; }
 .gchips { display: flex; flex-wrap: wrap; gap: 6px; }
-.gchip { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--color-positive); color: #fff; font-weight: 700; font-size: calc(13.5px * var(--text-scale)); }
+.gchip { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--color-positive); color: #fff; font-weight: 700; font-size: calc(13.5px * var(--text-scale)); text-decoration: none; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 </style>

@@ -43,8 +43,8 @@ lint:  ## Ruff + mypy
 format:  ## Ruff format
 	$(COMPOSE) exec backend ruff format .
 
-db-up:  ## Start the development PostgreSQL (docker-compose.dev.yml, 127.0.0.1) and wait until it is ready
-	$(COMPOSE_DEV) up -d --wait db
+db-up:  ## Start the development PostgreSQL and Adminer (http://127.0.0.1:8081), both on 127.0.0.1, and wait until ready
+	$(COMPOSE_DEV) up -d --wait db adminer
 
 db-down:  ## Stop the development PostgreSQL (data kept in the named volume)
 	$(COMPOSE_DEV) down

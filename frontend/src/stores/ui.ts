@@ -28,6 +28,16 @@ export const useUiStore = defineStore('ui', () => {
   const online = ref(navigator.onLine)
   const toasts = ref<Toast[]>([])
   const helpOpen = ref(false)
+  // Μενού προφίλ του TopBar (2026-12-17): μένει ανοιχτό όταν πας σε άλλη σελίδα ΑΠΟ το ίδιο το μενού (γρήγορη πλοήγηση·
+  // κάθε σελίδα έχει δικό της TopBar, άρα η κατάσταση ζει εδώ). Κλείνει με κλικ έξω, Esc, Έξοδο ή πλοήγηση από αλλού.
+  const profileMenuOpen = ref(false)
+  let profileMenuKeep = false
+  function keepProfileMenuOnNextRoute(): void { profileMenuKeep = true }
+  /** App.vue, σε κάθε αλλαγή διαδρομής. */
+  function routeChanged(): void {
+    if (!profileMenuKeep) profileMenuOpen.value = false
+    profileMenuKeep = false
+  }
   const reconnected = ref(false)          // C28 «Συνδέθηκες ξανά.» κρύβεται αυτόματα
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   const reduceMotion = ref(motionQuery.matches)
@@ -66,5 +76,6 @@ export const useUiStore = defineStore('ui', () => {
     setTimeout(() => { reconnected.value = false }, 3000)
   })
 
-  return { prefs, reduceMotion, online, reconnected, toasts, helpOpen, applyPreferences, setPrefs, toast, dismiss }
+  return { prefs, reduceMotion, online, reconnected, toasts, helpOpen, profileMenuOpen, keepProfileMenuOnNextRoute, routeChanged,
+    applyPreferences, setPrefs, toast, dismiss }
 })

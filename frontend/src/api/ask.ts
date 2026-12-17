@@ -1,4 +1,5 @@
-// POST /ask — Βοηθός (S13). Η απάντηση έρχεται ολόκληρη μετά την επικύρωση (χωρίς streaming).
+// POST /ask — Βοηθός (S13). Η απάντηση έρχεται ολόκληρη μετά την επικύρωση (χωρίς streaming)· το PWA τη δείχνει σε
+// κομμάτια (parts), ένα-ένα (stores/chat.ts).
 import { request } from './client'
 import type { Stage } from './diagnostics'
 
@@ -6,12 +7,14 @@ export const QUESTION_MAX_LENGTH = 300
 // Ο server μπορεί να κάνει δύο κλήσεις στο Krikri (ASK_TIMEOUT_SECONDS η καθεμία)· σε CPU αργεί.
 export const ASK_TIMEOUT_MS = 300_000
 
-export type AskKind = 'answer' | 'no_info' | 'sensitive' | 'support' | 'error'
+// clarify (2026-12-17): ο Βοηθός δεν κατάλαβε τι ρωτά το παιδί και ζητά να το γράψει αλλιώς (με προτάσεις)
+export type AskKind = 'answer' | 'no_info' | 'clarify' | 'sensitive' | 'support' | 'error'
 export type AskSource = { title: string; organization: string; version?: string; section?: string; pages?: string }
 export type Helpline = { number: string; label: string }
 export type AskOut = {
   kind: AskKind
   text: string
+  parts?: string[]               // answer (2026-12-17): το κείμενο σε μηνύματα συζήτησης, ' '.join(parts) == text
   sources?: AskSource[]
   helplines?: Helpline[]
   suggestions?: string[]

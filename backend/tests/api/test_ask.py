@@ -45,6 +45,7 @@ def test_answer_with_source_and_audit_without_text(ask_app):
     body = r.json()
     assert r.status_code == 200 and body["kind"] == "answer" and "σίδηρο" in body["text"]
     assert body["sources"][0]["organization"] == "EFSA NDA Panel" and "diagnostics" not in body
+    assert body["parts"] == [body["text"]]                                   # μία πρόταση: ένα μήνυμα
     with app.state.sessionmaker() as db:
         row = db.query(AuditLog).filter_by(event="ask").one()
     assert row.participant_id is not None and row.payload["outcome"] == "answer"
@@ -103,7 +104,8 @@ def test_diagnostics_stages_on_answer():
         _, key = add_participant(app)
         h = login(c, key)
         stages = c.post(ASK, headers=h, json={"question": "Γιατί σίδηρο;"}).json()["diagnostics"]["stages"]
-        assert [(s["stage"], s["status"]) for s in stages] == [("risk", "passed"), ("retrieval", "passed"),
+        assert [(s["stage"], s["status"]) for s in stages] == [("risk", "passed"), ("understanding", "passed"),
+                                                              ("retrieval", "passed"),
                                                               ("llm", "ok"), ("validator", "passed")]
 
 
@@ -117,3 +119,13 @@ def test_busy_is_503(ask_app):
         assert r.status_code == 503 and r.json() == {"ask_busy": True}
     finally:
         service._busy.release()
+
+
+def test_long_answer_has_parts_that_join_to_the_text():
+    long = ("Στην εφηβεία το σώμα μεγαλώνει γρήγορα. Γι' αυτό χρειάζεται περισσότερο σίδηρο. "
+            "Ο σίδηρος βοηθά το αίμα να μεταφέρει οξυγόνο. Έτσι έχεις ενέργεια για το σχολείο.")
+    app, _ = make([json.dumps({"answer": long, "evidence_ids": ["E1"], "no_info": False}, ensure_ascii=False)])
+    with TestClient(app) as c:
+        _, key = add_participant(app)
+        body = c.post(ASK, headers=login(c, key), json={"question": "Γιατί χρειάζομαι σίδηρο;"}).json()
+    assert body["kind"] == "answer" and len(body["parts"]) == 2 and " ".join(body["parts"]) == body["text"]

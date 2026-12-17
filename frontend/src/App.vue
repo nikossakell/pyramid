@@ -3,7 +3,9 @@
 // Στέλνει την ουρά εκτός σύνδεσης (μόνο καταγραφές από αναζήτηση) στην εκκίνηση και σε κάθε επανασύνδεση (S20α).
 // Κέλυφος: σε expanded (≥ 1024) SideNav αριστερά σε κάθε οθόνη με token εκτός από την κάμερα και τις δημόσιες
 // (S01, S02, S19, S20β, S21)· το OfflineBanner μένει πάνω από το περιεχόμενο, όχι πάνω από το SideNav.
-import { computed, onMounted, watch } from 'vue'
+// Ρολόι (2026-12-17): στην εκκίνηση και όταν η εφαρμογή ξαναγίνεται ορατή διαβάζει το GET /clock (ζώνη και ώρα του
+// server, lib/dates)· κάθε λεπτό ελέγχει αν άλλαξε η μέρα (μεσάνυχτα ώρας Ελλάδας) και τότε ξαναφορτώνει τα σημερινά.
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useUiStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
@@ -16,6 +18,8 @@ import HelpSheet from '@/components/modals/HelpSheet.vue'
 import SessionExpired from '@/components/modals/SessionExpired.vue'
 import DiagnosticsPanel from '@/components/ui/DiagnosticsPanel.vue'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
+import { useMealsStore } from '@/stores/meals'
+import { syncClock } from '@/lib/dates'
 
 const ui = useUiStore()
 const auth = useAuthStore()
@@ -27,6 +31,7 @@ const { isExpanded } = useBreakpoint()
 const NAV_BY_ROUTE: Record<string, NavKey> = {
   today: 'today', log: 'today', history: 'history', meal: 'history', chat: 'chat', cards: 'cards',
   profile: 'profile', privacy: 'profile', analysis: 'log', confirm: 'log', text: 'log', search: 'log', saved: 'log',
+  categories: 'categories', category: 'categories',
 }
 const showNav = computed(() => isExpanded.value && auth.isLoggedIn && !route.meta.public && route.name !== 'camera')
 const navActive = computed<NavKey>(() => NAV_BY_ROUTE[String(route.name ?? '')] ?? 'none')
@@ -36,7 +41,29 @@ async function flushQueue(): Promise<void> {
   await queue.flush()                                   // τα toasts για όσα απορρίφθηκαν τα δίνει το ίδιο το store
 }
 
-onMounted(() => { ui.applyPreferences(); flushQueue() })
+const meals = useMealsStore()
+function checkDay(): void {
+  if (meals.checkDay() && auth.isLoggedIn) meals.loadToday().catch(() => {})
+}
+async function onVisible(): Promise<void> {
+  if (document.visibilityState !== 'visible') return
+  await syncClock()
+  checkDay()
+}
+let dayTimer: ReturnType<typeof setInterval> | null = null
+
+onMounted(() => {
+  ui.applyPreferences()
+  flushQueue()
+  syncClock().then(checkDay)
+  dayTimer = setInterval(checkDay, 60_000)
+  document.addEventListener('visibilitychange', onVisible)
+})
+onBeforeUnmount(() => {
+  if (dayTimer) clearInterval(dayTimer)
+  document.removeEventListener('visibilitychange', onVisible)
+})
+watch(() => route.fullPath, () => ui.routeChanged())
 watch(() => ui.online, (on) => { if (on) flushQueue() })
 // Διαγνωστικά ανάπτυξης: ενεργά μόνο αν ο server απαντά στο /diagnostics (DIAGNOSTICS=true)
 watch(() => auth.isLoggedIn, (on) => { if (on) diag.load() }, { immediate: true })

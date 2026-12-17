@@ -269,6 +269,32 @@ def test_list_days(app, client, child):
     assert month.status_code == 200 and len(month.json()) == 31
 
 
+def test_get_days_completes_past_days_with_two_meals(app, client, child, db):
+    """Απόφαση 2026-12-17: χωρίς δήλωση. Ημέρα που πέρασε με ≥ 2 γεύματα είναι πλήρης ακόμα κι αν η νυχτερινή εργασία
+    δεν έτρεξε· σημειώνεται στο GET /days (completed_by=auto). Η σημερινή, όσα γεύματα κι αν έχει, όχι πριν τελειώσει."""
+    _, _, headers = child
+    yesterday = today() - timedelta(days=1)
+    for slot in ("breakfast", "lunch"):
+        client.post(CONFIRM, json=meal_body(day=yesterday, meal_slot=slot), headers=headers)
+        client.post(CONFIRM, json=meal_body(meal_slot=slot), headers=headers)
+    days = client.get(DAYS, params={"from": yesterday.isoformat(), "to": today().isoformat()}, headers=headers).json()
+    assert days == [{"day": yesterday.isoformat(), "completed": True}, {"day": today().isoformat(), "completed": False}]
+    status = db.query(DayStatus).one()
+    assert (status.day, status.completed_by) == (yesterday, "auto")
+    assert db.query(AuditLog).filter_by(event="day_completed").one().payload == {
+        "day": yesterday.isoformat(), "n_meals": 2, "by": "auto"}
+    client.get(DAYS, params={"from": yesterday.isoformat(), "to": today().isoformat()}, headers=headers)
+    assert db.query(AuditLog).filter_by(event="day_completed").count() == 1                      # idempotent
+
+
+def test_get_days_leaves_a_past_day_with_one_meal_open(app, client, child, db):
+    _, _, headers = child
+    yesterday = today() - timedelta(days=1)
+    client.post(CONFIRM, json=meal_body(day=yesterday, meal_slot="lunch"), headers=headers)
+    days = client.get(DAYS, params={"from": yesterday.isoformat(), "to": yesterday.isoformat()}, headers=headers)
+    assert days.json() == [{"day": yesterday.isoformat(), "completed": False}] and db.query(DayStatus).count() == 0
+
+
 def _job(app, db, day):
     from app.services.card_service import run_card_drops
     return run_card_drops(db, app.state.catalog_store.current(), day, app.state.settings, utcnow())
@@ -277,11 +303,12 @@ def _job(app, db, day):
 def test_complete_day_defaults():
     from .conftest import make_settings
     s = make_settings()
-    assert s.COMPLETE_DAY_MODE == "declared" and s.AUTO_COMPLETE_MIN_MEALS == 2   # ΠΡΟΣΧΕΔΙΟ
+    assert s.COMPLETE_DAY_MODE == "auto" and s.AUTO_COMPLETE_MIN_MEALS == 2       # Απόφαση 2026-12-17
     with pytest.raises(ValueError):
         make_settings(COMPLETE_DAY_MODE="always")
 
 
+@pytest.mark.parametrize("settings_overrides", [{"COMPLETE_DAY_MODE": "declared"}])
 def test_declared_mode_never_completes_a_day_automatically(app, client, child, db):
     p, _, headers = child
     for slot in ("breakfast", "lunch", "dinner"):

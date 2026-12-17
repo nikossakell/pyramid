@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // S17 Προφίλ (ΑΛΛΑΞΕ): χωρίς όνομα, ηλικία, ύψος, βάρος ή στόχους. Ανοίγει από το μενού προφίλ του TopBar σε μία από δύο
 // ενότητες (?s=appearance | settings), χωρίς πλαϊνή λίστα:
-// · Εμφάνιση: avatar (PATCH /me), θέμα (τοπική προτίμηση), «Αγαπημένο φαγητό» (μόνο στη συσκευή, βλ. stores/me).
-// · Ρυθμίσεις: γραμμές υποστήριξης (M01), Απόρρητο & AI (S18), πώς σταματάω τη συμμετοχή (M10), ανάκληση συγκατάθεσης
-//   και διαγραφή λογαριασμού (WithdrawDialog, Απόφαση 2026-12-13· μετά → /withdrawn, χωρίς επιστροφή).
+// · Εμφάνιση: avatar (PATCH /me), θέμα (τοπική προτίμηση), «Αγαπημένο φαγητό» (στο προφίλ στον server, ίδιο σε κάθε
+//   συσκευή, Απόφαση 2026-12-17): μόνο για ανάγνωση, με τη μόνιμη περιγραφή του διακριτικά από κάτω. Αν δεν διαλέχτηκε
+//   στο S03, διαλέγεται εδώ ΜΙΑ φορά (FavouritePicker).
+// · Ρυθμίσεις: γραμμές υποστήριξης (M01), πώς σταματάω τη συμμετοχή (M10), ανάκληση συγκατάθεσης και διαγραφή
+//   λογαριασμού (WithdrawDialog, Απόφαση 2026-12-13· μετά → /withdrawn, χωρίς επιστροφή). Το «Απόρρητο & AI» είναι
+//   μόνο στο μενού προφίλ (2026-12-17). Το avatar του TopBar μένει ορατό για γρήγορη πλοήγηση από το μενού.
 // Ένα μέγεθος κειμένου για όλους· η μείωση κίνησης ακολουθεί τη ρύθμιση της συσκευής.
-import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
 import AvatarBadge from '@/components/ui/AvatarBadge.vue'
@@ -16,9 +19,11 @@ import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import LeaveStudyInfo from '@/components/modals/LeaveStudyInfo.vue'
 import WithdrawDialog from '@/components/modals/WithdrawDialog.vue'
+import FavouritePicker from '@/components/profile/FavouritePicker.vue'
+import type { FoodAbout } from '@/api/foods'
 import { WITHDRAW_BUTTON_COPY } from '@/lib/copy'
 import { ApiError } from '@/api/client'
-import { FAVOURITE_MAX, useMeStore } from '@/stores/me'
+import { useMeStore } from '@/stores/me'
 import { useUiStore, type Theme } from '@/stores/ui'
 
 const route = useRoute()
@@ -35,8 +40,8 @@ const withdrawOpen = ref(false)
 function onWithdrawn(): void { withdrawOpen.value = false; router.replace({ name: 'withdrawn' }) }
 const pick = ref<string | null>(me.avatarId)
 const saving = ref(false)
-const fav = ref(me.favouriteFood)
-watch(() => me.favouriteFood, (v) => { fav.value = v })
+const favPick = ref<FoodAbout | null>(null)
+const favSaving = ref(false)
 
 const THEMES: { v: Theme; label: string }[] = [{ v: 'light', label: 'Φωτεινό' }, { v: 'dark', label: 'Σκοτεινό' }, { v: 'auto', label: 'Αυτόματο' }]
 
@@ -53,17 +58,26 @@ async function saveAvatar(): Promise<void> {
     saving.value = false
   }
 }
-function saveFav(): void {
-  if (fav.value.trim() === me.favouriteFood) return
-  me.setFavouriteFood(fav.value)
-  ui.toast(me.favouriteFood ? 'Το κρατάμε μόνο σε αυτή τη συσκευή.' : 'Το σβήσαμε.', 'success')
+async function saveFav(): Promise<void> {
+  if (!favPick.value || favSaving.value) return
+  favSaving.value = true
+  try {
+    await me.setFavourite(favPick.value.food_id)
+    favPick.value = null
+    ui.toast('Το κρατάμε στο προφίλ σου!', 'success')
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) { await me.load(true).catch(() => {}); favPick.value = null }
+    else if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) ui.toast('Δεν αποθηκεύτηκε. Δοκίμασε ξανά όταν έχεις σύνδεση.', 'error')
+  } finally {
+    favSaving.value = false
+  }
 }
 me.load().catch(() => {})
 </script>
 
 <template>
   <div class="screen">
-    <TopBar :title="title" back :avatar="false" back-to="/today" />
+    <TopBar :title="title" back back-to="/today" />
     <main class="screen__body body">
       <template v-if="section === 'appearance'">
         <section class="card-sec" aria-labelledby="sec-avatar">
@@ -75,11 +89,16 @@ me.load().catch(() => {})
         </section>
 
         <section class="card-sec" aria-labelledby="sec-fav">
-          <h2 id="sec-fav" class="legend"><label for="fav-food">Αγαπημένο φαγητό</label></h2>
-          <form class="favrow" @submit.prevent="saveFav">
-            <input id="fav-food" v-model="fav" class="input" type="text" :maxlength="FAVOURITE_MAX" placeholder="π.χ. παστίτσιο" autocomplete="off" enterkeyhint="done" @blur="saveFav" />
-          </form>
-          <p class="t-caption muted">Μένει μόνο σε αυτή τη συσκευή. Δεν το βλέπει η ομάδα.</p>
+          <h2 id="sec-fav" class="legend">Αγαπημένο φαγητό</h2>
+          <div v-if="me.favourite" class="fav" data-test="favourite">
+            <span class="favname"><Icon name="heart" :size="18" :stroke="2.2" />{{ me.favourite.name_el }}</span>
+            <p v-if="me.favourite.about_el" class="favabout">{{ me.favourite.about_el }}</p>
+          </div>
+          <template v-else-if="me.me">
+            <p class="t-caption muted">Διάλεξέ το μία φορά. Θα το βλέπεις σε κάθε συσκευή.</p>
+            <FavouritePicker v-model="favPick" />
+            <AppButton v-if="favPick" :loading="favSaving" @click="saveFav">Αυτό είναι!</AppButton>
+          </template>
         </section>
 
         <section class="card-sec" aria-labelledby="sec-theme">
@@ -93,7 +112,6 @@ me.load().catch(() => {})
 
       <nav v-else class="more" aria-label="Ρυθμίσεις">
         <button type="button" class="row pressable" @click="ui.helpOpen = true"><span class="t1"><Icon name="phone" :size="20" />Γραμμές υποστήριξης</span><Icon name="chevron" :size="18" /></button>
-        <RouterLink to="/privacy" class="row pressable"><span class="t1"><Icon name="shield" :size="20" />Απόρρητο &amp; AI</span><Icon name="chevron" :size="18" /></RouterLink>
         <button type="button" class="row pressable" @click="leaveOpen = true"><span class="t1"><Icon name="info" :size="20" />Πώς σταματάω τη συμμετοχή</span><Icon name="chevron" :size="18" /></button>
         <button type="button" class="row pressable row--danger" @click="withdrawOpen = true"><span class="t1"><Icon name="warning" :size="20" />{{ WITHDRAW_BUTTON_COPY }}</span><Icon name="chevron" :size="18" /></button>
       </nav>
@@ -116,8 +134,11 @@ me.load().catch(() => {})
 .legend { font-weight: 800; font-size: 15px; }
 .avatarrow { display: flex; align-items: center; gap: 16px; }
 .outbtn { height: 44px; border-radius: 14px; border: 2px solid var(--color-ink); background: var(--color-bg); color: inherit; font-weight: 700; font-size: 15px; padding: 0 16px; }
-.favrow { display: flex; }
-.favrow .input { font-size: 17px; min-height: 52px; }
+.fav { display: flex; flex-direction: column; gap: 4px; }
+.favname { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: calc(24px * var(--text-scale)); line-height: 1.05; }
+.favname :deep(svg) { color: var(--color-primary); flex: none; }
+/* διακριτικά: μικρό, απαλό κείμενο κάτω από το όνομα */
+.favabout { font-size: calc(13.5px * var(--text-scale)); line-height: 1.45; color: var(--color-text-muted); }
 .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 /* ίδιο περίγραμμα και ίδιο βάρος γραμμάτων σε όλες τις καταστάσεις: τα κουμπιά δεν αλλάζουν μέγεθος όταν επιλέγονται */
 .segbtn { height: 44px; border-radius: 12px; border: 2px solid var(--color-absent); background: var(--color-bg); color: inherit; font-size: 14px; font-weight: 700; }

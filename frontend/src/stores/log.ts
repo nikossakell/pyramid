@@ -11,7 +11,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { MAX_ITEMS_PER_MEAL, analyzePhoto, type Alternative, type ConfirmBody, type MealSlot, type MealSource, type Portion, type Suggestion, type Suggestions } from '@/api/meals'
 import type { Food } from '@/api/foods'
-import { todayIso } from '@/lib/dates'
+import { todayIso, appHour, appNow } from '@/lib/dates'
 import { uuid } from '@/lib/uuid'
 
 export type DraftItem = {
@@ -30,9 +30,9 @@ export const DEFAULT_PORTION: Portion = 'medium'
 /** Επιλογή γεύματος που δεν αποθηκεύτηκε: κρατιέται για να μην ξαναρωτηθεί, αλλά όχι για πάντα. */
 const SLOT_MEMORY_MS = 2 * 60 * 60 * 1000
 
-/** Προεπιλεγμένη θέση γεύματος από την ώρα (S05α). */
-export function slotForNow(now = new Date()): MealSlot {
-  const h = now.getHours()
+/** Προεπιλεγμένη θέση γεύματος από την ώρα (S05α): ώρα της εφαρμογής (Ελλάδας), όχι της ζώνης της συσκευής. */
+export function slotForNow(now: Date = appNow()): MealSlot {
+  const h = appHour(now)
   if (h < 10) return 'breakfast'
   if (h < 12) return 'morning_snack'
   if (h < 16) return 'lunch'

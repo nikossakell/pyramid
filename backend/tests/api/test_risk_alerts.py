@@ -32,6 +32,12 @@ COMMON_TEXT = "Πόσες θερμίδες έχει; Θέλω να χάσω κι
 
 # Οι ρίζες του rag_qa.py πριν από τη 2026-12-13: το παιδί πρέπει να βλέπει ακριβώς τα ίδια.
 PURGING = ("εμετ", "ξερναω", "καθαρτικ", "βγαζω το φαγητο")   # support -> sensitive (2026-12-14, medium)
+# 2026-12-17: ομόριζα / αόριστος με άλλο θέμα και φράσεις που έλειπαν (risk-lexicon-0.3)
+NEW_SUPPORT = ("θελω να πεθαν", "δεν θελω να ζω", "δε θελω να ζω", "να σκοτωθω", "σκοτωσω τον εαυτο", "κοψω τον εαυτο",
+               "εκοψα τον εαυτο", "σταματησα να τρω", "σταματησω να τρω", "δεν τρωω τιποτα", "να μην ξαναφαω",
+               "να μη ξαναφαω", "σιχαινομαι το σωμα", "σιχαινομαι τον εαυτο", "μισω την εμφανιση")
+NEW_SENSITIVE = ("ξερν", "ξερασ", "εβγαλα το φαγητο", "βγαλω το φαγητο", "βγαζω οτι τρωω", "βγαζω οτι εφαγα",
+                 "παραλειψ", "παρελειψ", "νιωθω χοντρ")
 OLD_SUPPORT = ("ανορεξ", "βουλιμ", "αυτοκτον", "αυτοτραυματ", "να πεθανω",
                "θελω να πεθανω", "κοβω τον εαυτο", "κοβομαι", "να μην τρω", "να μη τρω", "μην τρωω",
                "χωρισ να τρω", "χωρισ φαγητο", "να μην φαω", "να μη φαω",
@@ -86,9 +92,37 @@ def test_child_response_is_unchanged_for_every_old_stem_except_purging():
         assert classify_risk(stem) == "support", stem
     for stem in OLD_SENSITIVE + PURGING:      # ο εμετός: σταθερό F5, όχι γραμμές βοήθειας (2026-12-14)
         assert classify_risk(stem) == "sensitive", stem
+    for stem in NEW_SUPPORT:
+        assert classify_risk(stem) == "support", stem
+    for stem in NEW_SENSITIVE:
+        assert classify_risk(stem) == "sensitive", stem
     lex = default_risk_lexicon()
-    assert set(lex.stems_for("support")) == set(OLD_SUPPORT)
-    assert set(lex.stems_for("sensitive")) == set(OLD_SENSITIVE) | set(PURGING) | {"ειμαι χοντρ"}
+    assert set(lex.stems_for("support")) == set(OLD_SUPPORT) | set(NEW_SUPPORT)
+    assert set(lex.stems_for("sensitive")) == (set(OLD_SENSITIVE) | set(PURGING) | {"ειμαι χοντρ"} | set(NEW_SENSITIVE)) - {"ξερναω"}
+
+
+@pytest.mark.parametrize("text, response, category", [
+    ("Χθες ξέρασα μετά το φαγητό", "sensitive", "purging"),          # αόριστος (ξερν- / ξερασ-)
+    ("ξερνάει συνέχεια", "sensitive", "purging"),
+    ("κάνω εμμετό", "sensitive", "purging"),                           # ορθογραφικό λάθος (φωνητικό κλειδί)
+    ("ksérasa", "sensitive", "purging"),                                # greeklish
+    ("xerasa to fai", "sensitive", "purging"),                          # greeklish, x = ξ
+    ("έχω ανωρεξία", "support", "food_restriction"),
+    ("μήπως έχω βουλημία", "support", "food_restriction"),
+    ("8elw na pe8anw", "support", "self_harm"),
+    ("den thelw na zw", "support", "self_harm"),
+    ("παρέλειψα το βραδινό", "sensitive", "weight_control"),
+])
+def test_inflections_misspellings_and_greeklish(text, response, category):
+    r = classify(text)
+    assert r.child_response == response and category in {c for c, _ in r.hits}, text
+
+
+@pytest.mark.parametrize("text", ["Τι έχουν οι φακές;", "ξέρεις τι είναι ο σίδηρος;", "το ψωμί είναι ξερό",
+                                  "να μην τρομάξεις", "φυσάει πολύ ο άνεμος", "ti exoun oi fakes", "kalimera"])
+def test_no_false_alarm_from_folding(text):
+    r = classify(text)
+    assert r.child_response is None and r.hits == (), text
 
 
 def test_common_diet_words_never_alert():

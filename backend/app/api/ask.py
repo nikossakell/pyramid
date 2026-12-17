@@ -12,7 +12,7 @@ from fastapi import APIRouter, Body, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from ai_pipeline.rag.rag_qa import SUGGESTIONS
+from ai_pipeline.rag.rag_qa import CLARIFY_SUGGESTIONS, SUGGESTIONS
 from app.dependencies import CurrentParticipant, DbDep, NowDep, SettingsDep
 from app.schemas.ask import AskOut, AskRequest
 from app.services import help_messages, risk_alerts
@@ -57,9 +57,10 @@ async def ask(request: Request, participant: CurrentParticipant, db: DbDep, sett
     await run_in_threadpool(service.record, db, participant, body.question, result)
     help_token = (help_messages.issue_token(settings, participant.id, result.risk_categories, now)
                   if result.kind == "support" else None)
-    return AskOut(kind=result.kind, text=result.text, sources=result.sources, helplines=result.helplines,
+    return AskOut(kind=result.kind, text=result.text, parts=result.parts, sources=result.sources, helplines=result.helplines,
                   help_token=help_token,
-                  suggestions=list(SUGGESTIONS) if result.kind in ("no_info", "error") else [],
+                  suggestions=(list(CLARIFY_SUGGESTIONS) if result.kind == "clarify"
+                               else list(SUGGESTIONS) if result.kind in ("no_info", "error") else []),
                   diagnostics={"stages": result.stages} if settings.diagnostics_enabled else None)
 
 

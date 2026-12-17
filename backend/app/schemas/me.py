@@ -1,9 +1,11 @@
-"""app/schemas/me.py — ό,τι μαθαίνει το παιδί για τον εαυτό του: ΜΟΝΟ ομάδα, avatar, διαθεσιμότητα φωτογραφίας."""
+"""app/schemas/me.py — ό,τι μαθαίνει το παιδί για τον εαυτό του: ΜΟΝΟ ομάδα, avatar, διαθεσιμότητα φωτογραφίας και
+αγαπημένο φαγητό (food_id του καταλόγου με περιγραφή σε λέξεις, Απόφαση 2026-12-17)."""
 from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.db.models.help_message import MAX_HELP_MESSAGE_CHARS
+from app.schemas.food import FoodAboutOut
 
 
 class MeResponse(BaseModel):
@@ -13,11 +15,17 @@ class MeResponse(BaseModel):
     # Μόνο για τον client (π.χ. να μην ξαναδοκιμάζει): το PWA δείχνει ΙΔΙΟ ουδέτερο κείμενο για suspended και
     # unavailable. Ποτέ ημερομηνία λήξης αναστολής προς το παιδί.
     photo_status: Literal["available", "suspended", "unavailable"]
+    # null: δεν το έχει διαλέξει ακόμα (ή δεν είναι πια στον κατάλογο)
+    favourite_food: Optional[FoodAboutOut] = None
 
 
 class MeUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"avatar_id": "avatar_03"}]})
-    avatar_id: Optional[str] = Field(max_length=32)
+    """Ένα ή και τα δύο. avatar_id: από κλειστή λίστα (null = κανένα). favourite_food_id: food_id του καταλόγου, ΜΙΑ φορά
+    (δεύτερη, διαφορετική τιμή → 409 favourite_already_set)."""
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"avatar_id": "avatar_03"},
+                                                                              {"favourite_food_id": "pastitsio"}]})
+    avatar_id: Optional[str] = Field(None, max_length=32)
+    favourite_food_id: Optional[str] = Field(None, min_length=1, max_length=64)
 
 
 class WithdrawRequest(BaseModel):

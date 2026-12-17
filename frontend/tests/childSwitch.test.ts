@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { installBrowser } from './helpers/browser'
 import { ApiError } from '@/api/client'
 
-const api = vi.hoisted(() => ({ login: vi.fn(), ask: vi.fn(), help: vi.fn() }))
+const api = vi.hoisted(() => ({ login: vi.fn(), ask: vi.fn(), help: vi.fn(), updateMe: vi.fn() }))
 vi.mock('@/api/auth', () => ({ login: api.login }))
 vi.mock('@/api/ask', () => ({ askQuestion: api.ask, QUESTION_MAX_LENGTH: 300, ASK_TIMEOUT_MS: 300_000 }))
-vi.mock('@/api/me', () => ({ sendHelpMessage: api.help, getMe: vi.fn(), updateMe: vi.fn(), withdraw: vi.fn() }))
+vi.mock('@/api/me', () => ({ sendHelpMessage: api.help, getMe: vi.fn(), updateMe: api.updateMe, withdraw: vi.fn() }))
 vi.mock('@/api/diagnostics', () => ({ getDiagnostics: vi.fn() }))
 
 import { useAuthStore } from '@/stores/auth'
@@ -30,7 +30,11 @@ async function childChats(sub: string): Promise<void> {
   api.login.mockResolvedValueOnce(session(sub))
   await useAuthStore().login('KEY')
   await useChatStore().ask(`ερώτηση του ${sub}`)
-  useMeStore().setFavouriteFood(`φαγητό του ${sub}`)
+  // το αγαπημένο φαγητό είναι πια στο προφίλ στον server (2026-12-17): στη μνήμη μόνο ως μέρος του /me
+  api.updateMe.mockResolvedValueOnce({ arm: 'A', avatar_id: null, photo_available: false, photo_status: 'unavailable',
+    favourite_food: { food_id: `f-${sub}`, name_el: `φαγητό του ${sub}`, food_group: 'legumes', about_el: '…' } })
+  await useMeStore().setFavourite(`f-${sub}`)
+  expect(useMeStore().favouriteFood).toBe(`φαγητό του ${sub}`)
   useLogStore().text = `πρόχειρο του ${sub}`
 }
 

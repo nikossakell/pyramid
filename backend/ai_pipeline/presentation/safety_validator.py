@@ -234,8 +234,9 @@ def validate_child_text(text: str, decision: RuleDecision, lexicon: Optional[Lex
 
 # ---------------------------------------------------------------- ελεύθερο κείμενο (Βοηθός, RAG 5.2)
 
-# Ονόματα βιταμινών με γράμμα + ψηφία (B12, B6, D3): δεν είναι ποσότητες (V-NUM).
-_VITAMIN_CODE = re.compile(r"(?<!\w)[abcdek](?:\d{1,2})?(?!\w)")
+# Ονόματα θρεπτικών με γράμμα + ψηφία: δεν είναι ποσότητες (V-NUM). Βιταμίνες με λατινικά ΚΑΙ με ελληνικά γράμματα
+# (το Krikri γράφει «Β12», «Β6», «Κ2» με ελληνικό Β/Κ· 2026-12-17), με ή χωρίς παύλα (B-12), και ωμέγα-3 / -6 / -9.
+_VITAMIN_CODE = re.compile(r"(?<!\w)(?:[abcdekαβεκ](?:-?\d{1,2})?|(?:ωμεγα|omega|ω)[- ]?[369])(?!\w)")
 
 
 def food_groups_in(text: str, lexicon: Optional[Lexicon] = None) -> set[str]:

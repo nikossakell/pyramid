@@ -8,20 +8,25 @@
 // Μήνυμα υποστήριξης με help_token (μόνο υψηλός κίνδυνος, με ενεργά alerts): πλαίσιο «γράψε μας εδώ» προς την ομάδα
 // (POST /me/help-message, μία φορά). Κάθε νέο μήνυμα: ομαλή κύλιση στο τέλος (χωρίς κίνηση με «μειωμένη κίνηση»).
 // Η TopBar και το BottomNav μένουν στη θέση τους (sticky)· η φόρμα αποστολής κολλά πάνω από το BottomNav.
+// Άνοιγμα (2026-12-17): πάντα στο τελευταίο μήνυμα (ο router δεν κυλά στην αρχή για αυτή την οθόνη)· μηδενίζει το bubble
+// μη αναγνωσμένων. ?ask=<ερώτηση> (από το S11 «Θέλεις να μάθεις κάτι για αυτό το γεύμα;»): στέλνεται αμέσως, μία φορά.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Icon from '@/components/ui/Icon.vue'
 import AIDisclosure from '@/components/modals/AIDisclosure.vue'
 import { QUESTION_MAX_LENGTH, type AskSource } from '@/api/ask'
-import { useChatStore, type HelpState } from '@/stores/chat'
+import { MORE_SUGGESTION, useChatStore, type HelpState } from '@/stores/chat'
 import { HELP_EXPIRED, HELP_FAILED, HELP_LABEL, HELP_LEAD, HELP_LIMIT, HELP_MAX_LENGTH, HELP_NOTE, HELP_SEND, HELP_SENDING,
   HELP_SENT } from '@/lib/copy'
 import { useUiStore } from '@/stores/ui'
 
 const chat = useChatStore()
 const ui = useUiStore()
+const route = useRoute()
+const router = useRouter()
 const draft = ref('')
 const list = ref<HTMLElement | null>(null)
 const slow = ref(false)
@@ -30,8 +35,16 @@ let slowTimer: ReturnType<typeof setTimeout> | null = null
 const M08_KEY = 'pyramid.ai_disclosure_seen'
 const m08 = ref(false)
 onMounted(() => {
+  chat.setViewing(true)
   try { m08.value = localStorage.getItem(M08_KEY) !== '1' } catch { m08.value = true }
+  const preset = typeof route.query.ask === 'string' ? route.query.ask.trim().slice(0, QUESTION_MAX_LENGTH) : ''
+  if (preset) {
+    router.replace({ name: 'chat' })                       // δεν ξαναστέλνεται με ανανέωση ή «πίσω»
+    if (ui.online && !chat.pending) send(preset)
+    else draft.value = preset                              // εκτός σύνδεσης: μένει στο πεδίο, για αργότερα
+  }
   scrollDown(true)
+  requestAnimationFrame(() => scrollDown(true))            // μετά το πρώτο layout (γραμματοσειρές, M08)
 })
 function ack(): void {
   m08.value = false
@@ -42,7 +55,7 @@ const canSend = computed(() => draft.value.trim().length > 0 && !chat.pending &&
 
 function send(text?: string): void {
   const q = (text ?? draft.value).trim()
-  if (!q || chat.pending || !ui.online) return
+  if (!q || chat.pending || (!ui.online && q !== MORE_SUGGESTION)) return     // τα υπόλοιπα είναι ήδη στη μνήμη
   draft.value = ''
   chat.ask(q)
 }
@@ -70,13 +83,13 @@ async function scrollDown(instant = false): Promise<void> {
   if (el && el.scrollHeight > el.clientHeight + 1 && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior })
   try { window.scrollTo({ top: document.documentElement.scrollHeight, behavior }) } catch { /* jsdom */ }
 }
-watch(() => [chat.messages.length, chat.pending, chat.timedOut], () => scrollDown())
+watch(() => [chat.messages.length, chat.pending, chat.timedOut, chat.typing], () => scrollDown())
 watch(() => chat.pending, (p) => {
   if (slowTimer) clearTimeout(slowTimer)
   slow.value = false
   if (p) slowTimer = setTimeout(() => { slow.value = true }, 10_000)
 })
-onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer) })
+onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(false) })
 </script>
 
 <template>
@@ -130,6 +143,11 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer) })
         <span class="who"><span class="ai-tag">AI</span>Βοηθός PYRAMID</span>
         <p class="bubble bubble--ai thinking t-body"><span class="dots" aria-hidden="true"><i /><i /><i /></span>{{ slow ? 'Ακόμα ψάχνω, λίγο υπομονή…' : 'Ψάχνω σε εγκεκριμένες πηγές…' }}</p>
       </div>
+      <!-- συζήτηση σε κομμάτια: ο Βοηθός «πληκτρολογεί» το επόμενο μήνυμα· το παιδί μπορεί να γράψει και να το διακόψει -->
+      <div v-else-if="chat.typing" class="row row--ai" role="status" data-test="typing">
+        <span class="who"><span class="ai-tag">AI</span>Βοηθός PYRAMID</span>
+        <p class="bubble bubble--ai thinking t-body"><span class="dots" aria-hidden="true"><i /><i /><i /></span><span class="visually-hidden">Ο βοηθός γράφει…</span></p>
+      </div>
       <div v-else-if="chat.timedOut" class="row row--ai">
         <span class="who"><span class="ai-tag">AI</span>Βοηθός PYRAMID</span>
         <div class="bubble bubble--ai">
@@ -141,7 +159,8 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer) })
 
     <footer v-if="!chat.disabled" class="composer-wrap">
       <div v-if="chat.suggestions.length && !chat.pending" class="chips" aria-label="Προτεινόμενες ερωτήσεις">
-        <button v-for="s in chat.suggestions" :key="s" type="button" class="chip" :disabled="!ui.online" @click="send(s)">{{ s }}</button>
+        <button v-for="s in chat.suggestions" :key="s" type="button" class="chip" :class="{ 'chip--more': s === MORE_SUGGESTION }"
+                :disabled="!ui.online && s !== MORE_SUGGESTION" @click="send(s)">{{ s }}</button>
       </div>
       <form class="composer" @submit.prevent="send()">
         <label for="chat-input" class="visually-hidden">Μήνυμα</label>
@@ -184,6 +203,7 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer) })
 @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 :root[data-motion='reduce'] .dots i { animation: none; opacity: .6; }
 .retry { align-self: flex-start; }
+.chip--more { border-color: var(--color-secondary); font-weight: 800; }
 /* Μήνυμα προς την ομάδα: λευκή κάρτα μέσα στο κίτρινο μήνυμα υποστήριξης· το κουμπί σε όλο το πλάτος (δεν αλλάζει πλάτος
    όταν γράφει «Στέλνεται…») */
 .help { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding: 12px; border-radius: 16px; background: #fff; color: var(--color-on-primary); }

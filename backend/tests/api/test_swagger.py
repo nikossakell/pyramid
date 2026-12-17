@@ -40,6 +40,7 @@ def test_security_schemes_for_child_and_admin(openapi):
             assert all(op["security"] == [{"AdminJWT": []}] for op in ops.values()), path
     assert "security" not in paths["/api/v1/auth/staff/totp"]["post"]
     assert "security" not in paths["/api/v1/auth/login"]["post"] and "security" not in paths["/api/v1/health"]["get"]
+    assert "security" not in paths["/api/v1/clock"]["get"]
 
 
 def test_photo_is_a_raw_jpeg_upload_not_multipart(openapi):
@@ -68,7 +69,7 @@ def test_examples_use_today_and_valid_foods(app, client, openapi, child):
 
 
 def test_every_endpoint_is_documented(openapi):
-    expected = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/staff/totp", "/api/v1/me", "/api/v1/me/withdraw", "/api/v1/me/help-message", "/api/v1/foods/search", "/api/v1/food-groups", "/api/v1/meals/photo",
+    expected = {"/api/v1/health", "/api/v1/clock", "/api/v1/foods/{food_id}/about", "/api/v1/auth/login", "/api/v1/auth/staff/totp", "/api/v1/me", "/api/v1/me/withdraw", "/api/v1/me/help-message", "/api/v1/foods/search", "/api/v1/food-groups", "/api/v1/meals/photo",
                 "/api/v1/meals/text", "/api/v1/meals/confirm", "/api/v1/meals", "/api/v1/meals/{meal_id}",
                 "/api/v1/meals/{meal_id}/items/{item_id}",
                 "/api/v1/days", "/api/v1/days/{day}/complete", "/api/v1/feedback/today", "/api/v1/cards", "/api/v1/cards/{card_id}/open",

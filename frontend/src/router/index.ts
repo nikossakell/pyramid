@@ -34,6 +34,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/history', name: 'history', component: () => import('@/views/HistoryView.vue') },
   { path: '/history/meal/:id', name: 'meal', component: () => import('@/views/MealDetailView.vue') },
   { path: '/chat', name: 'chat', component: () => import('@/views/ChatView.vue') },
+  { path: '/categories', name: 'categories', component: () => import('@/views/CategoriesView.vue') },
+  { path: '/categories/:code', name: 'category', component: () => import('@/views/CategoriesView.vue') },
   { path: '/cards', name: 'cards', component: () => import('@/views/PlaceholderView.vue') },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue') },
   { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },
@@ -60,7 +62,8 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  // Ο Βοηθός ανοίγει στο τελευταίο μήνυμα: την κύλιση την κάνει η ίδια η οθόνη (ChatView), όχι ο router.
+  scrollBehavior: (to) => (to.name === 'chat' ? false : { top: 0 }),
 })
 
 router.beforeEach(async (to) => to.meta.console ? (await import('@/admin/guard')).enterConsole(to) : authGuard(to, useAuthStore()))

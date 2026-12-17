@@ -14,12 +14,13 @@ def chunk(cid: str, text: str, title: str = "Scientific Opinion on Dietary Refer
 
 
 class FakeRetriever:
-    def __init__(self, chunks=None, similarity: float = 0.82):
+    def __init__(self, chunks=None, similarity: float = 0.82, similarity_by_query: dict | None = None):
         self.chunks = chunks if chunks is not None else [chunk("efsa_iron_2015:1", IRON),
                                                         chunk("efsa_calcium_2015:3", CALCIUM, "Calcium")]
         self.similarity = similarity
+        self.similarity_by_query = similarity_by_query or {}     # ομοιότητα ανά ερώτηση (π.χ. αρχική vs διατύπωση)
         self.questions: list[str] = []
 
     def search_with_similarity(self, question, k=4, mode="hybrid"):
         self.questions.append(question)
-        return [Hit(c, 0.03, 1, 1) for c in self.chunks[:k]], self.similarity
+        return [Hit(c, 0.03, 1, 1) for c in self.chunks[:k]], self.similarity_by_query.get(question, self.similarity)

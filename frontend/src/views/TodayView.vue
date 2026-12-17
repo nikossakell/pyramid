@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // S04 Σήμερα (ΑΛΛΑΞΕ): χωρίς θρεπτικά (D2), χωρίς μετρητή σερί. Χαιρετισμός, C17 CardTeaser, C11 MealSlotList,
-// C30 DayCompletePrompt, C12 FoodGroupSummary, C13 WeekDots, C14 FeedbackMessage. Εκτός σύνδεσης: ό,τι είναι
+// C30 πλήρης μέρα (ετικέτα, χωρίς κουμπί: η μέρα κλείνει μόνη της, 2026-12-17), C12 FoodGroupSummary, C13 WeekDots, C14 FeedbackMessage. Εκτός σύνδεσης: ό,τι είναι
 // αποθηκευμένο στο κινητό (S04δ)· η λωρίδα είναι η καθολική C28. API: /meals, /days, /feedback/today, /food-groups, /cards.
 // Το /log (openLog) ανοίγει το S05 NewLogSheet· ?slot= προεπιλέγει τη θέση. M04 πριν την πρώτη χρήση της κάμερας.
 import { computed, onMounted, ref, watch } from 'vue'
@@ -51,8 +51,9 @@ const slotFromQuery = computed<MealSlot | null>(() => {
 const pendingToday = computed(() => queue.pending.filter((p) => p.day === meals.today))
 const hasMealsToday = computed(() => meals.mealsToday.length > 0 || pendingToday.value.length > 0)
 const firstDay = computed(() => meals.loadedAt !== null && meals.meals.length === 0 && !meals.days.some((d) => d.completed) && !queue.pending.length)
-/** C30: πάντα στη θέση του μόλις φορτωθούν τα σημερινά· το κουμπί ανοίγει με 2 γεύματα στον server. */
+/** C30: πάντα στη θέση του μόλις φορτωθούν τα σημερινά. Μετρά και όσα περιμένουν στην ουρά (θα σταλούν). */
 const showDayPrompt = computed(() => meals.loadedAt !== null || meals.fromCache)
+const mealsCount = computed(() => meals.mealsToday.length + pendingToday.value.length)
 
 async function refresh(): Promise<void> {
   failed.value = false
@@ -63,15 +64,6 @@ async function refresh(): Promise<void> {
   } catch (e) {
     failed.value = true
     if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) ui.toast('Δεν φορτώθηκαν τα σημερινά. Δοκίμασε ξανά σε λίγο.', 'error')
-  }
-}
-
-async function completeDay(): Promise<void> {
-  try {
-    await meals.completeToday()
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 422) ui.toast('Κατέγραψε πρώτα δύο γεύματα για σήμερα.', 'info')
-    else if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) ui.toast('Δεν στάλθηκε. Δοκίμασε ξανά σε λίγο.', 'error')
   }
 }
 
@@ -109,7 +101,7 @@ watch(() => queue.sentCount, () => refresh())
           <p v-if="firstDay" class="t-body muted">Η πρώτη σου μέρα. Ξεκίνα με ό,τι φας πρώτο σήμερα.</p>
         </div>
         <MealSlotList class="g g--slots" :meals="meals.mealsToday" :pending="pendingToday" @remove-queued="(ids, label) => queuedRemove = { ids, label }" />
-        <DayCompletePrompt v-if="showDayPrompt" class="g g--day" :completed="meals.todayCompleted" :meals="meals.mealsToday.length" @confirm="completeDay" />
+        <DayCompletePrompt v-if="showDayPrompt" class="g g--day" :completed="meals.todayCompleted" :meals="mealsCount" />
       </div>
       <div class="col col--side">
         <CardTeaser v-if="meals.loadedAt !== null || meals.fromCache" class="g g--teaser" :unopened="meals.unopenedCards" :card-today="meals.cardToday" />
