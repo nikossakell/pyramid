@@ -2,7 +2,8 @@
 // M01 HelpSheet (ΚΡΙΣΙΜΟ): γραμμές βοήθειας, «Μίλα με έναν ενήλικα», επικοινωνία με την ομάδα. Ανοίγει από Ρυθμίσεις → Γραμμές υποστήριξης και από το M10.
 // Γραμμές (2026-12-17): ΟΙ ΙΔΙΕΣ με το μήνυμα υποστήριξης του Βοηθού (lib/helplines.ts ↔ rag_qa.HELPLINES): γραμμές για
 // παιδιά και εφήβους, όχι 112 ή άσχετα τηλέφωνα. [*SOP]
-// expanded: συρτάρι δεξιά (BottomSheet tone='help'). Οι αριθμοί είναι επιλέξιμο κείμενο δίπλα σε κουμπί κλήσης, γιατί το
+// expanded (2026-12-22): modal στο κέντρο, όχι πια συρτάρι δεξιά (BottomSheet tone='help'· τη θέση του συρταριού την έχει
+// το DevPanel). Οι αριθμοί είναι επιλέξιμο κείμενο δίπλα σε κουμπί κλήσης, γιατί το
 // tel: συχνά δεν δουλεύει σε υπολογιστή· σε compact/medium η γραμμή μένει ολόκληρη σύνδεσμος tel:.
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import Icon from '@/components/ui/Icon.vue'
@@ -19,7 +20,7 @@ const TEAM_CONTACT = '[*στοιχεία επικοινωνίας]'
 <template>
   <BottomSheet :open="ui.helpOpen" tone="help" close-button labelled-by="help-title" @close="ui.helpOpen = false">
     <template #default>
-      <h2 id="help-title" class="t-title title" :class="{ 'title--drawer': isExpanded }">Χρειάζεσαι βοήθεια;</h2>
+      <h2 id="help-title" class="t-title title" :class="{ 'title--wide': isExpanded }">Χρειάζεσαι βοήθεια;</h2>
       <ul class="lines">
         <li v-for="l in LINES" :key="l.number">
           <a v-if="!isExpanded" :href="`tel:${l.number}`" class="line pressable">
@@ -47,7 +48,7 @@ const TEAM_CONTACT = '[*στοιχεία επικοινωνίας]'
 
 <style scoped>
 .title { margin-top: -44px; padding-right: 56px; font-size: calc(28px * var(--text-scale)); }
-.title--drawer { margin-top: -52px; }
+.title--wide { margin-top: -52px; }
 .lines { display: flex; flex-direction: column; gap: 8px; }
 .line { display: flex; align-items: center; gap: 12px; background: #fff; color: #000; border: 2px solid #000; border-radius: 16px; padding: 6px 12px; min-height: 56px; text-decoration: none; }
 .line--desk { justify-content: space-between; }

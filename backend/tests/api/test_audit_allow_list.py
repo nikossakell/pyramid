@@ -49,7 +49,7 @@ SCRIPT_FILES = sorted((ROOT / "scripts").glob("*.py"))
 
 
 def test_allow_list_never_contains_model_output_or_screening():
-    assert ENDPOINT_READABLE_EVENTS == {"photo_suspended", "consent_withdrawn"}
+    assert ENDPOINT_READABLE_EVENTS == {"consent_withdrawn"}
     assert NEVER_ENDPOINT_EVENTS == {"photo_processed", "text_processed", "suggestion_outcome", "photo_rejected",
                                      "screening_rejected"}
     assert not ENDPOINT_READABLE_EVENTS & NEVER_ENDPOINT_EVENTS
@@ -129,6 +129,6 @@ def test_admin_get_endpoints_read_no_forbidden_event(admin, app, client, child, 
     finally:
         sa_event.remove(engine, "before_cursor_execute", capture)
     params = " ".join(str(prm) for _, prm in seen)
-    assert "photo_suspended" in params                          # η καταγραφή δουλεύει: το endpoint διάβασε το allow-list
+    assert "withdrawals_viewed" in params                       # η καταγραφή δουλεύει (το GET /admin/withdrawals γράφει audit)
     for forbidden in NEVER_ENDPOINT_EVENTS | {"ask", "feedback_generation"}:
         assert forbidden not in params

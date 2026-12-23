@@ -11,7 +11,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { defineComponent } from 'vue'
 import { installDom } from './helpers/dom'
 
-vi.mock('@/api/me', () => ({ withdraw: vi.fn(), getMe: vi.fn().mockResolvedValue({ avatar_id: 'a1' }), updateMe: vi.fn() }))
+vi.mock('@/api/me', () => ({ getMe: vi.fn().mockResolvedValue({ avatar_id: 'a1' }), updateMe: vi.fn() }))
 vi.mock('@/api/meals', async (orig) => ({ ...(await orig<typeof import('@/api/meals')>()), listMeals: vi.fn(), listDays: vi.fn() }))
 vi.mock('@/api/feedback', () => ({ getFeedbackToday: vi.fn() }))
 vi.mock('@/api/cards', () => ({ listCards: vi.fn() }))
@@ -22,7 +22,8 @@ import LoginView from '@/views/LoginView.vue'
 import ConsoleLayout from '@/admin/ConsoleLayout.vue'
 import AlertsView from '@/admin/AlertsView.vue'
 import AlertDetailView from '@/admin/AlertDetailView.vue'
-import SuspensionsView from '@/admin/SuspensionsView.vue'
+import WithdrawalsView from '@/admin/WithdrawalsView.vue'
+import { WITHDRAWALS } from '@/admin/copy'
 import { ALERTS_REFRESH_MS, adminApi } from '@/admin/api'
 import { consoleGuard } from '@/admin/guard'
 import { SESSION_KEY, WARN_BEFORE_MS, useConsoleSession } from '@/admin/session'
@@ -68,7 +69,6 @@ function makeRouter(): Router {
       { path: '/admin/alerts', name: 'console-alerts', component: Stub },
       { path: '/admin/alerts/:id', name: 'console-alert', component: Stub },
       { path: '/admin/system', name: 'console-system', component: Stub },
-      { path: '/admin/suspensions', name: 'console-suspensions', component: Stub },
       { path: '/admin/withdrawals', name: 'console-withdrawals', component: Stub },
     ],
   })
@@ -258,20 +258,20 @@ describe('συνεδρία κονσόλας', () => {
 // ---------- φύλακες και πλοήγηση ανά ρόλο ----------
 
 describe('ρόλοι', () => {
-  it('χωρίς συνεδρία → S02· oncall δεν ανοίγει αναστολές / ανακλήσεις', () => {
+  it('χωρίς συνεδρία → S02· oncall δεν ανοίγει ανακλήσεις', () => {
     const none = { active: false, role: null }
     const oncall = { active: true, role: 'oncall' as const }
     const pi = { active: true, role: 'pi' as const }
     expect(consoleGuard({ name: 'console-alerts' }, none)).toEqual({ name: 'login' })
     for (const name of ['console-alerts', 'console-alert', 'console-system']) expect(consoleGuard({ name }, oncall)).toBe(true)
-    for (const name of ['console-suspensions', 'console-withdrawals']) {
+    for (const name of ['console-withdrawals']) {
       expect(consoleGuard({ name }, oncall)).toEqual({ name: 'console-alerts' })
       expect(consoleGuard({ name }, pi)).toBe(true)
     }
   })
 
   it.each([['oncall', ['Ειδοποιήσεις', 'Κατάσταση συστήματος']],
-    ['pi', ['Ειδοποιήσεις', 'Κατάσταση συστήματος', 'Αναστολές', 'Ανακλήσεις']]] as const)(
+    ['pi', ['Ειδοποιήσεις', 'Κατάσταση συστήματος', 'Ανακλήσεις']]] as const)(
     'πλοήγηση για %s', async (role, links) => {
       startSession(role)
       reply('/admin/me', { status: 200, body: { label: `${role}-1`, role } })
@@ -288,7 +288,7 @@ describe('ρόλοι', () => {
   })
 })
 
-// ---------- A01, A02, A05 ----------
+// ---------- A01, A02 ----------
 
 const ALERT = {
   id: 'a-1', participant_id: '11111111-2222-3333-4444-555555555555', kind: 'safety', category: 'weight_control',
@@ -393,7 +393,7 @@ describe('Αναγνωσμένες / μη αναγνωσμένες και μην
     const css = readFileSync(resolve(SRC, 'admin/console.css'), 'utf8')
     expect(css).not.toMatch(/min-width:\s*1024px/)
     expect(css).toMatch(/@media \(max-width: 719\.98px\)[\s\S]*table\.rtable thead \{ display: none; \}/)
-    for (const f of ['AlertsView.vue', 'SuspensionsView.vue', 'WithdrawalsView.vue', 'SystemStatusView.vue']) {
+    for (const f of ['AlertsView.vue', 'WithdrawalsView.vue', 'SystemStatusView.vue']) {
       expect(readFileSync(resolve(SRC, 'admin', f), 'utf8'), f).toContain('class="rtable')
     }
     const layout = readFileSync(resolve(SRC, 'admin/ConsoleLayout.vue'), 'utf8')
@@ -404,19 +404,69 @@ describe('Αναγνωσμένες / μη αναγνωσμένες και μην
   })
 })
 
-describe('A05 Αναστολές', () => {
-  it('«Άρση» μετά από επιβεβαίωση', async () => {
+describe('A06 Ανακλήσεις: χειροκίνητη διαγραφή από τον/την υπεύθυνο/η έρευνας (2026-12-22)', () => {
+  const PID = '3f2b8c1e-5a4d-4e8f-9b7a-1c2d3e4f5a6b'
+  async function open() {
     startSession('pi')
-    reply('/admin/photo-suspensions', { status: 200, body: [{ participant_id: 'p-1', suspended_until: '2026-12-14T08:00:00Z', n_rejections: 5 }] })
-    vi.stubGlobal('confirm', () => true)
-    const { w } = await mountWith(SuspensionsView, '/admin/suspensions')
-    reply('/lift', { status: 200, body: { participant_id: 'p-1', photo_suspended_until: null } }, 'POST')
-    reply('/admin/photo-suspensions', { status: 200, body: [] })
-    await w.find('[data-test="suspension"] button').trigger('click')
-    await flushPromises()
-    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/admin/photo-suspensions/p-1/lift'))).toBe(true)
-    expect(w.findAll('[data-test="suspension"]')).toHaveLength(0)
+    reply('/admin/withdrawals', { status: 200, body: [] })
+    reply('/admin/participants', { status: 200, body: [{ participant_id: PID, arm: 'intervention', active: true, enrolled_on: '2026-11-02', study_ended: false }] })
+    return mountWith(WithdrawalsView, '/admin/withdrawals')
+  }
+
+  it('το κουμπί ενεργό μόνο με έγκυρο κωδικό και επιβεβαίωση αιτήματος· οι κωδικοί προτείνονται από τη λίστα', async () => {
+    const { w } = await open()
+    const submit = () => w.find('[data-test="withdraw-submit"]').element as HTMLButtonElement
+    expect(w.findAll('#withdraw-codes option').map((o) => o.attributes('value'))).toEqual([PID])
+    expect(submit().disabled).toBe(true)
+    await w.find('[data-test="withdraw-code"]').setValue('not-a-code')
+    await w.find('[data-test="withdraw-ack"]').setValue(true)
+    expect(submit().disabled).toBe(true)
+    await w.find('[data-test="withdraw-code"]').setValue(`  ${PID.toUpperCase()} `)
+    expect(submit().disabled).toBe(false)
+    await w.find('[data-test="withdraw-ack"]').setValue(false)
+    expect(submit().disabled).toBe(true)
   })
+
+  it('«Άκυρο» στην τελική επιβεβαίωση: κανένα αίτημα', async () => {
+    const { w } = await open()
+    vi.stubGlobal('confirm', () => false)
+    await w.find('[data-test="withdraw-code"]').setValue(PID)
+    await w.find('[data-test="withdraw-ack"]').setValue(true)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+
+  it('επιβεβαίωση → POST /participants/{id}/withdraw, μήνυμα, ο κωδικός στο ιστορικό', async () => {
+    const { w } = await open()
+    let asked = ''
+    vi.stubGlobal('confirm', (msg: string) => { asked = msg; return true })
+    reply('/withdraw', { status: 200, body: { participant_id: PID, withdrawn_at: '2026-12-22T10:00:00Z' } }, 'POST')
+    reply('/admin/withdrawals', { status: 200, body: [{ participant_id: PID, withdrawn_at: '2026-12-22T10:00:00Z' }] })
+    reply('/admin/participants', { status: 200, body: [] })
+    await w.find('[data-test="withdraw-code"]').setValue(PID)
+    await w.find('[data-test="withdraw-ack"]').setValue(true)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(asked).toContain(PID)
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.url.replace(/^.*\/api\/v1/, ''))).toEqual([`/admin/participants/${PID}/withdraw`])
+    expect(w.find('[data-test="withdraw-done"]').text()).toBe(WITHDRAWALS.done)
+    expect(w.findAll('[data-test="withdrawal"]')).toHaveLength(1)
+    expect((w.find('[data-test="withdraw-code"]').element as HTMLInputElement).value).toBe('')
+  })
+
+  it.each([[404, 'not_found', WITHDRAWALS.notFound], [409, 'already_withdrawn', WITHDRAWALS.already], [500, 'error', WITHDRAWALS.failed]])(
+    '%i: μήνυμα σφάλματος', async (status, detail, text) => {
+      const { w } = await open()
+      vi.stubGlobal('confirm', () => true)
+      reply('/withdraw', { status, body: { detail } }, 'POST')
+      await w.find('[data-test="withdraw-code"]').setValue(PID)
+      await w.find('[data-test="withdraw-ack"]').setValue(true)
+      await w.find('form').trigger('submit')
+      await flushPromises()
+      expect(w.find('[role="alert"]').text()).toBe(text)
+      expect(w.find('[data-test="withdraw-done"]').exists()).toBe(false)
+    })
 })
 
 // ---------- κανένα ίχνος στην εφαρμογή του παιδιού ----------

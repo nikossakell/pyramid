@@ -4,11 +4,13 @@
 // Στον υπολογιστή η «Φωτογραφία» ανοίγει επιλογή αρχείου· το αρχείο περνά από τα ίδια face / food gates στο S06.
 // Φωτογραφία (ανενεργή όταν photo_status ≠ available, mockups_delta §2), Γράψε, Ψάξε. Το tag «Προπόνηση» είναι
 // ΑΠΟΦΑΣΗ χωρίς πεδίο στο backend: δεν υλοποιείται. API: GET /me (photo_status) σε κάθε άνοιγμα.
+// S20α εκτός σύνδεσης: ο Ταπ κλειστός με το ανάποδο wifi και «Είσαι εκτός σύνδεσης.» (docs/mascot.md).
 import { computed, onMounted, ref } from 'vue'
 import { reasonLabel, useDiagnosticsStore } from '@/stores/diagnostics'
 import { useRouter } from 'vue-router'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import Icon from '@/components/ui/Icon.vue'
+import TapMascot from '@/components/mascot/TapMascot.vue'
 import SlotChips from './SlotChips.vue'
 import { slotLabel, type MealSlot } from '@/api/meals'
 import { PHOTO_UNAVAILABLE_COPY } from '@/lib/copy'
@@ -104,6 +106,7 @@ function onFile(e: Event): void {
       <legend class="legend">Γεύμα</legend>
       <SlotChips :model-value="log.slot" @update:model-value="log.chooseSlot" />
     </fieldset>
+    <div v-if="!ui.online" class="offline"><TapMascot state="offline" :size="64" /><span>Είσαι εκτός σύνδεσης.</span></div>
     <div class="opts">
       <button v-for="o in OPTIONS" :key="o.key" type="button" class="opt pressable" :class="{ 'opt--off': isOff(o.key), 'opt--queue': !ui.online && o.key === 'search' }"
               :aria-disabled="isOff(o.key) ? 'true' : undefined" @click="go(o.key)">
@@ -127,6 +130,7 @@ function onFile(e: Event): void {
 .fs { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .legend { font-weight: 700; font-size: calc(14px * var(--text-scale)); padding: 0 0 8px; }
 .opts { display: flex; flex-direction: column; gap: 10px; }
+.offline { display: flex; align-items: center; gap: 12px; margin: 0; font-weight: 700; font-size: calc(15px * var(--text-scale)); }
 .opt { display: flex; align-items: center; gap: 14px; border: 1.5px solid var(--color-line); border-radius: 18px; padding: 10px 14px; background: var(--color-bg); text-align: left; color: inherit; min-height: 68px; }
 .opt--off { color: var(--color-text-muted); cursor: default; }
 .opt--off .ico { opacity: 0.6; }

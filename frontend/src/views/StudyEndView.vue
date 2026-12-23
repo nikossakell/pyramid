@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // S19 Τέλος μελέτης (ΚΡΑΤΑ): και όταν ο server απαντά 403 {"study_ended": true} σε οποιοδήποτε αίτημα.
+// Ο Ταπ χαιρετά μία φορά (state="bye", docs/mascot.md).
 import TopBar from '@/components/ui/TopBar.vue'
-import LogoMark from '@/components/ui/LogoMark.vue'
+import TapMascot from '@/components/mascot/TapMascot.vue'
 import Icon from '@/components/ui/Icon.vue'
 </script>
 
@@ -9,7 +10,7 @@ import Icon from '@/components/ui/Icon.vue'
   <div class="screen">
     <TopBar :avatar="false" />
     <main class="screen__body body">
-      <LogoMark :height="120" />
+      <TapMascot state="bye" :size="160" />
       <h2 class="t-display headline">Οι 12 εβδομάδες τελείωσαν. Ευχαριστούμε!</h2>
       <div class="card card--surface meet">
         <Icon name="clock" :size="28" />

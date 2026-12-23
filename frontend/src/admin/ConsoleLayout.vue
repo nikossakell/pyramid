@@ -60,7 +60,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 const links = [
   { name: 'console-alerts', text: NAV.alerts },
   { name: 'console-system', text: NAV.system },
-  { name: 'console-suspensions', text: NAV.suspensions },
   { name: 'console-withdrawals', text: NAV.withdrawals },
 ] as const
 

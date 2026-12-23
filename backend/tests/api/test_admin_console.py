@@ -1,14 +1,13 @@
 """Endpoints της κονσόλας (βήμα 4, Απόφαση 2026-12-13): φίλτρα και σελίδες στα alerts, «Ανέλαβα»/«Κλείσιμο», /admin/me,
-άρση αναστολής φωτογραφίας (pi), κατάσταση συστήματος με εργασίες και outbox email, ρόλοι."""
+κατάσταση συστήματος με εργασίες και outbox email, ρόλοι."""
 from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.core.clock import utcnow
-from app.db.models import AlertNotification, AuditLog, JobRun, Participant
+from app.db.models import AlertNotification, AuditLog, JobRun
 from app.services import alert_service
-from app.services.suggestion_service import photo_status, record_rejection
 
 from .conftest import LOCAL_CLIENT, add_participant, add_staff, admin_headers, build_app
 
@@ -101,49 +100,6 @@ def test_me_shows_label_and_role_only(console, role):
     assert r.status_code == 200 and r.json() == {"label": f"{role}-me", "role": role}
 
 
-# ---------- αναστολές φωτογραφίας ----------
-
-def _suspend(app, n=5):
-    p, _ = add_participant(app)
-    now = utcnow()
-    with app.state.sessionmaker() as db:
-        part = db.get(Participant, p.id)
-        for _ in range(n):
-            record_rejection(db, part, "content", app.state.settings, now)
-    return p.id, now
-
-
-def test_pi_lifts_a_suspension_and_counting_restarts(console):
-    app, c = console
-    pid, _ = _suspend(app)
-    pi_staff, _ = add_staff(app, "pi", "pi-a")
-    pi = admin_headers(app, "pi", staff=pi_staff)
-    [row] = c.get("/api/v1/admin/photo-suspensions", headers=pi).json()
-    assert row["participant_id"] == str(pid) and row["n_rejections"] == 5
-    assert c.post(f"/api/v1/admin/photo-suspensions/{pid}/lift", headers=admin_headers(app, "oncall")).status_code == 403
-    r = c.post(f"/api/v1/admin/photo-suspensions/{pid}/lift", headers=pi)
-    assert r.status_code == 200 and r.json() == {"participant_id": str(pid), "photo_suspended_until": None}
-    assert c.get("/api/v1/admin/photo-suspensions", headers=pi).json() == []
-    assert c.post(f"/api/v1/admin/photo-suspensions/{pid}/lift", headers=pi).status_code == 404
-    with app.state.sessionmaker() as db:
-        part = db.get(Participant, pid)
-        assert photo_status(part, app.state.photo_pipeline, utcnow()) != "suspended"
-        lifted = db.query(AuditLog).filter_by(event="photo_suspension_lifted").one()
-        assert lifted.participant_id == pid and lifted.payload == {"staff_id": str(pi_staff.id)}
-        record_rejection(db, part, "content", app.state.settings, utcnow())       # οι 5 παλιές δεν μετράνε
-        assert db.query(AuditLog).filter_by(event="photo_suspended").count() == 1
-        assert photo_status(db.get(Participant, pid), app.state.photo_pipeline, utcnow()) != "suspended"
-
-
-def test_lift_unknown_or_not_suspended_is_404(console):
-    app, c = console
-    p, _ = add_participant(app)
-    pi = admin_headers(app, "pi")
-    assert c.post(f"/api/v1/admin/photo-suspensions/{p.id}/lift", headers=pi).status_code == 404
-    assert c.post("/api/v1/admin/photo-suspensions/00000000-0000-0000-0000-000000000000/lift",
-                  headers=pi).status_code == 404
-
-
 # ---------- κατάσταση συστήματος ----------
 
 def test_system_status_shows_last_run_per_job_and_email_failures(console):
@@ -169,10 +125,10 @@ def test_system_status_shows_last_run_per_job_and_email_failures(console):
 
 @pytest.mark.parametrize("method, path, oncall_allowed", [
     ("get", ALERTS, True), ("get", "/api/v1/admin/system-status", True), ("get", "/api/v1/admin/me", True),
-    ("get", "/api/v1/admin/participants", False), ("get", "/api/v1/admin/photo-suspensions", False),
+    ("get", "/api/v1/admin/participants", False),
     ("get", "/api/v1/admin/withdrawals", False),
     ("post", "/api/v1/admin/participants/00000000-0000-0000-0000-000000000000/deactivate", False),
-    ("post", "/api/v1/admin/photo-suspensions/00000000-0000-0000-0000-000000000000/lift", False)])
+    ("post", "/api/v1/admin/participants/00000000-0000-0000-0000-000000000000/withdraw", False)])
 def test_role_matrix(console, method, path, oncall_allowed):
     app, c = console
     r = getattr(c, method)(path, headers=admin_headers(app, "oncall"))

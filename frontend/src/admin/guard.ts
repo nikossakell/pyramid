@@ -9,7 +9,6 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   'console-alerts': ['pi', 'oncall'],
   'console-alert': ['pi', 'oncall'],
   'console-system': ['pi', 'oncall'],
-  'console-suspensions': ['pi'],
   'console-withdrawals': ['pi'],
 }
 

@@ -66,7 +66,7 @@ const ITEMS = [
 .item--active .pill { background: var(--color-primary); color: var(--color-on-primary); }
 .label { font-size: calc(15.5px * var(--text-scale)); font-weight: 700; }
 /* όχι «.badge»: είναι η root κλάση του AvatarBadge και τα scoped styles πιάνουν και τη ρίζα του παιδιού */
-.count { position: absolute; top: -4px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); border: 2px solid var(--color-navy); font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; }
+.count { position: absolute; top: -4px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font-size: 11px; font-weight: 800; line-height: 20px; text-align: center; }
 .item--active .count { background: #fff; }
 .newdot { position: absolute; top: 1px; right: 10px; width: 12px; height: 12px; border-radius: 999px; background: var(--color-secondary); border: 2px solid var(--color-navy); }
 </style>

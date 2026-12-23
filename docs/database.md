@@ -18,6 +18,7 @@ service of `docker-compose.yml`). Schema = SQLAlchemy models in `backend/app/db/
 | 010 | `alerts.severity / source / blocks_feedback`; `alert_events.actor_role / count`, events `repeat_signal`, `escalated` (automatic risk alerts) |
 | 011 | `alert_notifications` (email outbox for alerts) |
 | 012 | `help_messages` (child message to the research team), `alert_reads` (read / unread per console account); event `help_message`, email kind `help_message` (decision 2026-12-14) |
+| 013 | `participants.favourite_food_id` (decision 2026-12-17) |
 
 Retention classes:
 
@@ -54,7 +55,7 @@ for alert notifications live only in the settings (`ALERT_EMAIL_TO`), never in t
 | `staff` | id, label (unique, ASCII), role (pi/oncall), key_hmac, totp_secret_enc (Fernet), totp_last_step, active, failed_attempts, locked_until, created_at | `scripts/staff.py` (create, reset-totp, disable), login (`staff_service`: lock counter, last TOTP step) | `/auth/login`, `/auth/staff/totp`, every `/admin/*` request (active + role) | Staff accounts | 009 |
 | `job_runs` | id, job, day, started_at, finished_at, status, count | nightly job (`card_service`), email job (`alert_notifications`) | `/admin/system-status` (last run per job) | Operational | 004 |
 | `audit_log` | id, ts, participant_id (nullable), event, payload | only `app/core/audit.py` | export by the principal investigator; endpoints only the allow-list; internal counters (below) | Audit | 001, 008 |
-| `withdrawals` | participant_id (PK, no FK), withdrawn_at | `POST /me/withdraw` (`withdrawal_service`); `scripts/apply_withdrawals.py --ids-file` | `GET /admin/withdrawals`, `scripts/apply_withdrawals.py` | Withdrawal record | 007 |
+| `withdrawals` | participant_id (PK, no FK), withdrawn_at | `POST /admin/participants/{id}/withdraw` (`withdrawal_service`); `scripts/apply_withdrawals.py --ids-file` | `GET /admin/withdrawals`, `scripts/apply_withdrawals.py` | Withdrawal record | 007 |
 | `food_sources` | id, name, version, licence, url, file_sha256, retrieved_at | `make seed` (`app/services/food_data.py`) | food catalog | Reference data | 005 |
 | `nutrients` | code, name_en, name_el, unit, source_nutrient_id | `make seed` | food catalog (unit must equal the `efsa_drv.csv` numerator) | Reference data | 005 |
 | `foods` | food_id, name_el, name_en, food_group (a `display_food_groups.csv` code: 11 shown or hidden groups + 5 classification-only groups, decision 2026-12-04), source_id → food_sources, source_food_id, is_composite, notes | `make seed` | food catalog: search, text, photo, confirm, rule engine, cards | Reference data | 005 |
@@ -85,10 +86,9 @@ read by the app, under rules in `app/core/audit.py` (decision 2026-12-13, item 3
   `withdrawals_viewed`, `help_messages_viewed {alert_id, staff_id, count}`). `risk_signal {category, severity, source}`
   records each risk-check hit (code + category only); `help_message_sent {alert_id, chars}` records a child message
   (length only). No payload holds a key, a TOTP code or secret, a label, an email address or child text.
-- **HTTP endpoints** read only events in `ENDPOINT_READABLE_EVENTS` (`photo_suspended`, `consent_withdrawn`), only
-  through `audit.latest_for_endpoint()`. No module in `app/api/` and no script touches `AuditLog` directly. Today the
-  only such read is `/admin/photo-suspensions`: the `n_rejections` it shows is stored in the `photo_suspended` payload
-  at suspension time; it never counts `photo_rejected`.
+- **HTTP endpoints** read only events in `ENDPOINT_READABLE_EVENTS` (`consent_withdrawn`), only through
+  `audit.latest_for_endpoint()`. No module in `app/api/` and no script touches `AuditLog` directly. Today no endpoint
+  makes such a read (the only one, `/admin/photo-suspensions`, was removed with the console's A05 on 2026-12-23).
 - **Never read by an endpoint** (`NEVER_ENDPOINT_EVENTS`): model output and screening — `photo_processed`,
   `text_processed`, `suggestion_outcome`, `photo_rejected`, `screening_rejected`.
 - **Internal, not exposed** (`INTERNAL_READERS`): services that read audit rows to decide something and return no row
@@ -107,7 +107,7 @@ The four counters filter `participant_id = ? AND event = ? AND ts` (range); inde
 
 ## Consent withdrawal
 
-`POST /me/withdraw` (`docs/withdrawal.md`): one transaction appends `consent_withdrawn` to `audit_log`, inserts the
+`POST /admin/participants/{id}/withdraw` (console, role pi; decision 2026-12-22, `docs/withdrawal.md`): one transaction appends `consent_withdrawn {staff_id}` to `audit_log`, inserts the
 `withdrawals` row, hard-deletes the participant's rows in `meal_items`, `meals`, `day_status`, `feedback_records`,
 `card_drops`, `help_messages` and `participants`, and sets `alerts.participant_id` to NULL. `audit_log` and `alert_events` are not
 touched. `make apply-withdrawals` (`scripts/apply_withdrawals.py`) repeats the deletion for every id in `withdrawals`

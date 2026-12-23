@@ -1,0 +1,16 @@
+Decision 2026-12-23: the console's «Αναστολές» menu (A05) is removed, frontend and backend.
+
+Removed:
+  - Console: menu entry, route /admin/suspensions, SuspensionsView.vue, its copy (NAV.suspensions, SUSPENSIONS) and API
+    calls (suspensions, lift).
+  - Backend: GET /admin/photo-suspensions and POST /admin/photo-suspensions/{participant_id}/lift, schemas
+    PhotoSuspensionOut and SuspensionLiftedOut, and photo_suspended from the audit allow-list ENDPOINT_READABLE_EVENTS
+    (that endpoint was its only reader; the allow-list is now {consent_withdrawn}).
+  - Tests for these endpoints and the console screen; route and role lists updated.
+
+Kept (not part of the menu):
+  - The automatic photo suspension: after PHOTO_REJECT_LIMIT rejections in PHOTO_REJECT_WINDOW_HOURS, photo upload is
+    refused (403) for PHOTO_SUSPENSION_HOURS; text and search stay. It now always ends on its own: nobody can lift it
+    early. The audit event photo_suspended is still written.
+  - photo_suspended_until in GET /admin/participants (the participant list API, no console screen).
+  - The console now has A01 Ειδοποιήσεις, A02 Λεπτομέρεια, A03 Κατάσταση συστήματος and A06 Ανακλήσεις.

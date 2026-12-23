@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Σήμερα, κενή μέρα (κινητό)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&amp;family=Fira+Sans+Extra+Condensed:ital,wght@1,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; font-family: 'Fira Sans', sans-serif; background: #FFFFFF; color: #0B1230">
+<header style="height: 64px; background: #0B1233; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; flex-shrink: 0">
+<h1 style="margin: 0; color: #FFFFFF; font-family: 'Fira Sans Extra Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 30px; text-transform: uppercase">Σήμερα</h1>
+<span style="width: 36px; height: 36px; border-radius: 50%; background: #FF5A1F"></span>
+</header>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 40px 24px 24px; gap: 16px; box-sizing: border-box">
+<div style="width: 100%; display: flex; gap: 8px; justify-content: center; margin-bottom: 24px">
+<span style="width: 28px; height: 28px; border-radius: 50%; background: #E6E9F2"></span><span style="width: 28px; height: 28px; border-radius: 50%; background: #E6E9F2"></span><span style="width: 28px; height: 28px; border-radius: 50%; background: #E6E9F2"></span><span style="width: 28px; height: 28px; border-radius: 50%; background: #E6E9F2"></span><span style="width: 28px; height: 28px; border-radius: 50%; background: #E6E9F2"></span><span style="width: 28px; height: 28px; border-radius: 50%; background: #E6E9F2"></span><span style="width: 28px; height: 28px; border-radius: 50%; border: 3px solid #FF5A1F; box-sizing: border-box"></span>
+</div>
+<dc-import name="Tap" face="sleepy" lid="ajar" size="190" hint-size="190px,190px"></dc-import>
+<p style="margin: 0; font-size: 20px; font-weight: 700; text-align: center">Τίποτα καταγεγραμμένο σήμερα.</p>
+<p style="margin: 0; font-size: 16px; color: #3A4466; text-align: center; line-height: 1.5">Όταν φας κάτι, πάτα το κουμπί και ο Ταπ θα το φυλάξει. [*προς έγκριση]</p>
+<button type="button" style="margin-top: 12px; height: 52px; width: 100%; border: 0; border-radius: 14px; background: #FF5A1F; color: #0B1230; font-family: 'Fira Sans Extra Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 22px">+ ΚΑΤΑΓΡΑΦΗ</button>
+</div>
+<nav style="height: 72px; background: #131C4A; display: flex; align-items: center; justify-content: space-around; flex-shrink: 0; color: #DDE2F3; font-size: 12px">
+<a href="#" style="color: #FFFFFF; text-decoration: none; font-weight: 600">Σήμερα</a>
+<a href="#" style="color: #DDE2F3; text-decoration: none">Ιστορικό</a>
+<a href="#" aria-label="Καταγραφή" style="width: 54px; height: 54px; border-radius: 50%; background: #FF5A1F; color: #0B1230; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; text-decoration: none">+</a>
+<a href="#" style="color: #DDE2F3; text-decoration: none">Βοηθός</a>
+<a href="#" style="color: #DDE2F3; text-decoration: none">Κάρτες</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 // C30 πλήρης μέρα (ετικέτα, χωρίς κουμπί: η μέρα κλείνει μόνη της, 2026-12-17), C12 FoodGroupSummary, C13 WeekDots, C14 FeedbackMessage. Εκτός σύνδεσης: ό,τι είναι
 // αποθηκευμένο στο κινητό (S04δ)· η λωρίδα είναι η καθολική C28. API: /meals, /days, /feedback/today, /food-groups, /cards.
 // Το /log (openLog) ανοίγει το S05 NewLogSheet· ?slot= προεπιλέγει τη θέση. M04 πριν την πρώτη χρήση της κάμερας.
+// Κενή μέρα (2026-12-17): ο Ταπ κοιμάται (state="empty") με ουδέτερο κείμενο, χωρίς ενοχές και χωρίς σερί (docs/mascot.md).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
@@ -17,9 +18,11 @@ import NewLogSheet from '@/components/log/NewLogSheet.vue'
 import CameraPermission from '@/components/modals/CameraPermission.vue'
 import CenterDialog from '@/components/ui/CenterDialog.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import TapMascot from '@/components/mascot/TapMascot.vue'
 import { ApiError } from '@/api/client'
 import { MEAL_SLOTS, type MealSlot } from '@/api/meals'
 import { greeting } from '@/lib/dates'
+import { TAP_EMPTY_COPY, TAP_EMPTY_TITLE } from '@/lib/copy'
 import { useMealsStore } from '@/stores/meals'
 import { useMeStore } from '@/stores/me'
 import { useQueueStore } from '@/stores/queue'
@@ -53,6 +56,8 @@ const hasMealsToday = computed(() => meals.mealsToday.length > 0 || pendingToday
 const firstDay = computed(() => meals.loadedAt !== null && meals.meals.length === 0 && !meals.days.some((d) => d.completed) && !queue.pending.length)
 /** C30: πάντα στη θέση του μόλις φορτωθούν τα σημερινά. Μετρά και όσα περιμένουν στην ουρά (θα σταλούν). */
 const showDayPrompt = computed(() => meals.loadedAt !== null || meals.fromCache)
+/** Κενή μέρα: μόνο αφού φορτωθούν τα σημερινά (όχι στιγμιαία στη φόρτωση). */
+const emptyDay = computed(() => showDayPrompt.value && !hasMealsToday.value)
 const mealsCount = computed(() => meals.mealsToday.length + pendingToday.value.length)
 
 async function refresh(): Promise<void> {
@@ -100,6 +105,12 @@ watch(() => queue.sentCount, () => refresh())
           <h2 class="t-display">{{ greeting() }}</h2>
           <p v-if="firstDay" class="t-body muted">Η πρώτη σου μέρα. Ξεκίνα με ό,τι φας πρώτο σήμερα.</p>
         </div>
+        <section v-if="emptyDay" class="g g--empty empty" data-test="empty-day">
+          <TapMascot state="empty" :size="150" />
+          <h3 class="t-heading">{{ TAP_EMPTY_TITLE }}</h3>
+          <p class="t-body muted">{{ TAP_EMPTY_COPY }} <span class="t-caption">[*προς έγκριση]</span></p>
+          <AppButton icon="plus" @click="router.push({ name: 'log' })">Καταγραφή</AppButton>
+        </section>
         <MealSlotList class="g g--slots" :meals="meals.mealsToday" :pending="pendingToday" @remove-queued="(ids, label) => queuedRemove = { ids, label }" />
         <DayCompletePrompt v-if="showDayPrompt" class="g g--day" :completed="meals.todayCompleted" :meals="mealsCount" />
       </div>
@@ -130,7 +141,9 @@ watch(() => queue.sentCount, () => refresh())
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 /* compact/medium: οι στήλες «διαλύονται» και το order δίνει την ίδια σειρά με πριν */
 .col { display: contents; }
-.g--greet { order: 1; } .g--teaser { order: 2; } .g--slots { order: 3; } .g--day { order: 4; }
+.g--greet { order: 1; } .g--empty { order: 1; } .g--teaser { order: 2; } .g--slots { order: 3; } .g--day { order: 4; }
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 8px 8px 4px; }
+.empty p { max-width: 32ch; }
 .g--groups { order: 5; } .g--feedback { order: 6; } .g--week { order: 7; }
 /* expanded: πλέγμα 12 στηλών. Αριστερά (8): χαιρετισμός, C11 MealSlotList, C30. Δεξιά (4): C12, C14, C13, C17. */
 @media (min-width: 1024px) {

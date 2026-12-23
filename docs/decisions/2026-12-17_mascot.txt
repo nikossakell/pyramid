@@ -1,0 +1,69 @@
+DECISION: MASCOT "ΤΑΠ" (TapMascot), SVG + CSS IMPLEMENTATION
+Date: 17/12/2026 (implemented 18/12/2026)
+Status: implemented in the frontend. New Greek texts are marked [*προς έγκριση] in frontend/src/lib/copy.ts and wait
+        for approval. Backend untouched (no change to the LLM system prompt, the RAG pipeline, the validator or any
+        backend text).
+Context: docs/mascot.md, docs/design/tap/ (svgs + mockups), docs/mascot_canvas_screens/, docs/frontend_structure.md.
+
+Decision 1: Inline SVG + CSS transitions/keyframes driven by a small timeline; no new runtime dependency.
+  - Faces and props are copied from tap-faces.svg / tap-props.svg into tapArt.ts and rendered with v-html (constant
+    strings only, never user or server text). No runtime fetch; the art ships in the JS chunk that uses it, so the
+    service worker already precaches it with /assets/* (no change to sw.js).
+  - Each one-shot state is a base frame plus timed steps (tapStates.ts); CSS transitions do the in-between. Chosen
+    over the Web Animations API because it is testable in jsdom with fake timers and the final frame is a plain
+    object (used for reduced motion and skip).
+
+Decision 2: Colours come from tokens; one new colour.
+  - --tap-lid = --color-primary, --tap-ink = --color-on-primary (#0d1220, theme-invariant; the artwork's #0B1230),
+    --tap-chip = --color-positive (#23843a; the artwork's #2E8B3E), --tap-body = #e8ecf6 (no existing equivalent:
+    --color-surface turns navy in the dark theme and the body must not change).
+  - Small artwork details (blush, highlights, sweat drop, box interior, zzz) keep the literal colours of the svgs.
+  - Known limit: on the dark theme background (#0b1330) the dark outline is barely visible, as in the navy mockups;
+    the body still reads. Not changed (no second palette); revisit if the team wants a light outline in dark mode.
+
+Decision 3: Final frame of "save" = lid closed, face yum, "μιαμ" bubble.
+  - The storyboard blinks at 1100–1400; the blink is a 120 ms frame inside that window and the face returns to yum,
+    so the resting and reduced-motion frame still shows the saved reaction. Clumsy ends on "awkward", as specified.
+
+Decision 4: Clumsiness and the food chips cannot depend on the meal.
+  - shouldBeClumsy(rng) has one parameter (tested: arity and parameter name, 1/6 frequency with a seeded rng).
+    TapMascot calls it itself when the state becomes "save"; screens cannot pass a clumsy flag.
+  - tapChips(groups) only removes duplicates and keeps the first 3 in the given order. SavedView passes the meal's
+    groups filtered from meals.shownGroups, i.e. catalogue order, never the order or count of the items.
+  - The clumsy variant always moves the LAST chip (fixed position, not chosen by quantity). With no chips the same
+    timeline runs (only the face reacts): the outcome stays independent of the meal.
+
+Decision 5: Emotes.
+  - Eye follow uses one passive window "pointermove" listener (only with (hover: hover), not under reduced motion),
+    so the eyes react to the pointer near the mascot; it never captures clicks. All other handlers are on the mascot
+    element only.
+  - Tap = peek on pointer up (short press, < 10 px movement), so a long press does not also peek.
+  - Triple tap: the first tap starts the peek and the 2 s cooldown; the 2nd and 3rd taps inside the same 600 ms
+    window upgrade that peek to dizzy (the only exception to the cooldown); the cooldown restarts from the dizzy.
+  - shh and dizzy last 900 ms (shh duration was not specified). Long press is touch only.
+  - The "mark" variant (chat avatar) has no emotes, no eye follow and no pointer events.
+
+Decision 6: Assistant (S13).
+  - The AI bubble keeps the "AI" badge and adds the 44 px mark and "Ταπ · βοηθός PYRAMID". Safety/support messages
+    (kind support or sensitive) keep the previous label "Βοηθός PYRAMID" and show no mark (showsTap(kind)).
+    Kind "error" is treated as a normal message (it is not a safety outcome).
+  - Thinking: mark in "waiting" + new text; the existing slow text «Ακόμα ψάχνω, λίγο υπομονή…» after 10 s stays.
+    The three-dot animation is removed from the thinking bubble (the mark already shows activity; with reduced
+    motion the text alone carries the meaning); the "typing" bubble keeps its dots.
+  - Disclaimer bar: new tokens --color-ai-bar #fbe3f1 / --color-on-ai-bar #6e1248, same in both themes.
+    Measured contrast before: 15.45:1 in the light theme but 1.21:1 in the dark theme (white --color-text on the
+    unchanged light --color-secondary-tint). After: 9.42:1 in both.
+  - The greeting is static frontend copy (stores/chat.ts uses TAP_AI_GREETING); the model never sees the name.
+
+Decision 7: Placement.
+  - S11: the mascot replaces the green check circle; "Καταγράφηκε!", the sentence and the group links stay.
+  - S04: empty block (mascot + neutral copy + "Καταγραφή" button, the existing label) appears only after today's data
+    has loaded and there is no meal or queued meal today; the meal slot list stays below it.
+  - S07: replaces the pulsing blob only while waiting; the timeout/unavailable states keep the still blob.
+  - S20: the offline mascot is in S05 NewLogSheet when offline (S20α in docs/design/S20-Offline.dc.html), with the
+    existing approved text «Είσαι εκτός σύνδεσης.». Not on S20β (generic error).
+  - S19: replaces the logo.
+  - M03 (new card) does not exist yet (cards are out of phase): the newCard state is built and tested but not placed.
+
+Decision 8: Licence note skipped: THIRD_PARTY_LICENSES.md lists only third-party components and data, not project
+  assets. The svgs are original artwork of the project, recorded in docs/mascot.md.

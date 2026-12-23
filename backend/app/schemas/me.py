@@ -28,12 +28,6 @@ class MeUpdate(BaseModel):
     favourite_food_id: Optional[str] = Field(None, min_length=1, max_length=64)
 
 
-class WithdrawRequest(BaseModel):
-    """POST /me/withdraw: το κλειδί πρόσβασης ξανά, ως επιβεβαίωση. Ελεύθερο κείμενο έως 64 (όπως το login)."""
-    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"access_key": "XXXX-XXXX-XXXX"}]})
-    access_key: str = Field(max_length=64)
-
-
 class HelpMessageRequest(BaseModel):
     """POST /me/help-message: το help token που έδωσε το /ask με το μήνυμα υποστήριξης και το κείμενο του παιδιού."""
     model_config = ConfigDict(extra="forbid")

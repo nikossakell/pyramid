@@ -1,0 +1,42 @@
+DECISION: CONSENT WITHDRAWAL ONLY FROM THE CONSOLE; CHAT SOURCES BEHIND AN "i" BUTTON; 166 IN THE HELPLINES
+Date: 22/12/2026
+Status: implemented. New Greek texts are marked [*προς έγκριση] (frontend/src/lib/copy.ts) or [*SOP]
+        (frontend/src/admin/copy.ts) and wait for approval.
+Context: docs/withdrawal.md, docs/api.md, docs/admin_console.md, docs/frontend_structure.md. Changes the in-app part of
+         docs/decisions/2026-12-13_withdrawal_and_audit.txt (point 1); what is deleted and what stays is unchanged.
+
+Decision 1: The child can no longer withdraw consent from the app.
+  - Removed: POST /me/withdraw (and its key check / login-limit counting), Profile → Ρυθμίσεις button, WithdrawDialog,
+    /withdrawn screen, auth.withdraw. M10 now says the research team deletes the account.
+  - New: POST /admin/participants/{id}/withdraw (role pi only). Same transaction as before (withdrawal_service):
+    audit consent_withdrawn, now with payload {staff_id}; row in withdrawals; purge of the study data; alerts unlinked.
+    404 not_found, 409 already_withdrawn.
+  - Console A06 «Ανακλήσεις»: form «Χειροκίνητη ανάκληση και διαγραφή» (code suggested from /admin/participants, tick
+    that the request exists and the code is right, final confirm repeating the code) above the history list.
+  - The child's next request returns 401 (session expired, M09: token and cache are dropped); the key no longer logs
+    in. The offline queue and preferences stay on the device until logout or another child's login (the old full
+    device wipe ran only after the in-app withdrawal).
+  - POST /admin/participants/{id}/deactivate is kept (deactivate without deletion); its summary no longer says
+    "withdrawal".
+
+Decision 2: Chat sources are hidden behind a small "i" button at the bottom right of the AI message.
+  - Closed by default; the button toggles the list of that message only (aria-expanded / aria-controls; 28 px visible,
+    44 px touch area). Messages without sources have no button. Source text format unchanged.
+
+Decision 3: 166 (ΕΚΑΒ) added to the helplines, last, in both lists kept in step (rag_qa.HELPLINES and
+  frontend/src/lib/helplines.ts; test_helplines_shared.py). Shown in M01 and in the support message. 112 stays out.
+
+Decision 4: M01 HelpSheet is a centred modal on wide screens (was a 400 px drawer on the right). BottomSheet tone='help'
+  now only sets the colours; the drawer is a separate placement='drawer'.
+
+Decision 5: DevPanel (frontend/src/components/dev/DevPanel.vue) takes the old drawer form: a "Dev" corner button, shown
+  only in `npm run dev` or when the server has DIAGNOSTICS=true, never in the console. Buttons change frontend state
+  only, with no API call: Tap states and emotes (save "food drops in", clumsy, newCard, bye, empty, waiting, offline,
+  peek, dizzy, shh), "meal logged" (S11 with sample groups, nothing saved), new assistant message, M01, M09, toasts,
+  offline, theme. It is the one non-screen file allowed to import TapMascot (tests/mascotPlacement.test.ts).
+
+Decision 6: Visual fixes.
+  - S02 staff code step: the six white code boxes use dark digits (--color-on-primary) in every theme.
+  - Tap's speech bubble: a cloud shape with no outline, a soft drop shadow and a tail towards Tap. It swings in from
+    the tail tip (no scale, in line with the mascot motion rules). The word always starts with a capital: "Μιαμ".
+  - The assistant's unread count (BottomNav, SideNav) and the support bubble in the chat have no border.

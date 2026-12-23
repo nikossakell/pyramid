@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Ταπ: συμπεριφορές και emotes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&amp;family=Fira+Sans+Extra+Condensed:ital,wght@1,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1150px; box-sizing: border-box; padding: 44px 56px; background: #0A1033; color: #F2F4FB; font-family: 'Fira Sans', sans-serif; display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-family: 'Fira Sans Extra Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 48px; text-transform: uppercase">Συμπεριφορές του Ταπ</h1>
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; gap: 14px"><span style="font-weight: 700; font-size: 18px">{{row.title}}</span><span style="font-size: 14px; color: #B8C0DD">{{row.sub}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{row.frames}}" as="fr" hint-placeholder-count="5">
+<div style="background: #121B45; border-radius: 16px; padding: 12px 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="position: relative; width: 200px; height: 140px; display: flex; justify-content: center; align-items: flex-end">
+<dc-import name="Tap" face="{{fr.face}}" lid="{{fr.lid}}" food="{{fr.food}}" size="136" hint-size="136px,136px"></dc-import>
+<sc-if value="{{fr.chip}}" hint-placeholder-val="{{ false }}"><svg style="position: absolute; right: 8px; bottom: 6px" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#2E8B3E" stroke="#0B1230" stroke-width="2.5"></circle><path d="M10 20 q0 -10 10 -10 q0 10 -10 10z" fill="none" stroke="#FFFFFF" stroke-width="2"></path></svg></sc-if>
+<sc-if value="{{fr.bubble}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 0; top: 4px; background: #FFFFFF; color: #0B1230; font-weight: 700; font-size: 15px; padding: 4px 10px; border-radius: 12px">μιαμ</span></sc-if>
+<sc-if value="{{fr.wifi}}" hint-placeholder-val="{{ false }}"><svg style="position: absolute; right: 18px; top: 6px; transform: rotate(180deg)" width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#F2F4FB" stroke-width="3.5" stroke-linecap="round"><path d="M6 14 q14 -12 28 0"></path><path d="M11 20 q9 -8 18 0"></path><path d="M16 26 q4 -4 8 0"></path></g><circle cx="20" cy="31" r="2.5" fill="#F2F4FB"></circle></svg></sc-if>
+<sc-if value="{{fr.card}}" hint-placeholder-val="{{ false }}"><svg style="position: absolute; left: 92px; top: 0" width="32" height="42" viewBox="0 0 40 52" aria-hidden="true"><rect x="3" y="3" width="34" height="46" rx="6" fill="#FFFFFF" stroke="#0B1230" stroke-width="3"></rect><rect x="9" y="9" width="22" height="22" rx="4" fill="#2E8B3E"></rect><rect x="9" y="36" width="22" height="4" rx="2" fill="#C9D2F0"></rect></svg></sc-if>
+<sc-if value="{{fr.ball}}" hint-placeholder-val="{{ false }}"><svg style="position: absolute; left: 100px; top: 2px" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#FF8A3D" stroke="#0B1230" stroke-width="3"></circle><path d="M4 20 h32 M20 4 v32 M9 9 q8 11 0 22 M31 9 q-8 11 0 22" fill="none" stroke="#0B1230" stroke-width="2.5"></path></svg></sc-if>
+<sc-if value="{{fr.cursor}}" hint-placeholder-val="{{ false }}"><svg style="position: absolute; right: 22px; top: 40px" width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path d="M3 2 L3 21 L8 16 L12 24 L15 22 L11 15 L18 15 Z" fill="#FFFFFF" stroke="#0B1230" stroke-width="2" stroke-linejoin="round"></path></svg></sc-if>
+<sc-if value="{{fr.finger}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 90px; top: 34px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.35); border: 2px solid #FFFFFF"></span></sc-if>
+</div>
+<div style="font-weight: 600; font-size: 14px; text-align: center">{{fr.label}}</div>
+<div style="font-family: monospace; font-size: 12px; color: #FF8A5B">{{fr.t}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const F = (face, lid, label, t, extra) => Object.assign({ face, lid, label, t, food: false, chip: false, bubble: false, wifi: false, card: false, ball: false, cursor: false, finger: false }, extra || {});
+    return { rows: [
+      { title: '1. Αποθήκευση γεύματος (S11)', sub: 'Πάντα · σύνολο 1,4 s · τα εικονίδια = ομάδες τροφίμων του γεύματος (έως 3)', frames: [
+        F('idle', 'closed', 'Αναμονή', '0 ms'),
+        F('lookup', 'open', 'Ανοίγει το καπάκι', '0–250 ms · ease-out'),
+        F('lookdown', 'open', 'Πέφτουν μέσα τα εικονίδια', '250–700 ms · stagger 120 ms', { food: true }),
+        F('yum', 'closed', 'Κλείνει «κλικ», μιαμ', '700–1100 ms', { bubble: true }),
+        F('blink', 'closed', 'Βλεφάρισμα, τέλος', '1100–1400 ms')
+      ] },
+      { title: '2. Αδέξιος', sub: 'Τυχαία ~1/6 αποθηκεύσεις · ίδια πιθανότητα για κάθε γεύμα και μερίδα · σύνολο 1,5 s', frames: [
+        F('lookdown', 'open', 'Ένα εικονίδιο αναπηδά έξω', '250–500 ms', { food: true, chip: true }),
+        F('lookright', 'open', 'Το κοιτάζει', '500–700 ms', { chip: true }),
+        F('awkward', 'open', 'Κοιτάζει εσένα, αμήχανα', '700–950 ms', { chip: true }),
+        F('lookdown', 'ajar', 'Το μαζεύει', '950–1250 ms'),
+        F('awkward', 'closed', 'Κλείνει βιαστικά', '1250–1500 ms')
+      ] },
+      { title: '3. Άλλες καταστάσεις', sub: 'Σταθερές· καμία δεν εξαρτάται από το τι έφαγε το παιδί', frames: [
+        F('sleepy', 'ajar', 'Κενή μέρα (S04)', 'loop 3 s, ανάσα ±2 px'),
+        F('lookdown', 'ajar', 'Αναμονή (S07, βοηθός)', 'loop μέχρι απάντηση'),
+        F('idle', 'closed', 'Εκτός σύνδεσης (S20)', 'σταθερό', { wifi: true }),
+        F('yum', 'open', 'Νέα κάρτα (M03)', '600 ms, σπρώχνει την κάρτα', { card: true }),
+        F('bye', 'closed', 'Τέλος μελέτης (S19)', 'μία φορά')
+      ] },
+      { title: '4. Κρυφά emotes', sub: 'Μόνο τοπικά · καμία ανταμοιβή, κανένα audit · cooldown 2 s · όχι σε κείμενα ή κουμπιά', frames: [
+        F('lookright', 'closed', 'Hover: τα μάτια ακολουθούν', 'desktop · ±6 px', { cursor: true }),
+        F('lookup', 'ajar', 'Πάτημα: κρυφοκοιτάζει', '600 ms', { finger: true }),
+        F('dizzy', 'closed', '3 γρήγορα πατήματα: ζάλη', '< 600 ms μεταξύ τους · 900 ms'),
+        F('shh', 'closed', 'Παρατεταμένο πάτημα: σσσ', 'κινητό · ≥ 500 ms'),
+        F('lookup', 'ajar', 'Σπάνιο: μπάλα', '~1/50 πατήματα', { ball: true })
+      ] }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

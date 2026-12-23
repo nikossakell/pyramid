@@ -159,7 +159,7 @@ ADMIN_CALLS = [("get", "/api/v1/admin/alerts", None),
                ("get", "/api/v1/admin/system-status", None),
                ("post", "/api/v1/admin/alerts/00000000-0000-0000-0000-000000000000/status", {"status": "closed"}),
                ("post", "/api/v1/admin/participants/00000000-0000-0000-0000-000000000000/deactivate", None),
-               ("get", "/api/v1/admin/photo-suspensions", None),
+               ("post", "/api/v1/admin/participants/00000000-0000-0000-0000-000000000000/withdraw", None),
                ("get", "/api/v1/admin/withdrawals", None)]
 
 
@@ -205,17 +205,6 @@ def test_deactivate_revokes_access(admin, client, child, db):
     db.expire_all()
     assert db.get(Participant, p.id).token_version == 1
     assert db.query(AuditLog).filter_by(event="participant_deactivated").count() == 1
-
-
-@pytest.mark.parametrize("settings_overrides", [{"fake_photo": True}])
-def test_photo_suspensions_endpoint(admin, client, child):
-    from .photos import dark_jpeg
-    p, _, headers = child
-    for _ in range(5):
-        client.post("/api/v1/meals/photo", content=dark_jpeg(), headers={**headers, "Content-Type": "image/jpeg"})
-    rows = client.get("/api/v1/admin/photo-suspensions", headers=admin).json()
-    assert len(rows) == 1 and set(rows[0]) == {"participant_id", "suspended_until", "n_rejections"}
-    assert rows[0]["participant_id"] == str(p.id) and rows[0]["n_rejections"] == 5
 
 
 def test_admin_responses_contain_no_meals(admin, app, client, child, db):

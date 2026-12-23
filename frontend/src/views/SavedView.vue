@@ -4,11 +4,14 @@
 // 2026-12-17: «Θέλεις να μάθεις κάτι για αυτό το γεύμα;» → Βοηθός με έτοιμη ερώτηση για τα φαγητά του γεύματος, που
 // στέλνεται αμέσως (?ask=). Αν το γεύμα είχε το αγαπημένο φαγητό (?fav=1): μικρή, διακριτική ετικέτα. Τα εικονίδια
 // ομάδων ανοίγουν την οθόνη της κατηγορίας.
+// Ταπ (2026-12-17, docs/mascot.md): state="save" με τις διακριτές ομάδες του γεύματος (σειρά καταλόγου, έως 3)· ίδια
+// αντίδραση για κάθε φαγητό. Το κείμενο και η λίστα ομάδων μένουν ορατά· η πλοήγηση δεν περιμένει το animation.
 import { computed, onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
+import TapMascot from '@/components/mascot/TapMascot.vue'
 import { slotLabel, type MealSlot } from '@/api/meals'
 import { useLogStore } from '@/stores/log'
 import { useMealsStore } from '@/stores/meals'
@@ -21,7 +24,8 @@ const meals = useMealsStore()
 const slot = computed(() => (route.query.slot as MealSlot) ?? 'lunch')
 const queued = computed(() => route.query.queued === '1')
 const codes = computed(() => String(route.query.groups ?? '').split(',').filter(Boolean))
-const groups = computed(() => meals.shownGroups.filter((g) => codes.value.includes(g.code)))
+const groups = computed(() => meals.shownGroups.filter((g) => codes.value.includes(g.code)))     // σειρά καταλόγου
+const groupCodes = computed(() => groups.value.map((g) => g.code))
 const sentence = computed(() => {
   const l = groups.value.map((g) => g.label_el.toLowerCase())
   const s = slotLabel(slot.value).toLowerCase()
@@ -53,7 +57,7 @@ onMounted(() => log.start())        // το πρόχειρο τελείωσε· 
   <div class="screen">
     <TopBar :avatar="false" />
     <main class="screen__body body">
-      <span class="ok"><Icon name="check" :size="48" :stroke="3" /></span>
+      <TapMascot state="save" :groups="groupCodes" :size="160" />
       <h2 class="t-display big" role="status">Καταγράφηκε!</h2>
       <p class="lead">{{ sentence }} <span class="muted t-caption">[*πρότυπο]</span></p>
       <p v-if="favourite" class="fav" data-test="fav-label"><Icon name="heart" :size="16" :stroke="2.4" />Ει! Αυτό ήταν το αγαπημένο σου! Τοππππ!!!</p>
@@ -76,7 +80,6 @@ onMounted(() => log.start())        // το πρόχειρο τελείωσε· 
 
 <style scoped>
 .body { align-items: center; text-align: center; gap: 20px; padding: 24px 20px; justify-content: center; }
-.ok { width: 96px; height: 96px; border-radius: 999px; background: var(--color-positive); color: #fff; display: flex; align-items: center; justify-content: center; }
 .big { font-size: calc(34px * var(--text-scale)); }
 .lead { font-size: calc(18px * var(--text-scale)); line-height: 1.45; }
 .groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }

@@ -22,8 +22,8 @@ export type AlertEvent = {
 }
 export type HelpMessage = { at: string; text: string }
 export type AlertDetail = AlertRow & { events: AlertEvent[]; help_messages?: HelpMessage[] }
-export type Suspension = { participant_id: string; suspended_until: string; n_rejections: number }
 export type Withdrawal = { participant_id: string; withdrawn_at: string }
+export type Participant = { participant_id: string; arm: string; active: boolean; enrolled_on: string; study_ended: boolean }
 export type StaffMe = { label: string; role: 'pi' | 'oncall' }
 
 type Options = { method?: 'GET' | 'POST'; json?: unknown; query?: Record<string, string | number | undefined> }
@@ -67,7 +67,8 @@ export const adminApi = {
   escalate: async (id: string) => (await call<AlertRow>(`/alerts/${encodeURIComponent(id)}/escalate`, { method: 'POST' })).data,
   markUnread: async (id: string) => { await call<void>(`/alerts/${encodeURIComponent(id)}/unread`, { method: 'POST' }) },
   systemStatus: async () => (await call<Record<string, unknown>>('/system-status')).data,
-  suspensions: async () => (await call<Suspension[]>('/photo-suspensions')).data,
-  lift: async (pid: string) => (await call<unknown>(`/photo-suspensions/${encodeURIComponent(pid)}/lift`, { method: 'POST' })).data,
   withdrawals: async () => (await call<Withdrawal[]>('/withdrawals')).data,
+  participants: async () => (await call<Participant[]>('/participants')).data,
+  /** Ανάκληση συγκατάθεσης (μόνο pi): διαγραφή λογαριασμού και δεδομένων· 404 not_found, 409 already_withdrawn. */
+  withdraw: async (pid: string) => (await call<Withdrawal>(`/participants/${encodeURIComponent(pid)}/withdraw`, { method: 'POST' })).data,
 }

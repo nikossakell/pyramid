@@ -20,8 +20,8 @@ from app.db.models import Alert, Participant, Withdrawal
 from app.db.models.enums import AlertSeverity, AlertStatus
 from app.dependencies import AnyStaff, DbDep, NowDep, OptionalCatalogDep, PiStaff, SettingsDep, get_current_staff
 from app.schemas.admin import (AlertDetailOut, AlertEventOut, AlertOut, HelpMessageOut, AlertStatusUpdate, DeactivatedOut, ParticipantOut,
-                               PhotoSuspensionOut, StaffMeOut, SuspensionLiftedOut, SystemStatusOut, WithdrawalOut)
-from app.services import alert_service, help_messages
+                               StaffMeOut, SystemStatusOut, WithdrawalOut)
+from app.services import alert_service, help_messages, withdrawal_service
 from app.services.auth_service import study_ended
 from app.services.system_status import system_status
 
@@ -131,7 +131,8 @@ def get_system_status(request: Request, db: DbDep, settings: SettingsDep, catalo
 
 
 @router.post("/participants/{participant_id}/deactivate", response_model=DeactivatedOut,
-             summary="Ανάκληση συγκατάθεσης: active=false και ακύρωση όλων των tokens")
+             summary="Απενεργοποίηση λογαριασμού χωρίς διαγραφή: active=false και ακύρωση όλων των tokens "
+                     "(η ανάκληση συγκατάθεσης είναι το POST /participants/{id}/withdraw)")
 def deactivate(participant_id: uuid.UUID, db: DbDep, staff: PiStaff):
     p = db.get(Participant, participant_id)
     if p is None:
@@ -143,37 +144,23 @@ def deactivate(participant_id: uuid.UUID, db: DbDep, staff: PiStaff):
     return DeactivatedOut(participant_id=p.id, active=False)
 
 
-@router.get("/photo-suspensions", response_model=list[PhotoSuspensionOut],
-            summary="Τρέχουσες αναστολές φωτογραφίας (κωδικός, έως πότε, πλήθος απορρίψεων)")
-def photo_suspensions(db: DbDep, now: NowDep, staff: PiStaff):
-    out = []
-    for p in db.scalars(select(Participant).where(Participant.photo_suspended_until.is_not(None))):
-        until = aware(p.photo_suspended_until)
-        if until is None or until <= now:
-            continue
-        last = audit.latest_for_endpoint(db, "photo_suspended", p.id)    # ΜΟΝΟ αυτό· ποτέ photo_rejected (DPIA)
-        out.append(PhotoSuspensionOut(participant_id=p.id, suspended_until=until,
-                                      n_rejections=(last.payload or {}).get("n_rejections", 0) if last else 0))
-    return sorted(out, key=lambda x: x.suspended_until)
-
-
-@router.post("/photo-suspensions/{participant_id}/lift", response_model=SuspensionLiftedOut,
-             summary="Άρση αναστολής φωτογραφίας (μόνο pi): το μέτρημα απορρίψεων ξεκινά από τώρα")
-def lift_suspension(participant_id: uuid.UUID, db: DbDep, now: NowDep, staff: PiStaff):
-    p = db.get(Participant, participant_id)
-    until = aware(p.photo_suspended_until) if p is not None else None
-    if p is None or until is None or until <= now:
-        raise HTTPException(404, "not_suspended")
-    # Λήξη ΤΩΡΑ (όχι NULL): το suggestion_service μετρά τις απορρίψεις μόνο μετά το τέλος της αναστολής, άρα οι παλιές
-    # δεν την ξαναφέρνουν με την επόμενη απόρριψη.
-    p.photo_suspended_until = now
-    audit.record(db, "photo_suspension_lifted", p.id, staff_id=str(staff.id))
-    db.commit()
-    return SuspensionLiftedOut(participant_id=p.id)
+@router.post("/participants/{participant_id}/withdraw", response_model=WithdrawalOut,
+             summary="Ανάκληση συγκατάθεσης (μόνο pi, χειροκίνητα, μετά από αίτημα στην ομάδα): διαγραφή του λογαριασμού και "
+                     "όλων των δεδομένων μελέτης του κωδικού· δεν αναιρείται",
+             responses={404: {"description": "Άγνωστος κωδικός",
+                              "content": {"application/json": {"example": {"detail": "not_found"}}}},
+                        409: {"description": "Ο κωδικός έχει ήδη ανακαλέσει",
+                              "content": {"application/json": {"example": {"detail": "already_withdrawn"}}}}})
+def withdraw(participant_id: uuid.UUID, db: DbDep, now: NowDep, staff: PiStaff):
+    try:
+        withdrawal_service.withdraw(db, participant_id, staff.id, now)
+    except withdrawal_service.WithdrawalError as e:
+        raise HTTPException(e.status_code, e.detail) from None
+    return WithdrawalOut(participant_id=participant_id, withdrawn_at=now)
 
 
 @router.get("/withdrawals", response_model=list[WithdrawalOut],
-            summary="Ανακλήσεις συγκατάθεσης από την εφαρμογή: κωδικός και ημερομηνία (για την καταστροφή της αντιστοίχισης "
+            summary="Ανακλήσεις συγκατάθεσης: κωδικός και ημερομηνία (για την καταστροφή της αντιστοίχισης "
                     "ονόματος ↔ κωδικού και των εντύπων από τον Κύριο Ερευνητή)")
 def withdrawals(db: DbDep, staff: PiStaff):
     rows = [WithdrawalOut(participant_id=w.participant_id, withdrawn_at=w.withdrawn_at)

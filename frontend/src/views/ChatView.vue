@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // S13 Βοηθός (συνομιλία AI, Βήμα 5.2): μία οθόνη, χωρίς streaming· στο πρώτο άνοιγμα το M08 AIDisclosure.
-// C20 ChatBubble.User (με «Δεν στάλθηκε · Πάτα για ξανά») · C21 ChatBubble.AI με ετικέτα AI και πηγή (R11) ·
+// C20 ChatBubble.User (με «Δεν στάλθηκε · Πάτα για ξανά») · C21 ChatBubble.AI με ετικέτα AI και πηγή (R11: από 2026-12-22
+// πίσω από μικρό κουμπί «i» στο κάτω μέρος του μηνύματος, που ανοίγει / κλείνει τις πηγές εκείνου του μηνύματος) ·
 // C22 ChatThinking («Ψάχνω σε εγκεκριμένες πηγές…» → «Ακόμα ψάχνω…» → λήξη F9 με «Δοκίμασε ξανά») ·
 // C23 ChatSafetyMessage (το μοντέλο παρακάμπτεται· ζεστό, όχι συναγερμός· η συνομιλία δεν κλειδώνει) ·
 // C25 SuggestionChips. Μόνιμη γραμμή «Μιλάς με AI. Μπορεί να κάνει λάθη.» (R4). Εκτός σύνδεσης: λωρίδα, χωρίς αποστολή.
@@ -10,6 +11,9 @@
 // Η TopBar και το BottomNav μένουν στη θέση τους (sticky)· η φόρμα αποστολής κολλά πάνω από το BottomNav.
 // Άνοιγμα (2026-12-17): πάντα στο τελευταίο μήνυμα (ο router δεν κυλά στην αρχή για αυτή την οθόνη)· μηδενίζει το bubble
 // μη αναγνωσμένων. ?ask=<ερώτηση> (από το S11 «Θέλεις να μάθεις κάτι για αυτό το γεύμα;»): στέλνεται αμέσως, μία φορά.
+// Ταπ (2026-12-17, docs/mascot.md): το πρόσωπο του AI, μόνο εικόνα (σήμα 44 px) και όνομα «Ταπ · βοηθός PYRAMID». Η ετικέτα
+// AI και η μπάρα «Μιλάς με AI» μένουν (R4). Το κείμενο του LLM, το prompt, το RAG και ο έλεγχος δεν αλλάζουν. Μηνύματα
+// ασφαλείας / υποστήριξης (support, sensitive): ΧΩΡΙΣ τον Ταπ, ούτε εικόνα ούτε όνομα (showsTap).
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
@@ -17,10 +21,13 @@ import BottomNav from '@/components/ui/BottomNav.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Icon from '@/components/ui/Icon.vue'
 import AIDisclosure from '@/components/modals/AIDisclosure.vue'
+import TapMascot from '@/components/mascot/TapMascot.vue'
+import { showsTap } from '@/components/mascot/tapStates'
 import { QUESTION_MAX_LENGTH, type AskSource } from '@/api/ask'
 import { MORE_SUGGESTION, useChatStore, type HelpState } from '@/stores/chat'
 import { HELP_EXPIRED, HELP_FAILED, HELP_LABEL, HELP_LEAD, HELP_LIMIT, HELP_MAX_LENGTH, HELP_NOTE, HELP_SEND, HELP_SENDING,
-  HELP_SENT } from '@/lib/copy'
+  HELP_SENT, TAP_AI_DISCLAIMER, TAP_AI_LABEL, TAP_AI_PLACEHOLDER, TAP_AI_SOURCES_HIDE, TAP_AI_SOURCES_SHOW, TAP_AI_SOURCES_TITLE,
+  TAP_AI_THINKING } from '@/lib/copy'
 import { useUiStore } from '@/stores/ui'
 
 const chat = useChatStore()
@@ -63,6 +70,9 @@ function send(text?: string): void {
 function sourceLine(s: AskSource): string {
   return [s.organization, `«${s.title}»`, s.section ? `ενότητα ${s.section}` : ''].filter(Boolean).join(' · ')
 }
+/** Ποιων μηνυμάτων οι πηγές είναι ανοιχτές (κλειστές αρχικά). */
+const sourcesOpen = reactive<Record<number, boolean>>({})
+function toggleSources(id: number): void { sourcesOpen[id] = !sourcesOpen[id] }
 
 const helpDrafts = reactive<Record<number, string>>({})
 const HELP_DONE: Partial<Record<HelpState, string>> = { sent: HELP_SENT, limit: HELP_LIMIT, expired: HELP_EXPIRED }
@@ -95,7 +105,7 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
 <template>
   <div class="screen">
     <TopBar title="Βοηθός" />
-    <p class="ailine"><Icon name="sparkle" :size="16" :stroke="2" />Μιλάς με AI. Μπορεί να κάνει λάθη.</p>
+    <p class="ailine" data-test="ai-line"><Icon name="sparkle" :size="16" :stroke="2" />{{ TAP_AI_DISCLAIMER }}</p>
     <p v-if="!ui.online" class="banner" role="status"><Icon name="offline" :size="18" />Ο βοηθός χρειάζεται σύνδεση. Οι καταγραφές με αναζήτηση δουλεύουν κανονικά.</p>
 
     <main v-if="chat.disabled" class="screen__body plain">
@@ -109,8 +119,10 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
             <Icon name="refresh" :size="14" :stroke="2" />Δεν στάλθηκε · Πάτα για ξανά
           </button>
         </div>
-        <div v-else class="row row--ai">
-          <span class="who"><span class="ai-tag">AI</span>Βοηθός PYRAMID</span>
+        <div v-else class="row row--ai" :class="{ 'row--tap': showsTap(m.kind) }" :data-kind="m.kind">
+          <TapMascot v-if="showsTap(m.kind)" class="avatar" variant="mark" :size="44" />
+          <div class="col">
+          <span class="who"><span class="ai-tag">AI</span>{{ showsTap(m.kind) ? TAP_AI_LABEL : 'Βοηθός PYRAMID' }}</span>
           <div class="bubble bubble--ai" :class="{ 'bubble--support': m.kind === 'support' }">
             <p class="t-body">{{ m.text }}</p>
             <ul v-if="m.helplines?.length" class="lines">
@@ -134,25 +146,46 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
             <p v-else-if="m.help && HELP_DONE[m.help]" class="help__done" role="status" data-test="help-done">
               <Icon name="check" :size="18" :stroke="2.4" />{{ HELP_DONE[m.help] }}
             </p>
-            <p v-for="(s, i) in m.sources ?? []" :key="i" class="src t-caption"><Icon name="shield" :size="14" :stroke="2" />{{ sourceLine(s) }}</p>
+            <template v-if="m.sources?.length">
+              <div v-if="sourcesOpen[m.id]" :id="`src-${m.id}`" class="srcs" data-test="sources">
+                <span class="srcs__title t-caption">{{ TAP_AI_SOURCES_TITLE }}</span>
+                <p v-for="(s, i) in m.sources" :key="i" class="src t-caption"><Icon name="shield" :size="14" :stroke="2" />{{ sourceLine(s) }}</p>
+              </div>
+              <button type="button" class="srcbtn pressable" :class="{ 'srcbtn--on': sourcesOpen[m.id] }" data-test="sources-toggle"
+                      :aria-expanded="!!sourcesOpen[m.id]" :aria-controls="`src-${m.id}`"
+                      :aria-label="sourcesOpen[m.id] ? TAP_AI_SOURCES_HIDE : TAP_AI_SOURCES_SHOW"
+                      :title="sourcesOpen[m.id] ? TAP_AI_SOURCES_HIDE : TAP_AI_SOURCES_SHOW" @click="toggleSources(m.id)">
+                <Icon name="info" :size="18" :stroke="2.2" />
+              </button>
+            </template>
+          </div>
           </div>
         </div>
       </template>
 
-      <div v-if="chat.pending" class="row row--ai" role="status">
-        <span class="who"><span class="ai-tag">AI</span>Βοηθός PYRAMID</span>
-        <p class="bubble bubble--ai thinking t-body"><span class="dots" aria-hidden="true"><i /><i /><i /></span>{{ slow ? 'Ακόμα ψάχνω, λίγο υπομονή…' : 'Ψάχνω σε εγκεκριμένες πηγές…' }}</p>
+      <div v-if="chat.pending" class="row row--ai row--tap" role="status" data-test="thinking">
+        <TapMascot class="avatar" variant="mark" state="waiting" :size="44" />
+        <div class="col">
+          <span class="who"><span class="ai-tag">AI</span>{{ TAP_AI_LABEL }}</span>
+          <p class="bubble bubble--ai thinking t-body">{{ slow ? 'Ακόμα ψάχνω, λίγο υπομονή…' : TAP_AI_THINKING }}</p>
+        </div>
       </div>
       <!-- συζήτηση σε κομμάτια: ο Βοηθός «πληκτρολογεί» το επόμενο μήνυμα· το παιδί μπορεί να γράψει και να το διακόψει -->
-      <div v-else-if="chat.typing" class="row row--ai" role="status" data-test="typing">
-        <span class="who"><span class="ai-tag">AI</span>Βοηθός PYRAMID</span>
-        <p class="bubble bubble--ai thinking t-body"><span class="dots" aria-hidden="true"><i /><i /><i /></span><span class="visually-hidden">Ο βοηθός γράφει…</span></p>
+      <div v-else-if="chat.typing" class="row row--ai row--tap" role="status" data-test="typing">
+        <TapMascot class="avatar" variant="mark" :size="44" />
+        <div class="col">
+          <span class="who"><span class="ai-tag">AI</span>{{ TAP_AI_LABEL }}</span>
+          <p class="bubble bubble--ai thinking t-body"><span class="dots" aria-hidden="true"><i /><i /><i /></span><span class="visually-hidden">Ο βοηθός γράφει…</span></p>
+        </div>
       </div>
-      <div v-else-if="chat.timedOut" class="row row--ai">
-        <span class="who"><span class="ai-tag">AI</span>Βοηθός PYRAMID</span>
-        <div class="bubble bubble--ai">
-          <p class="t-body">Ο βοηθός αργεί να απαντήσει. Δοκίμασε ξανά σε λίγο.</p>
-          <button type="button" class="chip chip--outline retry" @click="chat.retry(chat.timedOut!)"><Icon name="refresh" :size="16" :stroke="2" />Δοκίμασε ξανά</button>
+      <div v-else-if="chat.timedOut" class="row row--ai row--tap">
+        <TapMascot class="avatar" variant="mark" :size="44" />
+        <div class="col">
+          <span class="who"><span class="ai-tag">AI</span>{{ TAP_AI_LABEL }}</span>
+          <div class="bubble bubble--ai">
+            <p class="t-body">Ο βοηθός αργεί να απαντήσει. Δοκίμασε ξανά σε λίγο.</p>
+            <button type="button" class="chip chip--outline retry" @click="chat.retry(chat.timedOut!)"><Icon name="refresh" :size="16" :stroke="2" />Δοκίμασε ξανά</button>
+          </div>
         </div>
       </div>
     </main>
@@ -164,7 +197,7 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
       </div>
       <form class="composer" @submit.prevent="send()">
         <label for="chat-input" class="visually-hidden">Μήνυμα</label>
-        <input id="chat-input" v-model="draft" class="input" type="text" placeholder="Μήνυμα" :maxlength="QUESTION_MAX_LENGTH"
+        <input id="chat-input" v-model="draft" class="input" type="text" :placeholder="TAP_AI_PLACEHOLDER" :maxlength="QUESTION_MAX_LENGTH"
                enterkeyhint="send" autocomplete="off" :disabled="!ui.online" />
         <button type="submit" class="send pressable" :disabled="!canSend" aria-label="Αποστολή"><Icon name="chevron" :size="22" :stroke="2.6" /></button>
       </form>
@@ -177,20 +210,34 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
 <style scoped>
 /* R4: η γραμμή «Μιλάς με AI» μένει πάντα ορατή, κολλημένη κάτω από την TopBar (56 px + safe area· 72 px στο expanded) */
 .ailine { position: sticky; top: calc(56px + var(--safe-top)); z-index: 15; margin: 0; padding: 6px 16px; display: flex; align-items: center; gap: 6px;
-  font-size: calc(13px * var(--text-scale)); font-weight: 600; background: var(--color-secondary-tint); color: var(--color-text); }
+  font-size: calc(13px * var(--text-scale)); font-weight: 600; background: var(--color-ai-bar); color: var(--color-on-ai-bar); }
 .thread { gap: 14px; padding-top: 16px; }
 .row { display: flex; flex-direction: column; gap: 4px; max-width: 88%; }
 .row--user { align-self: flex-end; align-items: flex-end; }
 .row--ai { align-self: flex-start; }
+.col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* Ταπ: σήμα 44 px αριστερά, ετικέτα και μήνυμα δεξιά (μόνο σε μηνύματα που δεν είναι ασφαλείας) */
+.row--tap { flex-direction: row; align-items: flex-start; gap: 8px; }
+.avatar { margin-top: 2px; }
 .who { display: inline-flex; align-items: center; gap: 6px; font-size: calc(12px * var(--text-scale)); font-weight: 700; color: var(--color-text-muted); }
 .ai-tag { background: var(--color-secondary); color: #fff; border-radius: 6px; padding: 1px 6px; font-size: calc(11px * var(--text-scale)); font-weight: 800; }
 .bubble { margin: 0; border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
 .bubble p { margin: 0; }
 .bubble--user { background: var(--color-navy); color: #fff; border-bottom-right-radius: 6px; }
 .bubble--ai { background: var(--color-surface); border-bottom-left-radius: 6px; }
-.bubble--support { background: var(--color-help-surface); border: 1.5px solid var(--color-help); color: var(--color-on-primary); }
-.src { display: flex; gap: 6px; align-items: flex-start; color: var(--color-text-muted); border-top: 1px solid var(--color-line); padding-top: 8px; }
-.bubble--support .src { color: inherit; }
+.bubble--support { background: var(--color-help-surface); color: var(--color-on-primary); }
+/* Πηγές: κλειστές αρχικά· μικρό κουμπί «i» κάτω δεξιά (ορατό 28 px, περιοχή αφής 44 px), ανοίγει τη λίστα από πάνω του */
+.bubble--ai:has(.srcbtn) { padding-bottom: 6px; }
+.srcs { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--color-line); padding-top: 8px; }
+.srcs__title { font-weight: 700; color: var(--color-text-muted); }
+.src { display: flex; gap: 6px; align-items: flex-start; color: var(--color-text-muted); }
+.src :deep(svg) { flex: none; margin-top: 2px; }
+.bubble--support .src, .bubble--support .srcs__title { color: inherit; }
+.srcbtn { position: relative; align-self: flex-end; width: 28px; height: 28px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--color-text-muted); }
+.srcbtn::before { content: ''; position: absolute; inset: -8px; }
+.srcbtn:hover, .srcbtn--on { background: var(--color-line); color: inherit; }
+.srcbtn:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
 .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .line { display: grid; grid-template-columns: 20px auto 1fr; gap: 8px; align-items: center; min-height: 44px; padding: 6px 10px; border-radius: 14px;
   background: #fff; color: var(--color-on-primary); text-decoration: none; font-size: calc(14px * var(--text-scale)); }

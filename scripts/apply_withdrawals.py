@@ -4,7 +4,7 @@ scripts/apply_withdrawals.py — re-apply every consent withdrawal (`make apply-
 
 For every participant_id in `withdrawals`, deletes again the participant's rows in the study tables (meal_items, meals,
 day_status, feedback_records, card_drops) and the `participants` row, and unlinks their alerts
-(app/services/withdrawal_service.purge: the same code as POST /me/withdraw). `audit_log` is never touched. Idempotent:
+(app/services/withdrawal_service.purge: the same code as POST /admin/participants/{id}/withdraw). `audit_log` is never touched. Idempotent:
 a second run deletes nothing.
 
 MUST run after every database restore (backups, decision 6): a backup taken before a withdrawal still holds that child's

@@ -32,6 +32,15 @@
   --color-scrim: rgba(13, 18, 32, 0.5);
   --color-camera-bg: #262c3d;
   --color-analysis-blob: #d6dbe6;
+  /* Ταπ, το μασκότ (docs/mascot.md): ίδιο σε όλα τα θέματα. Καπάκι = primary, περίγραμμα = on-primary (#0d1220, το
+     #0B1230 του σχεδίου), εικονίδια = positive (ομάδα τροφίμων). Μόνο το σώμα δεν έχει αντίστοιχο token. */
+  --tap-lid: var(--color-primary);
+  --tap-ink: var(--color-on-primary);
+  --tap-body: #e8ecf6;
+  --tap-chip: var(--color-positive);
+  /* Μπάρα «Μιλάς με AI» (R4): ίδια σε όλα τα θέματα, αντίθεση 9.4:1 (πριν: 15.5:1 φωτεινό, 1.2:1 σκοτεινό) */
+  --color-ai-bar: #fbe3f1;
+  --color-on-ai-bar: #6e1248;
 
   /* Τίτλοι και ονόματα: Sofia Sans Extra Condensed 900 italic, κεφαλαία. UI: Sofia Sans. (public/fonts/fonts.css) */
   --font-display: 'Sofia Sans Extra Condensed', 'Sofia Sans', 'Arial Narrow', sans-serif;
@@ -63,7 +72,7 @@
   --sidenav-width: 240px;
   --header-height: 72px;           /* expanded: η TopBar ως κεφαλίδα σελίδας */
   --dialog-max: 560px;             /* expanded: bottom sheets ως κεντραρισμένα dialogs */
-  --drawer-width: 400px;           /* expanded: M01 HelpSheet ως συρτάρι δεξιά */
+  --drawer-width: 400px;           /* DevPanel: συρτάρι δεξιά (το M01 είναι modal από 2026-12-22) */
 }
 
 :root[data-theme='dark'] {

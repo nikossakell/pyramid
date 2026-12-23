@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Ρίζα: εφαρμόζει θέμα / μέγεθος κειμένου / κίνηση, δείχνει OfflineBanner, Toast, HelpSheet (M01) και M09.
+// DevPanel (2026-12-22): μόνο σε ανάπτυξη (npm run dev ή DIAGNOSTICS=true), ποτέ στην κονσόλα.
 // Στέλνει την ουρά εκτός σύνδεσης (μόνο καταγραφές από αναζήτηση) στην εκκίνηση και σε κάθε επανασύνδεση (S20α).
 // Κέλυφος: σε expanded (≥ 1024) SideNav αριστερά σε κάθε οθόνη με token εκτός από την κάμερα και τις δημόσιες
 // (S01, S02, S19, S20β, S21)· το OfflineBanner μένει πάνω από το περιεχόμενο, όχι πάνω από το SideNav.
@@ -17,6 +18,7 @@ import SideNav, { type NavKey } from '@/components/ui/SideNav.vue'
 import HelpSheet from '@/components/modals/HelpSheet.vue'
 import SessionExpired from '@/components/modals/SessionExpired.vue'
 import DiagnosticsPanel from '@/components/ui/DiagnosticsPanel.vue'
+import DevPanel from '@/components/dev/DevPanel.vue'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
 import { useMealsStore } from '@/stores/meals'
 import { syncClock } from '@/lib/dates'
@@ -83,4 +85,5 @@ watch(() => auth.isLoggedIn, (on, was) => { if (on && !was) flushQueue() })
   <HelpSheet />
   <SessionExpired />
   <DiagnosticsPanel />
+  <DevPanel v-if="!route.meta.console" />
 </template>

@@ -17,7 +17,7 @@ import { ApiError, OFFLINE } from '@/api/client'
 import { askQuestion, type AskKind, type AskSource, type Helpline } from '@/api/ask'
 import { sendHelpMessage } from '@/api/me'
 import { useDiagnosticsStore } from './diagnostics'
-import { ASK_UNAVAILABLE_COPY } from '@/lib/copy'
+import { ASK_UNAVAILABLE_COPY, TAP_AI_GREETING } from '@/lib/copy'
 import { isServiceUnavailable, serviceMessage } from '@/lib/serviceMessages'
 import { playNotifySound } from '@/lib/notifySound'
 
@@ -29,7 +29,8 @@ export type ChatMessage =
 
 // [*εγκεκριμένη λίστα] C25: 2-4 chips
 export const DEFAULT_SUGGESTIONS = ['Γιατί χρειάζομαι σίδηρο;', 'Τι κάνει η βιταμίνη D;', 'Γιατί να τρώω όσπρια;']
-const GREETING = 'Γεια! Είμαι ο βοηθός του PYRAMID. Είμαι πρόγραμμα AI, όχι άνθρωπος. Μπορώ να σου εξηγήσω πράγματα για τα τρόφιμα. Ρώτα με ό,τι θες.'
+// Στατικό κείμενο (όχι του LLM): ο Ταπ συστήνεται ως πρόγραμμα AI (docs/mascot.md). Το prompt του μοντέλου δεν αλλάζει.
+const GREETING = TAP_AI_GREETING
 const LIMIT = 'Έκανες πολλές ερωτήσεις σήμερα! Τα λέμε αύριο.'
 // [*προς έγκριση]
 export const MORE_NOTE = 'Αν θες, έχω κι άλλα να σου πω για την προηγούμενη ερώτησή σου, που δεν πρόλαβα.'

@@ -1,0 +1,27 @@
+Decision 2026-12-23: consent withdrawal is removed from the backend and the researcher console.
+Supersedes decision 1 of 2026-12-22 (docs/decisions/2026-12-22_withdrawal_console_sources_166.txt) and the withdrawal
+part of 2026-12-13 (docs/decisions/2026-12-13_withdrawal_and_audit.txt).
+
+Removed:
+  - Console: the «Ανακλήσεις» menu, route /admin/withdrawals and screen A06 (WithdrawalsView), its copy and API calls.
+    The console keeps A01 Ειδοποιήσεις, A02 Λεπτομέρεια, A03 Κατάσταση συστήματος and A05 Αναστολές.
+  - Backend: POST /admin/participants/{id}/withdraw, GET /admin/withdrawals, app/services/withdrawal_service.py, the
+    Withdrawal model and schema, the audit allow-list entry consent_withdrawn (event withdrawals_viewed no longer
+    written), scripts/apply_withdrawals.py and `make apply-withdrawals`, docs/withdrawal.md, tests/api/test_withdrawal.py.
+  - Migration 014 drops the withdrawals table (downgrade recreates it empty). Any existing rows are lost.
+
+Kept:
+  - POST /admin/participants/{id}/deactivate (pi): active=false, every token revoked, data kept. The smoke test now
+    checks deactivation (200, then /me 401 and login 401) in place of withdrawal.
+  - alerts.participant_id stays nullable; alerts unlinked by earlier withdrawals show «(χωρίς κωδικό)» in the console.
+  - Old audit rows (consent_withdrawn, withdrawals_viewed) stay: audit_log is append-only.
+
+Consequence: nothing in the application deletes a participant's data any more. A request to withdraw consent and
+delete data has to be handled outside the application (procedure to be written). The child-facing M10 text
+(LEAVE_STUDY_TEAM_COPY, «Συμπληρώνεται το έντυπο ανάκλησης») is unchanged and still says the team deletes the
+account and data. [*προς έγκριση]
+
+REVERTED the same day (2026-12-23): the request meant the «Αναστολές» menu, not «Ανακλήσεις». Consent withdrawal is
+back exactly as decided on 2026-12-22 (console A06, POST /admin/participants/{id}/withdraw, GET /admin/withdrawals,
+withdrawals table, apply_withdrawals.py). Migration 014 was deleted before it ran anywhere. What was removed instead is
+in docs/decisions/2026-12-23_remove_photo_suspensions_console.txt.

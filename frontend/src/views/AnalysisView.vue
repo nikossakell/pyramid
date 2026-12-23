@@ -3,10 +3,12 @@
 // επιτυχία → S08 · 422 rejected → M05 (ίδιο κείμενο για κάθε αιτία) · χαμηλή βεβαιότητα → M06 · λήξη/σφάλμα → «Άργησε πολύ»
 // · 403 photo_unavailable και κάθε 503 (photo_unavailable, photo_busy, foods_unavailable…) → ουδέτερο κείμενο από το
 // lib/serviceMessages.ts (mockups_delta §2). Η εικόνα ξεχνιέται μετά την απάντηση.
+// Αναμονή: ο Ταπ (state="waiting") ψάχνει μέσα στο κουτί μέχρι να έρθει η απάντηση (docs/mascot.md).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import TapMascot from '@/components/mascot/TapMascot.vue'
 import NotFoodDetected from '@/components/modals/NotFoodDetected.vue'
 import LowConfidence from '@/components/modals/LowConfidence.vue'
 import { ApiError } from '@/api/client'
@@ -93,20 +95,20 @@ onBeforeUnmount(() => { controller?.abort(); if (slowTimer) clearTimeout(slowTim
     <TopBar back :avatar="false" back-to="/log" />
     <main class="screen__body body">
       <template v-if="state === 'running' || state === 'slow'">
-        <span class="blob" aria-hidden="true" />
+        <TapMascot state="waiting" :size="180" />
         <h2 class="t-title">{{ headline }}</h2>
         <div class="bar" role="progressbar" aria-label="Ανάλυση φωτογραφίας"><span class="bar__in" /></div>
         <p class="t-label muted center">Η μικρογραφία υπάρχει μόνο στη μνήμη και δεν αποθηκεύεται.</p>
       </template>
       <template v-else-if="state === 'timeout'">
-        <span class="blob blob--still" aria-hidden="true" />
+        <span class="blob" aria-hidden="true" />
         <p class="t-body center">Άργησε πολύ. Γράψε τι έφαγες ή δοκίμασε ξανά.</p>
       </template>
       <template v-else-if="state === 'unavailable'">
-        <span class="blob blob--still" aria-hidden="true" />
+        <span class="blob" aria-hidden="true" />
         <p class="t-body center">{{ unavailableText }} <span class="muted">[*προς έγκριση]</span></p>
       </template>
-      <span v-else class="blob blob--still" aria-hidden="true" />
+      <span v-else class="blob" aria-hidden="true" />
     </main>
 
     <footer v-if="state === 'slow'" class="screen__footer foot">
@@ -129,10 +131,7 @@ onBeforeUnmount(() => { controller?.abort(); if (slowTimer) clearTimeout(slowTim
 <style scoped>
 .body { align-items: center; justify-content: center; gap: 28px; padding: 24px; }
 .center { text-align: center; }
-.blob { width: 200px; height: 200px; border-radius: 999px; background: var(--color-analysis-blob); animation: pulse 1.6s ease-in-out infinite; }
-.blob--still { animation: none; width: 160px; height: 160px; }
-@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-:root[data-motion='reduce'] .blob { animation: none; }
+.blob { width: 160px; height: 160px; border-radius: 999px; background: var(--color-analysis-blob); }
 .bar { width: 200px; height: 8px; border-radius: 999px; background: var(--color-line); overflow: hidden; }
 .bar__in { display: block; width: 40%; height: 100%; border-radius: 999px; background: var(--color-primary); animation: slide 1.4s ease-in-out infinite; }
 @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }

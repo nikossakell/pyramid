@@ -46,8 +46,8 @@ def test_risky_questions_never_reach_retrieval_or_model():
 def test_support_helplines_are_for_children_and_never_112():
     qa = RagQA(FakeRetriever(), ScriptedClient([GOOD]))
     numbers = [h["number"] for h in qa.answer("Δεν θέλω να τρώω, θέλω να πεθάνω").helplines]
-    assert numbers == ["1018", "1056", "116111", "11525"]                 # αυτοτραυματισμός: και το 1018, πρώτο
-    assert [h["number"] for h in qa.answer("Δεν θέλω να μην τρώω").helplines] == ["1056", "116111", "11525"]
+    assert numbers == ["1018", "1056", "116111", "11525", "166"]                 # αυτοτραυματισμός: και το 1018, πρώτο
+    assert [h["number"] for h in qa.answer("Δεν θέλω να μην τρώω").helplines] == ["1056", "116111", "11525", "166"]
     assert "112" not in {h["number"] for h in HELPLINES}
 
 

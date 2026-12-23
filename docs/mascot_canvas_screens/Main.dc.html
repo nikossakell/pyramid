@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Ταπ: φύλλο χαρακτήρα</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&amp;family=Fira+Sans+Extra+Condensed:ital,wght@1,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A5B}a:hover{color:#FFB08F}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1080px; box-sizing: border-box; padding: 48px 56px; background: #0A1033; color: #F2F4FB; font-family: 'Fira Sans', sans-serif; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: baseline; gap: 20px">
+<h1 style="margin: 0; font-family: 'Fira Sans Extra Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 64px; letter-spacing: 0.5px; text-transform: uppercase">Ταπ</h1>
+<p style="margin: 0; font-size: 18px; color: #B8C0DD">Μασκότ PYRAMID · αναφορά υλοποίησης σε SVG + CSS · v0.1 · [*προς έγκριση]</p>
+</div>
+<div style="display: flex; gap: 28px">
+<div style="width: 360px; flex-shrink: 0; background: #121B45; border-radius: 20px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px">
+<dc-import name="Tap" face="idle" lid="closed" size="260" hint-size="260px,260px"></dc-import>
+<div style="font-weight: 700; font-size: 18px">Βασική μορφή</div>
+<div style="font-size: 14px; color: #B8C0DD; text-align: center; line-height: 1.5">Αρχείο tap-base.svg · viewBox 200×200 · περίγραμμα 6 px #0B1230 · το καπάκι περιστρέφεται γύρω από τον μεντεσέ (30, 88)</div>
+<div style="display: flex; gap: 18px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><dc-import name="Tap" face="idle" lid="closed" size="84" hint-size="84px,84px"></dc-import><span style="font-size: 13px; color: #B8C0DD">κλειστό · 0°</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><dc-import name="Tap" face="lookup" lid="ajar" size="84" hint-size="84px,84px"></dc-import><span style="font-size: 13px; color: #B8C0DD">μισάνοιχτο · −12°</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><dc-import name="Tap" face="yum" lid="open" size="84" hint-size="84px,84px"></dc-import><span style="font-size: 13px; color: #B8C0DD">ανοιχτό · −38°</span></div>
+</div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px">
+<div style="font-weight: 700; font-size: 18px">Εκφράσεις (tap-faces.svg · ένα &lt;symbol&gt; ανά έκφραση, αντικαθιστά το #tap-face)</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{faces}}" as="item" hint-placeholder-count="10">
+<div style="background: #121B45; border-radius: 16px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<dc-import name="Tap" face="{{item.face}}" lid="{{item.lid}}" size="120" hint-size="120px,120px"></dc-import>
+<div style="font-weight: 700; font-size: 15px">{{item.title}}</div>
+<div style="font-family: monospace; font-size: 12px; color: #FF8A5B">{{item.id}}</div>
+<div style="font-size: 12.5px; color: #B8C0DD; text-align: center; line-height: 1.4">{{item.when}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<div style="background: #121B45; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 700; font-size: 16px">Χρώματα</div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 8px; background: #FF5A1F"></span>Καπάκι · #FF5A1F (primary της εφαρμογής)</div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 8px; background: #E8ECF6"></span>Σώμα · #E8ECF6</div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 8px; background: #0B1230; border: 1px solid #3A4675"></span>Περίγραμμα, μάτια · #0B1230</div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 8px; background: #FF7A59"></span>Μάγουλα · #FF7A59 (διαφάνεια 0.45)</div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 8px; background: #2E8B3E"></span>Εικονίδια ομάδων τροφίμων · #2E8B3E (όπως στις Κατηγορίες)</div>
+</div>
+</div>
+<div style="background: #121B45; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 700; font-size: 16px">Κομμάτια με id (για animation)</div>
+<div style="font-family: monospace; font-size: 13px; line-height: 1.7; color: #DDE2F3">#tap-shadow · #tap-inner (ορατό μόνο με ανοιχτό καπάκι)<br>#tap-body · #tap-shine<br>#tap-face → #tap-eye-l, #tap-eye-r, #tap-mouth, #tap-blush-l/-r<br>#tap-lid (transform-origin: 30px 88px)<br>Θέση φαγητού: πάνω από το #tap-inner, κάτω από το #tap-lid</div>
+<div style="font-size: 13px; color: #B8C0DD; line-height: 1.5">Μικρό μέγεθος (24–48 px): tap-mark.svg, χωρίς μάγουλα και γυάλισμα.</div>
+</div>
+<div style="background: #121B45; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 700; font-size: 16px">Κανόνες (υποχρεωτικοί)</div>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; color: #DDE2F3">
+<li>Μέγεθος και σχήμα του σώματος δεν αλλάζουν ποτέ· δεν «γεμίζει», δεν ξεχειλίζει.</li>
+<li>Ίδια αντίδραση για κάθε φαγητό· η αδεξιότητα είναι τυχαία, ανεξάρτητη από γεύμα ή μερίδα.</li>
+<li>Δεν εμφανίζεται σε βοήθεια, μήνυμα κινδύνου ή ανάκληση.</li>
+<li>prefers-reduced-motion: στατική εικόνα· χωρίς ήχο· ≤ 1,5 s και παράλειψη με πάτημα.</li>
+</ul>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { faces: [
+      { face: 'idle', lid: 'closed', title: 'Ηρεμία', id: 'face-idle', when: 'Προεπιλογή· βλεφαρίζει κάθε 4–7 s' },
+      { face: 'blink', lid: 'closed', title: 'Βλεφάρισμα', id: 'face-blink', when: 'Καρέ 120 ms μέσα στο idle' },
+      { face: 'yum', lid: 'open', title: 'Μιαμ', id: 'face-yum', when: 'Αποθήκευση γεύματος· ίδιο για κάθε φαγητό' },
+      { face: 'awkward', lid: 'closed', title: 'Αμηχανία', id: 'face-awkward', when: 'Του έπεσε φαγητό (τυχαία)' },
+      { face: 'lookdown', lid: 'ajar', title: 'Ψάχνει μέσα του', id: 'face-look-down', when: 'Αναμονή: ανάλυση φωτογραφίας, απάντηση βοηθού' },
+      { face: 'lookup', lid: 'ajar', title: 'Κρυφοκοιτάζει', id: 'face-look-up', when: 'Emote: πάτημα' },
+      { face: 'dizzy', lid: 'closed', title: 'Ζάλη', id: 'face-dizzy', when: 'Emote: 3 γρήγορα πατήματα' },
+      { face: 'sleepy', lid: 'ajar', title: 'Νύστα', id: 'face-sleepy', when: 'Κενή μέρα (S04)· χωρίς ενοχικό κείμενο' },
+      { face: 'shh', lid: 'closed', title: 'Σσσ', id: 'face-shh', when: 'Emote: παρατεταμένο πάτημα (κινητό)' },
+      { face: 'bye', lid: 'closed', title: 'Γεια', id: 'face-bye', when: 'Τέλος μελέτης (S19)' }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

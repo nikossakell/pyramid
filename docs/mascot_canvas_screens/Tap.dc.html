@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Ταπ (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: {{px}}; height: {{px}}; position: relative">
+<svg viewBox="0 0 200 200" width="100%" height="100%" role="img" aria-label="Ταπ">
+<ellipse cx="100" cy="183" rx="62" ry="7" fill="#000000" opacity="0.28"></ellipse>
+<sc-if value="{{open}}" hint-placeholder-val="{{ false }}"><rect x="38" y="80" width="124" height="18" rx="9" fill="#1A2350"></rect></sc-if>
+
+<rect x="32" y="84" width="136" height="92" rx="24" fill="#E8ECF6" stroke="#0B1230" stroke-width="6"></rect>
+<rect x="46" y="98" width="9" height="42" rx="4.5" fill="#FFFFFF" opacity="0.75"></rect>
+<sc-if value="{{f.idle}}" hint-placeholder-val="{{ true }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse>
+<ellipse cx="{{eyeL}}" cy="128" rx="8" ry="11" fill="#0B1230"></ellipse><circle cx="{{hiL}}" cy="123.5" r="3" fill="#FFFFFF"></circle>
+<ellipse cx="{{eyeR}}" cy="128" rx="8" ry="11" fill="#0B1230"></ellipse><circle cx="{{hiR}}" cy="123.5" r="3" fill="#FFFFFF"></circle>
+<path d="M94 148 q6 5 12 0" fill="none" stroke="#0B1230" stroke-width="4" stroke-linecap="round"></path></g></sc-if>
+<sc-if value="{{f.blink}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse>
+<path d="M72 129 h16 M112 129 h16" stroke="#0B1230" stroke-width="5" stroke-linecap="round"></path>
+<path d="M94 148 q6 5 12 0" fill="none" stroke="#0B1230" stroke-width="4" stroke-linecap="round"></path></g></sc-if>
+<sc-if value="{{f.yum}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="144" rx="10" ry="6" fill="#FF7A59" opacity="0.6"></ellipse><ellipse cx="138" cy="144" rx="10" ry="6" fill="#FF7A59" opacity="0.6"></ellipse>
+<path d="M71 131 q9 -12 18 0 M111 131 q9 -12 18 0" fill="none" stroke="#0B1230" stroke-width="5" stroke-linecap="round"></path>
+<ellipse cx="100" cy="149" rx="7" ry="6" fill="#0B1230"></ellipse><ellipse cx="100" cy="152" rx="4" ry="2.5" fill="#FF7A59"></ellipse></g></sc-if>
+<sc-if value="{{f.awkward}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.7"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.7"></ellipse>
+<ellipse cx="86" cy="128" rx="7" ry="10" fill="#0B1230"></ellipse><circle cx="88" cy="124" r="2.5" fill="#FFFFFF"></circle>
+<ellipse cx="126" cy="128" rx="7" ry="10" fill="#0B1230"></ellipse><circle cx="128" cy="124" r="2.5" fill="#FFFFFF"></circle>
+<path d="M93 150 h14" stroke="#0B1230" stroke-width="4" stroke-linecap="round"></path>
+<path d="M152 100 q6 9 0 13 q-6 -4 0 -13z" fill="#7FC8FF" stroke="#0B1230" stroke-width="2.5"></path></g></sc-if>
+<sc-if value="{{f.lookdown}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse>
+<ellipse cx="80" cy="133" rx="8" ry="10" fill="#0B1230"></ellipse><circle cx="81" cy="137" r="2.5" fill="#FFFFFF"></circle>
+<ellipse cx="120" cy="133" rx="8" ry="10" fill="#0B1230"></ellipse><circle cx="121" cy="137" r="2.5" fill="#FFFFFF"></circle>
+<path d="M95 152 q5 -3 10 0" fill="none" stroke="#0B1230" stroke-width="4" stroke-linecap="round"></path></g></sc-if>
+<sc-if value="{{f.lookup}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse>
+<ellipse cx="80" cy="124" rx="8" ry="11" fill="#0B1230"></ellipse><circle cx="81" cy="117" r="3" fill="#FFFFFF"></circle>
+<ellipse cx="120" cy="124" rx="8" ry="11" fill="#0B1230"></ellipse><circle cx="121" cy="117" r="3" fill="#FFFFFF"></circle>
+<ellipse cx="100" cy="148" rx="4" ry="4" fill="#0B1230"></ellipse></g></sc-if>
+<sc-if value="{{f.dizzy}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse>
+<path d="M80 128 a2 2 0 0 1 4 0 a4 4 0 0 1 -8 0 a6 6 0 0 1 12 0 a8 8 0 0 1 -16 0" fill="none" stroke="#0B1230" stroke-width="3" stroke-linecap="round"></path>
+<path d="M120 128 a2 2 0 0 1 4 0 a4 4 0 0 1 -8 0 a6 6 0 0 1 12 0 a8 8 0 0 1 -16 0" fill="none" stroke="#0B1230" stroke-width="3" stroke-linecap="round"></path>
+<path d="M92 150 q4 -4 8 0 q4 4 8 0" fill="none" stroke="#0B1230" stroke-width="4" stroke-linecap="round"></path></g></sc-if>
+<sc-if value="{{f.sleepy}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.35"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.35"></ellipse>
+<path d="M71 128 q9 8 18 0 M111 128 q9 8 18 0" fill="none" stroke="#0B1230" stroke-width="5" stroke-linecap="round"></path>
+<ellipse cx="100" cy="150" rx="3.5" ry="2.5" fill="#0B1230"></ellipse>
+<path d="M150 40 h10 l-10 10 h10 M166 22 h8 l-8 8 h8" fill="none" stroke="#C9D2F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></g></sc-if>
+<sc-if value="{{f.shh}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.45"></ellipse>
+<path d="M71 130 q9 -9 18 0 M111 130 q9 -9 18 0" fill="none" stroke="#0B1230" stroke-width="5" stroke-linecap="round"></path>
+<circle cx="100" cy="150" r="3" fill="#0B1230"></circle>
+<rect x="97" y="136" width="6" height="22" rx="3" fill="#FF5A1F" stroke="#0B1230" stroke-width="2.5"></rect></g></sc-if>
+<sc-if value="{{f.bye}}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="62" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.5"></ellipse><ellipse cx="138" cy="146" rx="9" ry="5" fill="#FF7A59" opacity="0.5"></ellipse>
+<path d="M71 130 q9 -9 18 0" fill="none" stroke="#0B1230" stroke-width="5" stroke-linecap="round"></path>
+<ellipse cx="120" cy="128" rx="8" ry="11" fill="#0B1230"></ellipse><circle cx="122.5" cy="123.5" r="3" fill="#FFFFFF"></circle>
+<path d="M92 147 q8 8 16 0" fill="none" stroke="#0B1230" stroke-width="4" stroke-linecap="round"></path></g></sc-if>
+<g transform="{{lidT}}">
+<rect x="84" y="56" width="32" height="12" rx="6" fill="#FF5A1F" stroke="#0B1230" stroke-width="5"></rect>
+<rect x="18" y="76" width="16" height="28" rx="6" fill="#FF5A1F" stroke="#0B1230" stroke-width="5"></rect>
+<rect x="166" y="76" width="16" height="28" rx="6" fill="#FF5A1F" stroke="#0B1230" stroke-width="5"></rect>
+<rect x="24" y="64" width="152" height="26" rx="13" fill="#FF5A1F" stroke="#0B1230" stroke-width="6"></rect>
+<rect x="40" y="70" width="40" height="5" rx="2.5" fill="#FFFFFF" opacity="0.55"></rect>
+</g>
+<sc-if value="{{food}}" hint-placeholder-val="{{ false }}">
+<g><circle cx="98" cy="62" r="15" fill="#2E8B3E" stroke="#0B1230" stroke-width="3"></circle><path d="M92 68 q0 -12 12 -12 q0 12 -12 12z M92 68 l8 -8" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"></path></g>
+<g><circle cx="138" cy="50" r="15" fill="#2E8B3E" stroke="#0B1230" stroke-width="3"></circle><path d="M138 43 v-3 M131 50 a7 7 0 0 0 14 0 a7 7 0 0 0 -7 -6 a7 7 0 0 0 -7 6z" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"></path></g>
+</sc-if>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"face":{"editor":"enum","options":["idle","blink","yum","awkward","lookdown","lookup","dizzy","sleepy","shh","bye","lookright"],"default":"idle"},"lid":{"editor":"enum","options":["closed","ajar","open"],"default":"closed"},"food":{"editor":"boolean","default":false},"size":{"editor":"int","default":200,"min":24,"max":400},"$preview":{"width":200,"height":200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const face = this.props.face ?? 'idle';
+    const lid = this.props.lid ?? 'closed';
+    const size = Number(this.props.size ?? 200);
+    const food = this.props.food === true || this.props.food === 'true';
+    const shift = face === 'lookright' ? 6 : 0;
+    const f = {};
+    ['idle','blink','yum','awkward','lookdown','lookup','dizzy','sleepy','shh','bye'].forEach((k) => { f[k] = face === k; });
+    if (face === 'lookright') f.idle = true;
+    const lidT = lid === 'open' ? 'rotate(-38 30 88)' : lid === 'ajar' ? 'rotate(-12 30 88)' : '';
+    return { f, px: size + 'px', open: lid !== 'closed', food, lidT,
+      eyeL: 80 + shift, eyeR: 120 + shift, hiL: 82.5 + shift, hiR: 122.5 + shift };
+  }
+}
+</script>
+</body>
+</html>

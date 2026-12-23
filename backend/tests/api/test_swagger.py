@@ -31,7 +31,7 @@ def test_security_schemes_for_child_and_admin(openapi):
     assert schemes["AdminJWT"] == {**schemes["AdminJWT"], "type": "http", "scheme": "bearer"}
     assert "AdminToken" not in schemes
     paths = openapi["paths"]
-    child = {("/api/v1/me", "get"), ("/api/v1/me/withdraw", "post"), ("/api/v1/me/help-message", "post"), ("/api/v1/meals/photo", "post"), ("/api/v1/feedback/today", "get"),
+    child = {("/api/v1/me", "get"), ("/api/v1/me/help-message", "post"), ("/api/v1/meals/photo", "post"), ("/api/v1/feedback/today", "get"),
              ("/api/v1/cards", "get"), ("/api/v1/ask", "post")}
     for path, method in child:
         assert paths[path][method]["security"] == [{"ChildJWT": []}], path
@@ -69,15 +69,14 @@ def test_examples_use_today_and_valid_foods(app, client, openapi, child):
 
 
 def test_every_endpoint_is_documented(openapi):
-    expected = {"/api/v1/health", "/api/v1/clock", "/api/v1/foods/{food_id}/about", "/api/v1/auth/login", "/api/v1/auth/staff/totp", "/api/v1/me", "/api/v1/me/withdraw", "/api/v1/me/help-message", "/api/v1/foods/search", "/api/v1/food-groups", "/api/v1/meals/photo",
+    expected = {"/api/v1/health", "/api/v1/clock", "/api/v1/foods/{food_id}/about", "/api/v1/auth/login", "/api/v1/auth/staff/totp", "/api/v1/me", "/api/v1/me/help-message", "/api/v1/foods/search", "/api/v1/food-groups", "/api/v1/meals/photo",
                 "/api/v1/meals/text", "/api/v1/meals/confirm", "/api/v1/meals", "/api/v1/meals/{meal_id}",
                 "/api/v1/meals/{meal_id}/items/{item_id}",
                 "/api/v1/days", "/api/v1/days/{day}/complete", "/api/v1/feedback/today", "/api/v1/cards", "/api/v1/cards/{card_id}/open",
                 "/api/v1/ask", "/api/v1/admin/alerts", "/api/v1/admin/alerts/{alert_id}", "/api/v1/admin/alerts/{alert_id}/status",
                 "/api/v1/admin/alerts/{alert_id}/escalate", "/api/v1/admin/alerts/{alert_id}/unread", "/api/v1/admin/me",
-                "/api/v1/admin/photo-suspensions/{participant_id}/lift",
                 "/api/v1/admin/participants", "/api/v1/admin/system-status",
-                "/api/v1/admin/participants/{participant_id}/deactivate", "/api/v1/admin/photo-suspensions",
+                "/api/v1/admin/participants/{participant_id}/deactivate", "/api/v1/admin/participants/{participant_id}/withdraw",
                 "/api/v1/admin/withdrawals"}
     assert set(openapi["paths"]) == expected
     assert all(op.get("summary") for ops in openapi["paths"].values() for op in ops.values())

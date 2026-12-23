@@ -55,7 +55,7 @@ const tabs2 = [
   transition: transform 160ms var(--ease-out);
 }
 .tab--log:active .fab { transform: rotate(-6deg) scale(0.95); }
-.count { position: absolute; top: -5px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); border: 2px solid var(--color-navy); font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; }
+.count { position: absolute; top: -5px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font-size: 11px; font-weight: 800; line-height: 20px; text-align: center; }
 .tab--active .count { background: #fff; }
 .badge { position: absolute; top: 0; right: 10px; width: 12px; height: 12px; border-radius: 999px; background: var(--color-secondary); border: 2px solid var(--color-navy); }
 /* expanded: το SideNav (App.vue) παίρνει τη θέση του */

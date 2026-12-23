@@ -79,7 +79,7 @@ class DeactivatedOut(BaseModel):
 
 
 class WithdrawalOut(BaseModel):
-    """Ανάκληση από την εφαρμογή: ΜΟΝΟ κωδικός και χρονοσφραγίδα. Τίποτα άλλο δεν έχει μείνει για τον συμμετέχοντα."""
+    """Ανάκληση (από την κονσόλα): ΜΟΝΟ κωδικός και χρονοσφραγίδα. Τίποτα άλλο δεν έχει μείνει για τον συμμετέχοντα."""
     participant_id: uuid.UUID
     withdrawn_at: datetime
 
@@ -87,17 +87,6 @@ class WithdrawalOut(BaseModel):
     @classmethod
     def _utc(cls, v: datetime) -> datetime:
         return aware(v)
-
-
-class PhotoSuspensionOut(BaseModel):
-    participant_id: uuid.UUID
-    suspended_until: datetime
-    n_rejections: int
-
-
-class SuspensionLiftedOut(BaseModel):
-    participant_id: uuid.UUID
-    photo_suspended_until: None = None
 
 
 class ParticipantOut(BaseModel):

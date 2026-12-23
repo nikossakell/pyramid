@@ -1,5 +1,5 @@
-"""Ανάκληση συγκατάθεσης = διαγραφή λογαριασμού (Απόφαση 2026-12-13, σημείο 1): POST /me/withdraw, GET /admin/withdrawals,
-scripts/apply_withdrawals.py, μετάβαση 007."""
+"""Ανάκληση συγκατάθεσης = διαγραφή λογαριασμού (Απόφαση 2026-12-13, σημείο 1· από 2026-12-22 μόνο από την κονσόλα):
+POST /admin/participants/{id}/withdraw (pi), GET /admin/withdrawals, scripts/apply_withdrawals.py, μετάβαση 007."""
 import importlib.util
 import sqlite3
 import uuid
@@ -13,11 +13,15 @@ from app.db.models import (Alert, AlertEvent, AuditLog, CardDrop, DayStatus, Fee
                            Withdrawal)
 from app.services import alert_service, withdrawal_service
 
-from .conftest import add_participant, login
+from .conftest import add_participant, admin_headers, login
 from .test_cards_admin import add_day
 from .test_cli_alembic import ROOT, alembic_config
 
-WITHDRAW, ME, LOGIN = "/api/v1/me/withdraw", "/api/v1/me", "/api/v1/auth/login"
+ME, LOGIN = "/api/v1/me", "/api/v1/auth/login"
+
+
+def withdraw_url(pid) -> str:
+    return f"/api/v1/admin/participants/{pid}/withdraw"
 DAY = date(2026, 11, 9)
 STUDY = {"meals": Meal.participant_id, "day_status": DayStatus.participant_id,
          "feedback_records": FeedbackRecord.participant_id, "card_drops": CardDrop.participant_id}
@@ -59,67 +63,53 @@ def two(app, client, db):
     return p, key, login(client, key), other, other_key, alert_id
 
 
-# ---------- λάθος κλειδί
+# ---------- η εφαρμογή του παιδιού δεν έχει πια ανάκληση (2026-12-22)
 
-@pytest.mark.parametrize("wrong", ["0000-0000-0000", "not a key", "", "x" * 64])
-def test_wrong_key_is_403_and_deletes_nothing(client, db, two, wrong):
-    p, _, headers, *_ = two
+def test_the_child_cannot_withdraw(client, db, two):
+    p, key, headers, *_ = two
     before = counts(db, p.id)
-    r = client.post(WITHDRAW, json={"access_key": wrong}, headers=headers)
-    assert r.status_code == 403 and r.json() == {"detail": "key_mismatch"}
+    assert client.post("/api/v1/me/withdraw", json={"access_key": key}, headers=headers).status_code in (404, 405)
     db.expire_all()
     assert counts(db, p.id) == before and db.scalar(select(func.count()).select_from(Withdrawal)) == 0
-    assert events(db, p.id)[-1] == "withdraw_key_mismatch"
-    assert client.get(ME, headers=headers).status_code == 200
 
 
-def test_another_childs_key_is_403(client, db, two):
-    p, _, headers, other, other_key, _ = two
-    assert client.post(WITHDRAW, json={"access_key": other_key}, headers=headers).json() == {"detail": "key_mismatch"}
+# ---------- μόνο ο ρόλος pi, με token κονσόλας
+
+def test_only_pi_can_withdraw(app, client, db, two):
+    p, _, headers, *_ = two
+    assert client.post(withdraw_url(p.id)).status_code == 401
+    assert client.post(withdraw_url(p.id), headers=headers).status_code == 401          # token παιδιού
+    assert client.post(withdraw_url(p.id), headers=admin_headers(app, "oncall")).status_code == 403
     db.expire_all()
-    assert counts(db, p.id)["participants"] == 1 and counts(db, other.id)["participants"] == 1
+    assert counts(db, p.id)["participants"] == 1 and db.scalar(select(func.count()).select_from(Withdrawal)) == 0
 
 
-@pytest.mark.parametrize("settings_overrides", [{"LOGIN_MAX_FAILURES": 3}])
-def test_wrong_keys_count_like_failed_logins(client, two):
-    _, key, headers, *_ = two
-    for _ in range(3):
-        assert client.post(WITHDRAW, json={"access_key": "0000-0000-0000"}, headers=headers).status_code == 403
-    locked = client.post(WITHDRAW, json={"access_key": key}, headers=headers)     # ακόμα και με το σωστό κλειδί
-    assert locked.status_code == 429 and locked.json() == {"detail": "too_many_attempts"}
-    assert int(locked.headers["Retry-After"]) >= 1
-    assert client.post(LOGIN, json={"access_key": key}).status_code == 429           # το ίδιο όριο με το login
+def test_unknown_or_malformed_code(admin, client):
+    r = client.post(withdraw_url(uuid.uuid4()), headers=admin)
+    assert r.status_code == 404 and r.json() == {"detail": "not_found"}
+    assert client.post(withdraw_url("not-a-code"), headers=admin).status_code == 422
 
 
-def test_requires_a_valid_token(client, two):
-    _, key, *_ = two
-    assert client.post(WITHDRAW, json={"access_key": key}).status_code == 401
-    assert client.post(WITHDRAW, json={"access_key": key}, headers={"Authorization": "Bearer x"}).status_code == 401
+# ---------- διαγραφή
 
-
-def test_body_is_strict(client, two):
-    _, key, headers, *_ = two
-    assert client.post(WITHDRAW, json={"access_key": key, "reason": "x"}, headers=headers).status_code == 422
-    assert client.post(WITHDRAW, json={"access_key": "x" * 65}, headers=headers).status_code == 422
-
-
-# ---------- σωστό κλειδί
-
-def test_right_key_deletes_everything_of_that_child_only(client, db, two):
+def test_withdraw_deletes_everything_of_that_child_only(admin, client, db, two):
     p, key, headers, other, _, alert_id = two
     other_before = counts(db, other.id)
     old_events = events(db, p.id)
     n_events = db.scalar(select(func.count()).select_from(AlertEvent))
-    r = client.post(WITHDRAW, json={"access_key": key.lower().replace("-", " ")}, headers=headers)   # κανονικοποίηση
-    assert r.status_code == 204 and r.content == b""
+    r = client.post(withdraw_url(p.id), headers=admin)
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) == {"participant_id", "withdrawn_at"} and body["participant_id"] == str(p.id)
+    assert body["withdrawn_at"].endswith("Z")
     db.expire_all()
     assert counts(db, p.id) == {"meals": 0, "day_status": 0, "feedback_records": 0, "card_drops": 0, "meal_items": 0,
                                 "participants": 0, "alerts": 0}
     assert counts(db, other.id) == other_before                                       # ο άλλος δεν αγγίζεται
-    # audit: append-only, τίποτα δεν σβήστηκε· ένα consent_withdrawn χωρίς payload
+    # audit: append-only, τίποτα δεν σβήστηκε· ένα consent_withdrawn με μόνο το staff_id (λογοδοσία)
     assert events(db, p.id) == old_events + ["consent_withdrawn"]
     row = db.scalar(select(AuditLog).where(AuditLog.event == "consent_withdrawn"))
-    assert row.participant_id == p.id and row.payload == {}
+    assert row.participant_id == p.id and set(row.payload) == {"staff_id"}
     # withdrawals: μόνο κωδικός και χρόνος
     w = db.scalar(select(Withdrawal))
     assert w.participant_id == p.id and w.withdrawn_at is not None
@@ -129,30 +119,36 @@ def test_right_key_deletes_everything_of_that_child_only(client, db, two):
     assert db.scalar(select(func.count()).select_from(AlertEvent)) == n_events
 
 
-def test_all_tokens_are_revoked_and_the_key_no_longer_logs_in(client, db, two):
-    _, key, headers, *_ = two
+def test_second_withdraw_is_409(admin, client, two):
+    p, *_ = two
+    assert client.post(withdraw_url(p.id), headers=admin).status_code == 200
+    r = client.post(withdraw_url(p.id), headers=admin)
+    assert r.status_code == 409 and r.json() == {"detail": "already_withdrawn"}
+
+
+def test_all_tokens_are_revoked_and_the_key_no_longer_logs_in(admin, client, two):
+    p, key, headers, *_ = two
     second = login(client, key)                                    # και ένα δεύτερο token (άλλη συσκευή)
-    assert client.post(WITHDRAW, json={"access_key": key}, headers=headers).status_code == 204
+    assert client.post(withdraw_url(p.id), headers=admin).status_code == 200
     for h in (headers, second):
         r = client.get(ME, headers=h)
         assert r.status_code == 401 and r.json() == {"detail": "not_authenticated"}
-        assert client.post(WITHDRAW, json={"access_key": key}, headers=h).status_code == 401
     old = client.post(LOGIN, json={"access_key": key})
     unknown = client.post(LOGIN, json={"access_key": "0000-0000-0000"})
     assert old.status_code == unknown.status_code == 401 and old.json() == unknown.json()
 
 
 def test_admin_alerts_show_the_unlinked_alert(admin, client, two):
-    _, key, headers, *_ = two
-    assert client.post(WITHDRAW, json={"access_key": key}, headers=headers).status_code == 204
+    p, *_ = two
+    assert client.post(withdraw_url(p.id), headers=admin).status_code == 200
     alerts = client.get("/api/v1/admin/alerts", headers=admin).json()
     assert sorted(a["participant_id"] is None for a in alerts) == [False, True]
 
 
 def test_admin_withdrawals_lists_only_pseudonym_and_date(admin, client, two):
-    p, key, headers, *_ = two
+    p, *_ = two
     assert client.get("/api/v1/admin/withdrawals", headers=admin).json() == []
-    assert client.post(WITHDRAW, json={"access_key": key}, headers=headers).status_code == 204
+    assert client.post(withdraw_url(p.id), headers=admin).status_code == 200
     rows = client.get("/api/v1/admin/withdrawals", headers=admin).json()
     assert len(rows) == 1 and set(rows[0]) == {"participant_id", "withdrawn_at"}
     assert rows[0]["participant_id"] == str(p.id) and rows[0]["withdrawn_at"].endswith("Z")
@@ -177,9 +173,9 @@ def _restore(db, pid):
     fill(db, pid)
 
 
-def test_reapply_is_idempotent(client, db, two):
+def test_reapply_is_idempotent(admin, client, db, two):
     p, key, headers, other, *_ = two
-    assert client.post(WITHDRAW, json={"access_key": key}, headers=headers).status_code == 204
+    assert client.post(withdraw_url(p.id), headers=admin).status_code == 200
     _restore(db, p.id)
     assert counts(db, p.id)["meals"] == 1
     first = withdrawal_service.reapply(db)

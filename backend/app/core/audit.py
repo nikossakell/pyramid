@@ -30,8 +30,7 @@ FORBIDDEN_KEYS = frozenset({
 
 # Τα μόνα γεγονότα που επιτρέπεται να διαβάσει HTTP endpoint (λειτουργικά, χωρίς έξοδο μοντέλου).
 ENDPOINT_READABLE_EVENTS = frozenset({
-    "photo_suspended",        # /admin/photo-suspensions: το n_rejections γράφεται στο payload τη στιγμή της αναστολής
-    "consent_withdrawn",      # ανάκληση συγκατάθεσης (το /admin/withdrawals διαβάζει σήμερα τον πίνακα withdrawals)
+    "consent_withdrawn",      # ανάκληση συγκατάθεσης από την κονσόλα (το /admin/withdrawals διαβάζει τον πίνακα withdrawals)
 })
 # Έξοδος μοντέλου και φίλτρου φωτογραφίας: ποτέ από endpoint (DPIA· πρόσβαση μόνο με εξαγωγή από τη βάση).
 NEVER_ENDPOINT_EVENTS = frozenset({"photo_processed", "text_processed", "suggestion_outcome", "photo_rejected",

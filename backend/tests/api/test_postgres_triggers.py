@@ -6,6 +6,7 @@
 Σε βάση με πίνακες αρνείται να τρέξει, ώστε να μην αγγίξει ποτέ πραγματικά δεδομένα.
 """
 import os
+import uuid
 from datetime import date
 
 import pytest
@@ -130,18 +131,11 @@ def test_find_analysis_json_lookup_works_on_postgresql(pg_engine):
 def test_withdrawal_works_with_the_append_only_triggers(pg_engine):
     """Απόφαση 2026-12-13: η ανάκληση σβήνει τα δεδομένα μελέτης και αποσυνδέει το alert χωρίς να αγγίξει audit_log ή
     alert_events (τα triggers μένουν και ισχύουν)."""
-    from app.config import Settings
     from app.core.clock import utcnow
-    from app.core.security import key_hmac, normalize_access_key
     from app.db.models import Alert, Meal, MealItem, Withdrawal
     from app.services import withdrawal_service
-    from app.services.auth_service import LoginLimiter
-    from datetime import timedelta
-    key = "ABCD-EFGH-JKMN"
-    settings = Settings(_env_file=None, ENVIRONMENT="test", DATABASE_URL=PG_TEST_URL, JWT_SECRET="j" * 40,
-                        ACCESS_KEY_PEPPER="p" * 40)
     with Session(pg_engine) as s:
-        p = Participant(key_hmac=key_hmac(normalize_access_key(key), "p" * 40), sex="M", age_years_at_enrollment=13,
+        p = Participant(key_hmac="h" * 64, sex="M", age_years_at_enrollment=13,
                         arm="intervention", enrollment_date=date(2026, 11, 2))
         s.add(p)
         s.flush()
@@ -152,7 +146,7 @@ def test_withdrawal_works_with_the_append_only_triggers(pg_engine):
         s.commit()
         pid, alert_id = p.id, alert.id
         before = _counts(pg_engine)
-        withdrawal_service.withdraw(s, p, key, settings, LoginLimiter(30, timedelta(minutes=15)), "ip", utcnow())
+        withdrawal_service.withdraw(s, pid, uuid.uuid4(), utcnow())
     with Session(pg_engine) as s:
         assert s.get(Participant, pid) is None and s.query(Meal).filter_by(participant_id=pid).count() == 0
         assert s.get(Alert, alert_id).participant_id is None and s.get(Withdrawal, pid) is not None

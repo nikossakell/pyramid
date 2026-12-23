@@ -240,9 +240,10 @@ def test_totp_step_from_outside_the_networks_is_refused(app, client, clock):
 # ---------- διαχωρισμός tokens και ρόλοι ----------
 
 ONCALL_OK = [("get", "/api/v1/admin/alerts"), ("get", "/api/v1/admin/system-status")]
-PI_ONLY = [("get", "/api/v1/admin/participants"), ("get", "/api/v1/admin/photo-suspensions"),
+PI_ONLY = [("get", "/api/v1/admin/participants"),
            ("get", "/api/v1/admin/withdrawals"),
-           ("post", "/api/v1/admin/participants/00000000-0000-0000-0000-000000000000/deactivate")]
+           ("post", "/api/v1/admin/participants/00000000-0000-0000-0000-000000000000/deactivate"),
+           ("post", "/api/v1/admin/participants/00000000-0000-0000-0000-000000000000/withdraw")]
 
 
 def test_roles(app, client):

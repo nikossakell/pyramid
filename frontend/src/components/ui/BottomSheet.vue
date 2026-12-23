@@ -2,13 +2,14 @@
 // Sheet από κάτω (M01, M02, M04–M06, M08, M10, S05): radius 28, λαβή, scrim που ΞΕΚΙΝΑ ΚΑΤΩ ΑΠΟ ΤΟ TOPBAR, ώστε το μενού του
 // να μένει ορατό. Esc / scrim κλείνουν (εκτός αν dismissible=false). Focus trap με Tab και επιστροφή της εστίασης
 // στο στοιχείο που το άνοιξε, σε κάθε πλάτος.
-// expanded (≥ 1024): το component αποφασίζει μόνο του τη μορφή: κεντραρισμένο dialog (max 560 px) ή, με tone='help',
-// συρτάρι 400 px δεξιά (M01), πάνω από όλα. Σε compact/medium η διάταξη είναι η ίδια με πριν.
+// expanded (≥ 1024): κεντραρισμένο dialog (max 560 px), και για το M01 (tone='help' αλλάζει μόνο τα χρώματα).
+// placement='drawer' (2026-12-22, μόνο το DevPanel): συρτάρι δεξιά (έως 400 px) σε κάθε πλάτος, πάνω από όλα.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 
-const props = withDefaults(defineProps<{ open: boolean; title?: string; dismissible?: boolean; tone?: 'default' | 'help'; closeButton?: boolean; labelledBy?: string }>(),
-  { title: '', dismissible: true, tone: 'default', closeButton: false })
+const props = withDefaults(defineProps<{ open: boolean; title?: string; dismissible?: boolean; tone?: 'default' | 'help'; closeButton?: boolean; labelledBy?: string
+  placement?: 'auto' | 'drawer' }>(),
+  { title: '', dismissible: true, tone: 'default', closeButton: false, placement: 'auto' })
 const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
 let opener: HTMLElement | null = null
@@ -48,7 +49,7 @@ watch(() => props.open, async (o) => {
 <template>
   <Teleport to="body">
     <Transition name="sheet">
-      <div v-if="open" class="layer" :class="{ 'layer--help': tone === 'help' }">
+      <div v-if="open" class="layer" :class="{ 'layer--drawer': placement === 'drawer' }">
         <div class="scrim" @click="dismissible && emit('close')" />
         <div ref="panel" class="panel" :class="{ 'panel--help': tone === 'help' }" role="dialog" aria-modal="true" tabindex="-1"
              :aria-labelledby="labelledBy" :aria-label="labelledBy ? undefined : title || undefined">
@@ -94,10 +95,13 @@ watch(() => props.open, async (o) => {
   .panel { width: 100%; max-width: var(--dialog-max); border-radius: 24px; padding: 20px 24px 24px; max-height: calc(100dvh - var(--header-height) - 48px); }
   .handle { display: none; }
   .sheet-enter-from .panel, .sheet-leave-to .panel { transform: translateY(12px); }
-  /* M01: συρτάρι δεξιά 400 px, πάνω από όλα (και πάνω από το SideNav) */
-  .layer--help { align-items: stretch; justify-content: flex-end; padding: 0; z-index: 80; }
-  .layer--help .scrim { top: 0; }
-  .layer--help .panel { max-width: var(--drawer-width); height: 100dvh; max-height: none; border-radius: 0; padding: 24px 24px 32px; box-shadow: -8px 0 32px rgba(0, 0, 0, 0.16); }
-  .sheet-enter-from .layer--help .panel, .sheet-leave-to .layer--help .panel, .layer--help.sheet-enter-from .panel, .layer--help.sheet-leave-to .panel { transform: translateX(24px); }
 }
+
+/* placement='drawer' (DevPanel): συρτάρι δεξιά σε κάθε πλάτος, πάνω από όλα (και πάνω από το SideNav) */
+.layer--drawer { flex-direction: row; align-items: stretch; justify-content: flex-end; padding: 0; z-index: 80; }
+.layer--drawer .scrim { top: 0; }
+.layer--drawer .panel { width: min(var(--drawer-width), 92vw); max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0;
+  padding: calc(16px + var(--safe-top)) 20px calc(24px + var(--safe-bottom)); box-shadow: -8px 0 32px rgba(0, 0, 0, 0.16); }
+.layer--drawer .handle { display: none; }
+.layer--drawer.sheet-enter-from .panel, .layer--drawer.sheet-leave-to .panel { transform: translateX(24px); }
 </style>

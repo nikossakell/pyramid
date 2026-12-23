@@ -4,12 +4,12 @@
 // · Εμφάνιση: avatar (PATCH /me), θέμα (τοπική προτίμηση), «Αγαπημένο φαγητό» (στο προφίλ στον server, ίδιο σε κάθε
 //   συσκευή, Απόφαση 2026-12-17): μόνο για ανάγνωση, με τη μόνιμη περιγραφή του διακριτικά από κάτω. Αν δεν διαλέχτηκε
 //   στο S03, διαλέγεται εδώ ΜΙΑ φορά (FavouritePicker).
-// · Ρυθμίσεις: γραμμές υποστήριξης (M01), πώς σταματάω τη συμμετοχή (M10), ανάκληση συγκατάθεσης και διαγραφή
-//   λογαριασμού (WithdrawDialog, Απόφαση 2026-12-13· μετά → /withdrawn, χωρίς επιστροφή). Το «Απόρρητο & AI» είναι
+// · Ρυθμίσεις: γραμμές υποστήριξης (M01), πώς σταματάω τη συμμετοχή (M10). Χωρίς ανάκληση από την εφαρμογή
+//   (2026-12-22): την κάνει ο Κύριος Ερευνητής από την κονσόλα. Το «Απόρρητο & AI» είναι
 //   μόνο στο μενού προφίλ (2026-12-17). Το avatar του TopBar μένει ορατό για γρήγορη πλοήγηση από το μενού.
 // Ένα μέγεθος κειμένου για όλους· η μείωση κίνησης ακολουθεί τη ρύθμιση της συσκευής.
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
 import AvatarBadge from '@/components/ui/AvatarBadge.vue'
@@ -18,16 +18,13 @@ import BottomSheet from '@/components/ui/BottomSheet.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import LeaveStudyInfo from '@/components/modals/LeaveStudyInfo.vue'
-import WithdrawDialog from '@/components/modals/WithdrawDialog.vue'
 import FavouritePicker from '@/components/profile/FavouritePicker.vue'
 import type { FoodAbout } from '@/api/foods'
-import { WITHDRAW_BUTTON_COPY } from '@/lib/copy'
 import { ApiError } from '@/api/client'
 import { useMeStore } from '@/stores/me'
 import { useUiStore, type Theme } from '@/stores/ui'
 
 const route = useRoute()
-const router = useRouter()
 const me = useMeStore()
 const ui = useUiStore()
 
@@ -36,8 +33,6 @@ const title = computed(() => (section.value === 'settings' ? 'Ρυθμίσεις
 
 const avatarOpen = ref(false)
 const leaveOpen = ref(false)
-const withdrawOpen = ref(false)
-function onWithdrawn(): void { withdrawOpen.value = false; router.replace({ name: 'withdrawn' }) }
 const pick = ref<string | null>(me.avatarId)
 const saving = ref(false)
 const favPick = ref<FoodAbout | null>(null)
@@ -113,7 +108,6 @@ me.load().catch(() => {})
       <nav v-else class="more" aria-label="Ρυθμίσεις">
         <button type="button" class="row pressable" @click="ui.helpOpen = true"><span class="t1"><Icon name="phone" :size="20" />Γραμμές υποστήριξης</span><Icon name="chevron" :size="18" /></button>
         <button type="button" class="row pressable" @click="leaveOpen = true"><span class="t1"><Icon name="info" :size="20" />Πώς σταματάω τη συμμετοχή</span><Icon name="chevron" :size="18" /></button>
-        <button type="button" class="row pressable row--danger" @click="withdrawOpen = true"><span class="t1"><Icon name="warning" :size="20" />{{ WITHDRAW_BUTTON_COPY }}</span><Icon name="chevron" :size="18" /></button>
       </nav>
     </main>
     <BottomNav active="none" />
@@ -123,7 +117,6 @@ me.load().catch(() => {})
       <AppButton :loading="saving" @click="saveAvatar">Εντάξει</AppButton>
     </BottomSheet>
     <LeaveStudyInfo :open="leaveOpen" @close="leaveOpen = false" />
-    <WithdrawDialog :open="withdrawOpen" @close="withdrawOpen = false" @withdrawn="onWithdrawn" />
   </div>
 </template>
 
@@ -146,6 +139,5 @@ me.load().catch(() => {})
 .more { border: 1px solid var(--color-line); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--color-line); background: transparent; color: inherit; text-decoration: none; text-align: left; }
 .row:last-child { border-bottom: 0; }
-.row--danger .t1 { font-weight: 700; }
 .t1 { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; }
 </style>

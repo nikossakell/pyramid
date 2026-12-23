@@ -31,7 +31,7 @@ alembic/      001 αρχικό σχήμα · 002 meals.client_meal_id · 003 day
 | Γεύματα | `POST /meals/photo` · `POST /meals/text` (προτάσεις με `alternatives`) · `POST /meals/confirm` (idempotent με `client_meal_id`) · `GET /meals` · `DELETE /meals/{meal_id}` · `DELETE /meals/{meal_id}/items/{item_id}` (μόνο σήμερα, αλλιώς `409 meal_locked`) |
 | Ημέρες | `GET /days?from=&to=` · `POST /days/{day}/complete` |
 | Ανατροφοδότηση, κάρτες | `GET /feedback/today` · `GET /cards` · `POST /cards/{card_id}/open` · `POST /ask` (501) |
-| Κονσόλα (κλειδί προσωπικού + TOTP, [`docs/admin_console.md`](../docs/admin_console.md)) | `POST /auth/login` → `POST /auth/staff/totp` · `GET /admin/me` · `GET /admin/alerts?status=&severity=&category=&limit=&offset=` · `GET /admin/alerts/{id}` (χρονολόγιο) · `POST /admin/alerts/{id}/status` · `POST /admin/alerts/{id}/escalate` · `GET /admin/system-status` · μόνο pi: `GET /admin/participants` · `POST /admin/participants/{id}/deactivate` · `GET /admin/photo-suspensions` · `POST /admin/photo-suspensions/{participant_id}/lift` · `GET /admin/withdrawals` |
+| Κονσόλα (κλειδί προσωπικού + TOTP, [`docs/admin_console.md`](../docs/admin_console.md)) | `POST /auth/login` → `POST /auth/staff/totp` · `GET /admin/me` · `GET /admin/alerts?status=&severity=&category=&limit=&offset=` · `GET /admin/alerts/{id}` (χρονολόγιο) · `POST /admin/alerts/{id}/status` · `POST /admin/alerts/{id}/escalate` · `GET /admin/system-status` · μόνο pi: `GET /admin/participants` · `POST /admin/participants/{id}/deactivate` · `GET /admin/withdrawals` |
 
 ## Local test with Swagger (development)
 

@@ -31,13 +31,13 @@
 ```
 src/
 ├── main.ts                 createApp + Pinia + router, CSS, καταχώρηση SW (μόνο PROD)
-├── App.vue                 κέλυφος: SideNav (expanded), OfflineBanner, RouterView, Toast, HelpSheet, M09, Diagnostics· flush ουράς
+├── App.vue                 κέλυφος: SideNav (expanded), OfflineBanner, RouterView, Toast, HelpSheet, M09, Diagnostics, DevPanel· flush ουράς
 ├── router/index.ts         διαδρομές, beforeEach → authGuard (ή, για /admin/*, lazy admin/guard), onError → S20β, installApiHandlers
 ├── router/guard.ts         authGuard (token / onboarding), χωρίς router και browser, ώστε να ελέγχεται σε tests
 ├── api/                    λεπτά modules ανά resource πάνω από τον client
 │   ├── client.ts           fetch wrapper: /api/v1, Bearer, ApiError, 401/403/429, 503 → ένα detail, timeout
 │   ├── auth.ts             POST /auth/login (token παιδιού ή, για κλειδί προσωπικού, {mfa_required, mfa_token})
-│   ├── me.ts               GET/PATCH /me, POST /me/withdraw (ανάκληση συγκατάθεσης)
+│   ├── me.ts               GET/PATCH /me, POST /me/help-message
 │   ├── meals.ts            /meals, /days, /meals/photo, /meals/text, /meals/confirm, DELETE γεύματος/τροφίμου·
 │   │                       τύποι, MEAL_SLOTS, PORTIONS, canDeleteMeal
 │   ├── foods.ts            /food-groups, /foods/search
@@ -54,19 +54,22 @@ src/
 │   ├── console.css         ουδέτερη εμφάνιση, responsive (κινητό: πίνακες → κάρτες κάτω από 720 px, 16 px, στόχοι ≥ 44 px·
 │   │                       μενού σε μία γραμμή με οριζόντια κύλιση, snap, το επιλεγμένο στο κέντρο: ConsoleLayout)
 │   └── ConsoleLayout.vue, AlertsView.vue (A01), AlertDetailView.vue (A02), SystemStatusView.vue (A03),
-│       SuspensionsView.vue (A05), WithdrawalsView.vue (A06)
+│       WithdrawalsView.vue (A06)
 ├── stores/                 Pinia (βλ. §4): auth, me, meals, log, queue, ui, chat, diagnostics
 ├── views/                  μία οθόνη ανά διαδρομή (βλ. §3)
 ├── components/
 │   ├── album/FoodSticker.vue      «αυτοκόλλητο» τροφίμου (εικονίδιο ομάδας ή αρχικό)
+│   ├── dev/DevPanel.vue           εργαλείο ανάπτυξης (DEV ή DIAGNOSTICS): συρτάρι δεξιά με κουμπιά μόνο για το frontend
 │   ├── history/MealDetail.vue     S12β περιεχόμενο + M07 διαγραφή (σελίδα και πάνελ)
 │   ├── log/                       NewLogSheet (S05), SlotChips, SlotPicker, PortionChoice (μερίδα στο S08)
+│   ├── mascot/                    Ταπ (docs/mascot.md): TapMascot.vue (inline SVG + CSS), tapStates.ts (καταστάσεις,
+│   │                              χρονισμοί, tapChips, showsTap), tapRandom.ts (shouldBeClumsy(rng)), tapArt.ts (πρόσωπα, props)
 │   ├── modals/                    M01 HelpSheet, M04 CameraPermission, M05 NotFoodDetected, M06 LowConfidence,
-│   │                              M08 AIDisclosure, M09 SessionExpired, M10 LeaveStudyInfo,
-│   │                              WithdrawDialog (ανάκληση συγκατάθεσης, δύο βήματα)
+│   │                              M08 AIDisclosure, M09 SessionExpired, M10 LeaveStudyInfo
 │   ├── today/                     C11 MealSlotList, C12 FoodGroupSummary, C13 WeekDots, C14 FeedbackMessage,
 │   │                              C17 CardTeaser, C30 DayCompletePrompt
-│   └── ui/                        βασικά δομικά (βλ. §6), avatars.ts (8 avatars → avatar_01…08)
+│   └── ui/                        βασικά δομικά (βλ. §6), avatars.ts (8 avatars → avatar_01…08), iconPaths.ts (τα
+│                                  εικονίδια 24×24 του Icon.vue, κοινά με τα εικονίδια ομάδων του Ταπ)
 ├── composables/useBreakpoint.ts   compact <600 · medium 600–1023 · expanded ≥1024 (matchMedia, κοινό state)
 ├── lib/
 │   ├── copy.ts             κείμενα προς έγκριση (PRIVACY_PHOTO_COPY, PHOTO_UNAVAILABLE_COPY, κείμενα 503, MEAL_LOCKED_COPY …)
@@ -115,7 +118,6 @@ OfflineBanner.
 | `/cards` | cards | PlaceholderView (μόνο Κάρτες) | S14 (placeholder) | |
 | `/profile` | profile | ProfileView | S17 | |
 | `/privacy` | privacy | PrivacyView | S18 | |
-| `/withdrawn` | withdrawn | WithdrawnView | τέλος μετά την ανάκληση (χωρίς επιστροφή) | ✓ |
 | `/study-ended` | study-ended | StudyEndView | S19 | ✓ |
 | `/error` | error | ErrorView | S20β | ✓ |
 | `/not-yet` | not-yet | NotYetOpenView | S21 | ✓ |
@@ -123,8 +125,7 @@ OfflineBanner.
 | `/admin/alerts` | console-alerts | admin/AlertsView | A01 Ειδοποιήσεις (pi, oncall) | ✓ (`meta.console`) |
 | `/admin/alerts/:id` | console-alert | admin/AlertDetailView | A02 Λεπτομέρεια (pi, oncall) | ✓ (`meta.console`) |
 | `/admin/system` | console-system | admin/SystemStatusView | A03 Κατάσταση συστήματος (pi, oncall) | ✓ (`meta.console`) |
-| `/admin/suspensions` | console-suspensions | admin/SuspensionsView | A05 Αναστολές (pi) | ✓ (`meta.console`) |
-| `/admin/withdrawals` | console-withdrawals | admin/WithdrawalsView | A06 Ανακλήσεις (pi) | ✓ (`meta.console`) |
+| `/admin/withdrawals` | console-withdrawals | admin/WithdrawalsView | A06 Ανακλήσεις (pi): χειροκίνητη ανάκληση = διαγραφή, ιστορικό | ✓ (`meta.console`) |
 | `/:pathMatch(.*)*` | — | redirect → `/app` | | |
 
 A04 δεν υπάρχει (dpia.md:65).
@@ -168,13 +169,11 @@ flowchart TD
   S04 --> S13["/chat S13"]
   S04 --> S14["/cards S14 placeholder"]
   S04 --> S17["/profile S17"] --> S18["/privacy S18"]
-  S17 -->|Ρυθμίσεις → ανάκληση, κλειδί, 204| WD["/withdrawn"]
   API{{"API client"}} -.->|403 study_ended| S19["/study-ended S19"]
   API -.->|403 not_yet_available| S21["/not-yet S21"]
   API -.->|401| M09["M09 → /login"]
   S02 -->|κλειδί προσωπικού + κωδικός| A01["/admin/alerts A01"] --> A02["/admin/alerts/:id A02"]
   A01 --> A03["/admin/system A03"]
-  A01 -->|pi| A05["/admin/suspensions A05"]
   A01 -->|pi| A06["/admin/withdrawals A06"]
 ```
 
@@ -192,7 +191,7 @@ view βάζει μόνο του `TopBar` και `BottomNav`. Η σελίδα κ�
 
 | Store | Τι κρατά | Πού μένει |
 |---|---|---|
-| `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/withdraw/markOnboarded`. Έξοδος ή είσοδος **άλλου** συμμετέχοντα (`sub` ≠ `queue.owner`, π.χ. αδέρφια σε ένα κινητό): `forgetChild()` = `chat.reset()` + `me.clear()` (και `pyramid.favourite_food`) + `log.start()` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
+| `auth` | `token`, `expiresAt`, `onboarded`, `sessionExpired` (M09)· `login/logout/expire/markOnboarded`. Έξοδος ή είσοδος **άλλου** συμμετέχοντα (`sub` ≠ `queue.owner`, π.χ. αδέρφια σε ένα κινητό): `forgetChild()` = `chat.reset()` + `me.clear()` (και `pyramid.favourite_food`) + `log.start()` | localStorage: `pyramid.token`, `pyramid.token_expires_at`, `pyramid.onboarded`. Το κλειδί πρόσβασης ποτέ |
 | `me` | `/me` (`arm`, `avatar_id`, `photo_status`)· `favouriteFood` | `me` στη μνήμη· `pyramid.favourite_food` σε localStorage (δεν στέλνεται στον server) |
 | `meals` | γεύματα εβδομάδας (+ εύρη του S12), ημέρες, ομάδες, feedback, κάρτες | μνήμη + cache `pyramid.cache.v1` σε localStorage για offline S04δ· σβήνει στο logout |
 | `log` | πρόχειρη καταγραφή: slot, ημέρα, source, `analysis_id`, `client_meal_id`, items (με `portion`), κείμενο, `image` (Blob) | **μόνο μνήμη**· η εικόνα μηδενίζεται πάντα μέσα στο `analyzeImage()` (S07) |
@@ -217,13 +216,10 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 στέλνεται· άλλος → σβήνεται με toast. Η ανατροφοδότηση της cache δείχνεται μόνο την ίδια ημέρα (`feedbackOn`)· χθεσινή
 ποτέ, ούτε εκτός σύνδεσης, γιατί ο έλεγχος ανοιχτού safety alert γίνεται μόνο στον server (DPIA §7.8).
 
-**Ανάκληση συγκατάθεσης (Απόφαση 2026-12-13, `docs/withdrawal.md`).** Προφίλ → Ρυθμίσεις → «Ανάκληση συγκατάθεσης και
-διαγραφή λογαριασμού» → `WithdrawDialog` (ένα alertdialog): βήμα 1 «Είστε σίγουρος/η;» με «Όχι» στην εστίαση· βήμα 2
-`AccessKeyInput`, κουμπί ενεργό μόνο με έγκυρη μορφή (`lib/accessKey.ts`) και σύνδεση· `403 key_mismatch` → μήνυμα στο
-πεδίο, `429` → κλείδωμα, εκτός σύνδεσης → κείμενο. Μετά το `204`: `auth.withdraw()` = logout (token, cache, ουρά) +
-`me.clear()` + `chat.reset()` + σβήσιμο **κάθε** κλειδιού `pyramid.*` (και `pyramid.prefs`, σημάδια M04/M08,
-`pyramid.onboarded`) → `/withdrawn`, χωρίς κουμπί ή σύνδεσμο πίσω. Η Cache Storage του SW (app shell, μοντέλα) δεν έχει
-δεδομένα του παιδιού και μένει.
+**Ανάκληση συγκατάθεσης (Αποφάσεις 2026-12-13 και 2026-12-22, `docs/withdrawal.md`).** ΟΧΙ από την εφαρμογή του
+παιδιού: χωρίς κουμπί, διάλογο ή οθόνη. Το M10 λέει ότι τη διαγραφή την κάνει η ερευνητική ομάδα. Ο Κύριος Ερευνητής την
+κάνει χειροκίνητα στο A06 της κονσόλας (`POST /admin/participants/{id}/withdraw`: κωδικός, τικ ότι υπάρχει αίτημα,
+τελικό `confirm` με τον κωδικό). Μετά, το επόμενο αίτημα του παιδιού παίρνει `401` → M09.
 
 ## 5. API layer
 
@@ -248,7 +244,6 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 | `POST /auth/login` | `auth.login` | `stores/auth` ← `LoginView` |
 | `GET /me` | `getMe` | `stores/me.load` ← Splash, Login, Onboarding, Today, NewLogSheet, Analysis, Profile |
 | `PATCH /me` | `updateMe` | `stores/me.setAvatar` ← Onboarding, Profile |
-| `POST /me/withdraw` | `withdraw` | `stores/auth.withdraw` ← `WithdrawDialog` ← Profile (Ρυθμίσεις) |
 | `GET /meals` | `listMeals` | `stores/meals.loadToday/loadRange` ← Today, Search, Confirm, History, MealDetailView (items με `item_id`) |
 | `GET /days` | `listDays` | `stores/meals` (ίδιοι) |
 | `POST /days/{day}/complete` | `completeDay` | `stores/meals.completeToday` ← TodayView (C30) |
@@ -275,10 +270,9 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 | `ui/TopBar` | `title`, `back`, `avatar`, `tone` (cover/dark/light), `backTo`· slots `row`, default | | 23 views/components |
 | `ui/BottomNav` | `active`, `badge` | | Today, History, Chat, Profile, Placeholder (Κάρτες) |
 | `ui/SideNav` | `active: NavKey` | | `App.vue` (expanded) |
-| `ui/BottomSheet` | `open`, `title`, `dismissible`, `tone` (default/help), `closeButton`, `labelledBy` | `close` | S05, M01, M04–M06, M08, M10 |
-| `ui/CenterDialog` | `open`, `labelledBy`, `describedBy`, `initialFocus` (selector που παίρνει την εστίαση) | | M07, M09, WithdrawDialog |
-| `ui/AccessKeyInput` | `modelValue`, `error`, `locked`, `lockedText` | `update:modelValue` | LoginView, WithdrawDialog |
-| `modals/WithdrawDialog` | `open` | `close`, `withdrawn` | ProfileView (Ρυθμίσεις) |
+| `ui/BottomSheet` | `open`, `title`, `dismissible`, `tone` (default/help: μόνο χρώματα), `closeButton`, `labelledBy`, `placement` (auto/drawer) | `close` | S05, M01, M04–M06, M08, M10, DevPanel (drawer) |
+| `ui/CenterDialog` | `open`, `labelledBy`, `describedBy`, `initialFocus` (selector που παίρνει την εστίαση) | | M07, M09 |
+| `ui/AccessKeyInput` | `modelValue`, `error`, `locked`, `lockedText` | `update:modelValue` | LoginView |
 | `ui/AvatarPicker` / `AvatarBadge` | `modelValue` / `avatarId`, `size` | `update:modelValue` | Onboarding, Profile / TopBar, ProfileMenu |
 | `ui/EmptyState` | `icon`, `text` | | History κ.ά. |
 | `ui/Icon`, `ui/LogoMark`, `ui/StepDots` | `name,size,stroke` / `height,wordmark` / `total,current` | | παντού / Splash, SideNav / Onboarding |
@@ -292,11 +286,13 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 | `modals/LowConfidence` | `open`, `options` | `pick`, `none` | AnalysisView |
 | `modals/NotFoodDetected` | `open`, `face` | `retry`, `text` | Camera, Analysis |
 | `modals/CameraPermission` | `open` | `close`, `continue`, `text` | TodayView |
+| `mascot/TapMascot` | `state` (idle/save/empty/waiting/offline/newCard/bye), `groups`, `size`, `variant` (full/mark) | `done` | Saved (S11), Today (S04 κενή μέρα), Analysis (S07), NewLogSheet (S20α), StudyEnd (S19), Chat (S13, σήμα)· ΠΟΤΕ σε βοήθεια, ασφάλεια, ανάκληση, είσοδο, κονσόλα (docs/mascot.md) |
 
 **Styles.** `styles/tokens.css`: CSS custom properties της κατεύθυνσης Β «Άλμπουμ» (`--color-primary #ff5a1f`,
 `--color-navy #101c45`, `--color-secondary #b1318e`, `--color-positive #23843a`, χωρίς κόκκινο σφάλματος), τυπογραφία,
 radius, breakpoints και dark θέμα μέσω `html[data-theme]`· `html[data-motion]` για reduced motion. `styles/base.css`:
-reset και γραμματοσειρές (`public/fonts`). Τα components έχουν `<style scoped>` που διαβάζει μόνο tokens· και τα
+reset και γραμματοσειρές (`public/fonts`). Ταπ: `--tap-lid` / `--tap-ink` / `--tap-chip` δείχνουν σε υπάρχοντα tokens,
+`--tap-body` είναι το μόνο νέο χρώμα· μπάρα «Μιλάς με AI»: `--color-ai-bar` / `--color-on-ai-bar` (9.4:1, ίδια σε όλα τα θέματα). Τα components έχουν `<style scoped>` που διαβάζει μόνο tokens· και τα
 χρώματα των avatars (`avatars.ts`) είναι `var(--color-…)`.
 
 ## 7. Ροή φωτογραφίας στον browser
@@ -345,6 +341,11 @@ flowchart LR
   `DIAGNOSTICS=false`). Ενεργά → toasts εκκίνησης (βάση, τρόφιμα, φωτογραφία, Krikri), toast ανά στάδιο φωτογραφίας
   (`device()` από CameraView, `server()` από τα `diagnostics` της απάντησης), toast για Krikri στο feedback και για
   τα στάδια του `/ask`, και κουμπί γωνίας `DiagnosticsPanel`.
+- **DevPanel** (2026-12-22): κουμπί «Dev» κάτω δεξιά, μόνο στο `npm run dev` ή με `DIAGNOSTICS=true`, ποτέ στην κονσόλα.
+  Συρτάρι δεξιά (`BottomSheet placement="drawer"`, η παλιά θέση του M01, που είναι πια modal στο expanded) με κουμπιά
+  που αλλάζουν μόνο την κατάσταση του frontend: καταστάσεις και emotes του Ταπ (save «πέφτει το φαγητό», clumsy,
+  newCard, bye, empty, waiting, offline), «Το γεύμα καταγράφηκε» (S11 με ενδεικτικές ομάδες, χωρίς αποθήκευση), νέο
+  μήνυμα Βοηθού, M01, M09, toasts, εκτός σύνδεσης, θέμα. Καμία κλήση στο API.
 - **Feature flags**: όλα στον server· το frontend τα ανιχνεύει από απαντήσεις, όχι από ρύθμιση:
   - `ASK_ENABLED=false` → `/ask` επιστρέφει 501 → `chat.disabled = true` → η ChatView δείχνει placeholder.
   - `DIAGNOSTICS` → 200/404 στο `/diagnostics`.
@@ -379,7 +380,7 @@ Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
   token μόνο στο sessionStorage, λάθος κωδικός, κλείδωμα, λήξη βήματος με 401 και με χρόνο, κλειδί παιδιού χωρίς
   αλλαγή)· συνεδρία (επαναφορά, προειδοποίηση και έξοδος στη λήξη, 401 → έξοδος, Έξοδος)· ρόλοι (φύλακας, πλοήγηση
   oncall / pi)· A01 (κωδικός + κατηγορία, φίλτρα, σελίδες, ανανέωση 60 s)· A02 (μόνο ρόλος στο χρονολόγιο, «Ανέλαβα»,
-  «Κλείσιμο», κλιμάκωση)· A05 «Άρση»· κανένα στατικό import ή κείμενο της κονσόλας στην εφαρμογή του παιδιού.
+  «Κλείσιμο», κλιμάκωση)· A06 ανάκληση· κανένα στατικό import ή κείμενο της κονσόλας στην εφαρμογή του παιδιού.
 - `client.test.ts`: Bearer, JSON / raw JPEG, 401 → M09, 403 study_ended / not_yet_available, 429 Retry-After,
   timeout / offline → status 0, 204.
 - `stores.test.ts`: auth (login, logout, expire), meals (cache, offline, clear), log (εικόνα ξεχνιέται), queue (σειρά,
@@ -388,17 +389,24 @@ Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
 - `mealDelete.test.ts`: διαγραφή μόνο σήμερα, τρόφιμο / τελευταίο τρόφιμο, 409 meal_locked, 404, offline, ουρά,
   πλήρης ημέρα που ξαναγίνεται μη πλήρης (από το `/days`).
 - `serviceMessages.test.ts`: 503 → detail → κείμενο.
-- `withdraw.test.ts` (mount): μορφή κλειδιού· βήμα 1 («Όχι» με εστίαση, κλείνει χωρίς αίτημα), βήμα 2 στο ίδιο πλαίσιο,
-  κουμπί μόνο με έγκυρη μορφή, `403 key_mismatch`, `429`, εκτός σύνδεσης, επιτυχία → κανένα `pyramid.*` στη συσκευή.
 - `localData.test.ts`: M09 σβήνει cache και κρατά ουρά, ίδιος / άλλος συμμετέχων, χθεσινή ανατροφοδότηση κρυφή.
 - `cleanups.test.ts`: χρώματα avatars από tokens, παλιές προτιμήσεις.
-- `chatStore.test.ts` (5): χαιρετισμός, απάντηση με πηγή, suggestions, 501/429/503 (busy / μη διαθέσιμος), timeout και offline.
+- `chatStore.test.ts` (5): χαιρετισμός, απάντηση με πηγή (στην οθόνη πίσω από κουμπί «i», `mascotChat.test.ts`), suggestions, 501/429/503 (busy / μη διαθέσιμος), timeout και offline.
 - `faceGate.test.ts`: κοινές παράμετροι με τον server, δύο κλίμακες, φόρτωση μία φορά μετά το food gate, fail-closed
   (sha256, offline → retry), μηδενισμός εισόδων, `pillowBilinear` = Pillow.
 - `foodGate.test.ts`: `preprocess`, φόρτωση/sha256/timeout/session failure, pin = αντίγραφο git, χωρίς console,
   ανοχή σκορ σε σχέση με τον server.
 - `yunet.test.ts` (27): decode σε γνωστές απαντήσεις, fail-closed, `makeInput`, ονόματα εξόδων· golden tests με
   `~/datasets/face_gate_golden` (ίδια απόφαση με cv2/server).
+- `mascot.test.ts` (mount): `shouldBeClumsy(rng)` (υπογραφή, συχνότητα 1/6 με seed), ίδια αντίδραση για κάθε φαγητό,
+  εικονίδια (διακριτά, ≤ 3, σειρά καταλόγου), σώμα σταθερό σε όλες τις καταστάσεις, χρονισμοί save / αδέξιος / υπόλοιπες,
+  skip, μειωμένη κίνηση (και `change`), aria-hidden, χωρίς ήχο ή νέα εξάρτηση.
+- `mascotEmotes.test.ts` (mount): peek, cooldown 2 s, ζάλη, σσσ, μπάλα 1/50, μάτια με hover, κανένα emote σε one-shot /
+  μειωμένη κίνηση / σήμα, καμία κλήση δικτύου, αποθήκευση ή αλλαγή store.
+- `mascotPlacement.test.ts` (mount): S11 (ομάδες σε σειρά καταλόγου, πλοήγηση χωρίς αναμονή), S04 κενή μέρα, S07, S20α,
+  S19· ο Ταπ εισάγεται μόνο από τις εγκεκριμένες οθόνες, ποτέ σε HelpSheet, ανάκληση, είσοδο, κονσόλα.
+- `mascotChat.test.ts` (mount): S13 σήμα + «Ταπ · βοηθός PYRAMID», ετικέτα AI, χαιρετισμός, μπάρα (κείμενο, αντίθεση
+  ≥ 4.5:1 και στα δύο θέματα), placeholder, σκέψη, `support` / `sensitive` χωρίς Ταπ.
 - `sw.test.ts`: precache του app shell (`/app`, όχι `/`), εκκίνηση εκτός σύνδεσης, διάρκεια ζωής caches, sha256
   μοντέλων, έκδοση ORT, metadata μόνο στο SHELL, `/api/` ποτέ (ούτε `/api/v1/admin/*`, `/api/v1/auth/staff/*` και η σελίδα `/admin`).
 

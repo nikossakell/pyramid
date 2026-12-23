@@ -254,7 +254,7 @@ onBeforeUnmount(() => { if (unlockTimer) clearTimeout(unlockTimer); stopTimers()
 .codecard__label { font-weight: 700; font-size: calc(14px * var(--text-scale)); }
 .otp { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; cursor: text; }
 .otp__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; font-size: 16px; cursor: text; }
-.otp__box { height: 60px; border-radius: 14px; background: #fff; color: var(--color-text); border: 2px solid transparent;
+.otp__box { height: 60px; border-radius: 14px; background: #fff; color: var(--color-on-primary); /* λευκό κουτί σε κάθε θέμα: σκούρα ψηφία και στο dark */ border: 2px solid transparent;
   display: flex; align-items: center; justify-content: center; font: 700 calc(28px * var(--text-scale)) / 1 var(--font-body);
   font-variant-numeric: tabular-nums; transition: border-color .12s, box-shadow .12s; }
 .otp__box--active { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.35); }

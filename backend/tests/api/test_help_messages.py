@@ -144,7 +144,8 @@ def test_withdrawal_deletes_the_messages():
         h = login(c, key)
         c.post(HELP, headers=h, json={"token": support_token(c, h), "text": CHILD_TEXT})
         assert len(rows(app, HelpMessage)) == 1
-        assert c.post("/api/v1/me/withdraw", headers=h, json={"access_key": key}).status_code == 204
+        pi = admin_headers(app, "pi")
+        assert c.post(f"/api/v1/admin/participants/{p.id}/withdraw", headers=pi).status_code == 200
     assert rows(app, HelpMessage) == [] and [a.participant_id for a in rows(app, Alert)] == [None]
     app.state.engine.dispose()
 

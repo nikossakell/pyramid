@@ -8,7 +8,7 @@ import { ApiError } from '@/api/client'
 const api = vi.hoisted(() => ({ login: vi.fn(), ask: vi.fn(), help: vi.fn(), updateMe: vi.fn() }))
 vi.mock('@/api/auth', () => ({ login: api.login }))
 vi.mock('@/api/ask', () => ({ askQuestion: api.ask, QUESTION_MAX_LENGTH: 300, ASK_TIMEOUT_MS: 300_000 }))
-vi.mock('@/api/me', () => ({ sendHelpMessage: api.help, getMe: vi.fn(), updateMe: api.updateMe, withdraw: vi.fn() }))
+vi.mock('@/api/me', () => ({ sendHelpMessage: api.help, getMe: vi.fn(), updateMe: api.updateMe }))
 vi.mock('@/api/diagnostics', () => ({ getDiagnostics: vi.fn() }))
 
 import { useAuthStore } from '@/stores/auth'

@@ -1,24 +1,27 @@
 # Consent withdrawal = account deletion
 
-Decision 2026-12-13 (`docs/decisions/2026-12-13_withdrawal_and_audit.txt`). A participant can withdraw consent from
-the app; this deletes the account and the study data. Withdrawal through the research team stays possible
-(`POST /admin/participants/{id}/deactivate` only deactivates; data are kept).
+Decision 2026-12-13 (`docs/decisions/2026-12-13_withdrawal_and_audit.txt`), changed on 2026-12-22
+(`docs/decisions/2026-12-22_withdrawal_console_sources_166.txt`): **only the Principal Investigator withdraws a
+participant, by hand, from the researcher console.** The child's app has no withdrawal button, dialog or endpoint any
+more. Withdrawal deletes the account and the study data. (`POST /admin/participants/{id}/deactivate` still exists: it
+only deactivates and keeps the data.)
 
 ## Flow
 
-1. Profile → «Ρυθμίσεις» → «Ανάκληση συγκατάθεσης και διαγραφή λογαριασμού» (`WithdrawDialog`).
-2. Step 1: «Είστε σίγουρος/η;» (irreversible, all app data deleted, the research team is the alternative); «Όχι» has
-   the focus.
-3. Step 2: the child types the access key again. Online only.
-4. `POST /api/v1/me/withdraw {access_key}` with the child's JWT. The key's HMAC must equal the participant's
-   `key_hmac` (same code as login). Wrong key: `403 {"detail": "key_mismatch"}`, counted in the login failure limit
-   per IP (`LOGIN_MAX_FAILURES` / `LOGIN_WINDOW_MINUTES`, then `429` for withdraw and login).
-5. `204`: the app removes every `pyramid.*` key from localStorage (token, offline queue, cache, preferences, flags)
-   and shows `/withdrawn` («Η συμμετοχή σου σταμάτησε…»), with no way back into the app.
+1. The child or the parent asks the research team (M10 «Πώς σταματάω τη συμμετοχή» says the team deletes the account;
+   the app cannot).
+2. Console → «Ανακλήσεις» (A06, role `pi`) → «Χειροκίνητη ανάκληση και διαγραφή»: the participant code (suggested from
+   `GET /admin/participants`), a tick that the request exists and the code is the right child's, then a final browser
+   confirmation that repeats the code.
+3. `POST /api/v1/admin/participants/{id}/withdraw` with the console token. `200 {participant_id, withdrawn_at}`;
+   unknown code `404 not_found`; already withdrawn `409 already_withdrawn` (after a restore, use
+   `make apply-withdrawals`, below); role `oncall` `403`.
+4. The console reminds the PI to destroy the name ↔ code mapping and the forms. The child's next request returns
+   `401` (session expired, M09) and the key no longer logs in.
 
 ## What is deleted (one transaction, `app/services/withdrawal_service.py`)
 
-1. `audit_log` gets `consent_withdrawn` (participant_id, ts; empty payload).
+1. `audit_log` gets `consent_withdrawn` (participant_id, ts; payload `{staff_id}` only, for accountability).
 2. `withdrawals` gets (participant_id, withdrawn_at). No other columns, no foreign key.
 3. Hard delete of the participant's rows in `meal_items` (soft-deleted ones too), `meals`, `day_status`,
    `feedback_records`, `card_drops`, `help_messages` (the child's messages to the team, decision 2026-12-14), and the
@@ -39,7 +42,7 @@ Afterwards every token of the participant returns `401` (the row is gone), and t
   `feedback_presented` / `feedback_generation` / `feedback_unavailable` (message keys, rule ids, text hashes),
   `cards_dropped` / `card_opened`, `ask` (question length, retrieved chunk ids), `alert_created` /
   `alert_status_changed` (**alert_id**: links the unlinked alert back to the pseudonym), `participant_deactivated`,
-  `withdraw_key_mismatch`, `consent_withdrawn`. No free text, image or key in any of them.
+  `withdraw_key_mismatch` (only rows from before 2026-12-22), `consent_withdrawn`. No free text, image or key in any of them.
 - `alerts` (unlinked) and `alert_events`.
 - `withdrawals` (pseudonym and time).
 - On paper / with the Principal Investigator: the name ↔ code mapping and the forms. `GET /admin/withdrawals` lists

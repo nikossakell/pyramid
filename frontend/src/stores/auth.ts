@@ -6,13 +6,12 @@
  * Άλλο παιδί στην ίδια συσκευή (π.χ. αδέρφια, 2026-12-14): με την Έξοδο, και με κάθε είσοδο συμμετέχοντα διαφορετικού
  * από τον προηγούμενο (`sub`, και μετά από λήξη ή ανανέωση: queue.owner), σβήνει η μνήμη του προηγούμενου: συνομιλία
  * του Βοηθού, προφίλ και «αγαπημένο φαγητό», πρόχειρη καταγραφή (forgetChild).
- * Ανάκληση συγκατάθεσης (POST /me/withdraw, Απόφαση 2026-12-13): μετά το 204 σβήνει ΟΛΑ τα δεδομένα της συσκευής
- * (κάθε κλειδί `pyramid.*` του localStorage: token, ουρά, cache, προτιμήσεις, σημάδια) και τη μνήμη των stores.
+ * Ανάκληση συγκατάθεσης: ΟΧΙ από την εφαρμογή (2026-12-22)· την κάνει ο Κύριος Ερευνητής από την κονσόλα. Μετά από αυτήν
+ * κάθε token του παιδιού δίνει 401 (→ expire, M09) και το κλειδί δεν μπαίνει.
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as authApi from '@/api/auth'
-import { withdraw as withdrawApi } from '@/api/me'
 import { useChatStore } from '@/stores/chat'
 import { useMeStore } from '@/stores/me'
 import { useMealsStore } from '@/stores/meals'
@@ -27,18 +26,6 @@ const ONBOARDED_KEY = 'pyramid.onboarded'
 function read(key: string): string | null {
   try { return localStorage.getItem(key) } catch { return null }
 }
-/** Σβήνει κάθε κλειδί `pyramid.*` του localStorage. */
-export function wipeDeviceData(): void {
-  try {
-    const keys: string[] = []
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)
-      if (k && k.startsWith('pyramid.')) keys.push(k)
-    }
-    for (const k of keys) localStorage.removeItem(k)
-  } catch { /* private mode */ }
-}
-
 function write(key: string, value: string | null): void {
   try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value) } catch { /* private mode */ }
 }
@@ -95,20 +82,10 @@ export const useAuthStore = defineStore('auth', () => {
     sessionExpired.value = true
   }
 
-  /** Ανάκληση: στέλνει το κλειδί (μόνο με σύνδεση)· σφάλματα (403 key_mismatch, 429, offline) περνούν στον καλούντα
-   *  και τίποτα δεν σβήνεται. Επιτυχία: έξοδος και καθάρισμα όλων των δεδομένων της συσκευής. */
-  async function withdraw(accessKey: string): Promise<void> {
-    await withdrawApi(accessKey.trim())
-    logout()
-    onboarded.value = false
-    sessionExpired.value = false
-    wipeDeviceData()
-  }
-
   function markOnboarded(): void {
     onboarded.value = true
     write(ONBOARDED_KEY, '1')
   }
 
-  return { token, isLoggedIn, onboarded, sessionExpired, login, logout, expire, withdraw, markOnboarded }
+  return { token, isLoggedIn, onboarded, sessionExpired, login, logout, expire, markOnboarded }
 })
