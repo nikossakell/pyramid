@@ -1,0 +1,1250 @@
+[
+ {
+  "level": 1,
+  "rate": 1,
+  "band": [
+   0.95,
+   1
+  ],
+  "deck": [
+   "yogurt",
+   "olives",
+   "feta"
+  ]
+ },
+ {
+  "level": 2,
+  "rate": 1,
+  "band": [
+   0.95,
+   1
+  ],
+  "deck": [
+   "yogurt",
+   "olives",
+   "feta"
+  ]
+ },
+ {
+  "level": 3,
+  "rate": 1,
+  "band": [
+   0.95,
+   1
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives"
+  ]
+ },
+ {
+  "level": 4,
+  "rate": 1,
+  "band": [
+   0.95,
+   1
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives"
+  ]
+ },
+ {
+  "level": 5,
+  "rate": 0.8333333333333334,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "onion"
+  ]
+ },
+ {
+  "level": 6,
+  "rate": 0.8583333333333333,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "onion"
+  ]
+ },
+ {
+  "level": 7,
+  "rate": 0.8,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "onion"
+  ]
+ },
+ {
+  "level": 8,
+  "rate": 0.8,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "pomegranate"
+  ]
+ },
+ {
+  "level": 9,
+  "rate": 0.8666666666666667,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "pomegranate"
+  ]
+ },
+ {
+  "level": 10,
+  "rate": 0.8583333333333333,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "pomegranate"
+  ]
+ },
+ {
+  "level": 11,
+  "rate": 0.925,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "tomato",
+   "feta",
+   "chickpeas",
+   "pomegranate"
+  ]
+ },
+ {
+  "level": 12,
+  "rate": 0.6583333333333333,
+  "band": [
+   0.62,
+   0.77
+  ],
+  "deck": [
+   "yogurt",
+   "tomato",
+   "feta",
+   "chickpeas",
+   "pomegranate"
+  ]
+ },
+ {
+  "level": 13,
+  "rate": 0.7416666666666667,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "tomato",
+   "feta",
+   "chickpeas",
+   "pomegranate"
+  ]
+ },
+ {
+  "level": 14,
+  "rate": 0.75,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato"
+  ]
+ },
+ {
+  "level": 15,
+  "rate": 0.725,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "pomegranate"
+  ]
+ },
+ {
+  "level": 16,
+  "rate": 0.8166666666666667,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 17,
+  "rate": 0.6916666666666667,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 18,
+  "rate": 0.7583333333333333,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 19,
+  "rate": 0.7333333333333333,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 20,
+  "rate": 0.7416666666666667,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato"
+  ]
+ },
+ {
+  "level": 21,
+  "rate": 0.7083333333333334,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 22,
+  "rate": 0.7083333333333334,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "egg",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 23,
+  "rate": 0.7333333333333333,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "egg",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 24,
+  "rate": 0.7666666666666667,
+  "band": [
+   0.66,
+   0.82
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "egg",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 25,
+  "rate": 0.6416666666666667,
+  "band": [
+   0.58,
+   0.74
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 26,
+  "rate": 0.625,
+  "band": [
+   0.58,
+   0.74
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 27,
+  "rate": 0.5916666666666667,
+  "band": [
+   0.58,
+   0.74
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "sardines"
+  ]
+ },
+ {
+  "level": 28,
+  "rate": 0.6666666666666666,
+  "band": [
+   0.58,
+   0.74
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 29,
+  "rate": 0.8916666666666667,
+  "band": [
+   0.76,
+   0.9
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 30,
+  "rate": 0.8333333333333334,
+  "band": [
+   0.76,
+   0.9
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 31,
+  "rate": 0.7333333333333333,
+  "band": [
+   0.76,
+   0.9
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 32,
+  "rate": 0.825,
+  "band": [
+   0.76,
+   0.9
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 33,
+  "rate": 0.75,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "apple",
+   "halloumi",
+   "corn",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 34,
+  "rate": 0.7833333333333333,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "apple",
+   "halloumi",
+   "corn",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 35,
+  "rate": 0.775,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "apple",
+   "halloumi",
+   "corn",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 36,
+  "rate": 0.7833333333333333,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "octopus",
+   "halloumi",
+   "apple",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 37,
+  "rate": 0.85,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "octopus",
+   "halloumi",
+   "apple",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 38,
+  "rate": 0.7583333333333333,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "octopus",
+   "halloumi",
+   "apple",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 39,
+  "rate": 0.7833333333333333,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "orange",
+   "halloumi",
+   "octopus",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 40,
+  "rate": 0.6833333333333333,
+  "band": [
+   0.58,
+   0.74
+  ],
+  "deck": [
+   "yogurt",
+   "orange",
+   "halloumi",
+   "octopus",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 41,
+  "rate": 0.6833333333333333,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "orange",
+   "halloumi",
+   "octopus",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 42,
+  "rate": 0.6083333333333333,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "mandarin",
+   "halloumi",
+   "orange"
+  ]
+ },
+ {
+  "level": 43,
+  "rate": 0.725,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "mandarin",
+   "halloumi",
+   "orange",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 44,
+  "rate": 0.7,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 45,
+  "rate": 0.6583333333333333,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 46,
+  "rate": 0.5833333333333334,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 47,
+  "rate": 0.625,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 48,
+  "rate": 0.7,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin"
+  ]
+ },
+ {
+  "level": 49,
+  "rate": 0.675,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 50,
+  "rate": 0.6916666666666667,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 51,
+  "rate": 0.6666666666666666,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 52,
+  "rate": 0.6916666666666667,
+  "band": [
+   0.58,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 53,
+  "rate": 0.6333333333333333,
+  "band": [
+   0.52,
+   0.7
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 54,
+  "rate": 0.6416666666666667,
+  "band": [
+   0.52,
+   0.7
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 55,
+  "rate": 0.6333333333333333,
+  "band": [
+   0.52,
+   0.7
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 56,
+  "rate": 0.5666666666666667,
+  "band": [
+   0.52,
+   0.7
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 57,
+  "rate": 0.85,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 58,
+  "rate": 0.7916666666666666,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 59,
+  "rate": 0.7833333333333333,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 60,
+  "rate": 0.8,
+  "band": [
+   0.7,
+   0.85
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 61,
+  "rate": 0.7416666666666667,
+  "band": [
+   0.64,
+   0.8
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 62,
+  "rate": 0.8083333333333333,
+  "band": [
+   0.64,
+   0.8
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 63,
+  "rate": 0.8166666666666667,
+  "band": [
+   0.64,
+   0.8
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 64,
+  "rate": 0.6583333333333333,
+  "band": [
+   0.64,
+   0.8
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 65,
+  "rate": 0.7083333333333334,
+  "band": [
+   0.64,
+   0.8
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 66,
+  "rate": 0.6666666666666666,
+  "band": [
+   0.64,
+   0.8
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 67,
+  "rate": 0.675,
+  "band": [
+   0.64,
+   0.8
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 68,
+  "rate": 0.5833333333333334,
+  "band": [
+   0.54,
+   0.7
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 69,
+  "rate": 0.6666666666666666,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 70,
+  "rate": 0.5583333333333333,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken"
+  ]
+ },
+ {
+  "level": 71,
+  "rate": 0.6,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 72,
+  "rate": 0.55,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 73,
+  "rate": 0.6916666666666667,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 74,
+  "rate": 0.6,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ]
+ },
+ {
+  "level": 75,
+  "rate": 0.5166666666666667,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ]
+ },
+ {
+  "level": 76,
+  "rate": 0.6,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken"
+  ]
+ },
+ {
+  "level": 77,
+  "rate": 0.5583333333333333,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ]
+ },
+ {
+  "level": 78,
+  "rate": 0.5333333333333333,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ]
+ },
+ {
+  "level": 79,
+  "rate": 0.6916666666666667,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ]
+ },
+ {
+  "level": 80,
+  "rate": 0.5666666666666667,
+  "band": [
+   0.5,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ]
+ },
+ {
+  "level": 81,
+  "rate": 0.5833333333333334,
+  "band": [
+   0.45,
+   0.64
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ]
+ },
+ {
+  "level": 82,
+  "rate": 0.5166666666666667,
+  "band": [
+   0.45,
+   0.64
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ]
+ },
+ {
+  "level": 83,
+  "rate": 0.5333333333333333,
+  "band": [
+   0.45,
+   0.64
+  ],
+  "deck": [
+   "yogurt",
+   "souvlaki",
+   "halloumi",
+   "shrimp",
+   "salmon"
+  ]
+ },
+ {
+  "level": 84,
+  "rate": 0.5666666666666667,
+  "band": [
+   0.45,
+   0.64
+  ],
+  "deck": [
+   "yogurt",
+   "souvlaki",
+   "halloumi",
+   "shrimp",
+   "salmon"
+  ]
+ }
+]

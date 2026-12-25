@@ -1,0 +1,1341 @@
+[
+ {
+  "level": 1,
+  "rate": 1,
+  "band": [
+   0.95,
+   1
+  ],
+  "deck": [
+   "yogurt",
+   "olives",
+   "feta"
+  ],
+  "cardLevel": 1
+ },
+ {
+  "level": 2,
+  "rate": 1,
+  "band": [
+   0.95,
+   1
+  ],
+  "deck": [
+   "yogurt",
+   "olives",
+   "feta"
+  ],
+  "cardLevel": 1.03
+ },
+ {
+  "level": 3,
+  "rate": 1,
+  "band": [
+   0.95,
+   1
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives"
+  ],
+  "cardLevel": 1.07
+ },
+ {
+  "level": 4,
+  "rate": 1,
+  "band": [
+   0.95,
+   1
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "onion"
+  ],
+  "cardLevel": 1.1
+ },
+ {
+  "level": 5,
+  "rate": 0.85,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "onion"
+  ],
+  "cardLevel": 1.23
+ },
+ {
+  "level": 6,
+  "rate": 0.8375,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "chickpeas",
+   "feta",
+   "olives",
+   "pomegranate"
+  ],
+  "cardLevel": 1.35
+ },
+ {
+  "level": 7,
+  "rate": 1,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "tomato",
+   "feta",
+   "chickpeas",
+   "pomegranate"
+  ],
+  "cardLevel": 1.48
+ },
+ {
+  "level": 8,
+  "rate": 0.175,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "pomegranate"
+  ],
+  "cardLevel": 1.6
+ },
+ {
+  "level": 9,
+  "rate": 0.8875,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "pomegranate"
+  ],
+  "cardLevel": 1.75
+ },
+ {
+  "level": 10,
+  "rate": 0.1375,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "sardines"
+  ],
+  "cardLevel": 1.9
+ },
+ {
+  "level": 11,
+  "rate": 0.375,
+  "band": [
+   0.8,
+   0.92
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "sardines"
+  ],
+  "cardLevel": 2.05
+ },
+ {
+  "level": 12,
+  "rate": 0.25,
+  "band": [
+   0.6,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "feta",
+   "tomato",
+   "sardines"
+  ],
+  "cardLevel": 2.2
+ },
+ {
+  "level": 13,
+  "rate": 0.35,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "egg",
+   "tomato",
+   "sardines"
+  ],
+  "cardLevel": 2.3
+ },
+ {
+  "level": 14,
+  "rate": 0.6125,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "egg",
+   "tomato",
+   "sardines"
+  ],
+  "cardLevel": 2.4
+ },
+ {
+  "level": 15,
+  "rate": 0.3,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "sardines"
+  ],
+  "cardLevel": 2.5
+ },
+ {
+  "level": 16,
+  "rate": 0.0375,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "sardines"
+  ],
+  "cardLevel": 2.6
+ },
+ {
+  "level": 17,
+  "rate": 0,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ],
+  "cardLevel": 2.7
+ },
+ {
+  "level": 18,
+  "rate": 0.5,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ],
+  "cardLevel": 2.8
+ },
+ {
+  "level": 19,
+  "rate": 0.125,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ],
+  "cardLevel": 2.85
+ },
+ {
+  "level": 20,
+  "rate": 0,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ],
+  "cardLevel": 2.9
+ },
+ {
+  "level": 21,
+  "rate": 0.4625,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "corn",
+   "halloumi",
+   "tomato",
+   "watermelon"
+  ],
+  "cardLevel": 2.95
+ },
+ {
+  "level": 22,
+  "rate": 0.575,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "apple",
+   "halloumi",
+   "corn",
+   "watermelon"
+  ],
+  "cardLevel": 3
+ },
+ {
+  "level": 23,
+  "rate": 0.425,
+  "band": [
+   0.74,
+   0.87
+  ],
+  "deck": [
+   "yogurt",
+   "apple",
+   "halloumi",
+   "corn",
+   "watermelon"
+  ],
+  "cardLevel": 3.05
+ },
+ {
+  "level": 24,
+  "rate": 0.025,
+  "band": [
+   0.6,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "octopus",
+   "halloumi",
+   "apple",
+   "watermelon"
+  ],
+  "cardLevel": 3.1
+ },
+ {
+  "level": 25,
+  "rate": 0.8875,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "octopus",
+   "halloumi",
+   "apple",
+   "watermelon"
+  ],
+  "cardLevel": 3.15
+ },
+ {
+  "level": 26,
+  "rate": 0.55,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "octopus",
+   "halloumi",
+   "apple",
+   "watermelon"
+  ],
+  "cardLevel": 3.2
+ },
+ {
+  "level": 27,
+  "rate": 0.7625,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "orange",
+   "halloumi",
+   "octopus",
+   "watermelon"
+  ],
+  "cardLevel": 3.25
+ },
+ {
+  "level": 28,
+  "rate": 0.7875,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "orange",
+   "halloumi",
+   "octopus",
+   "watermelon"
+  ],
+  "cardLevel": 3.3
+ },
+ {
+  "level": 29,
+  "rate": 0.4375,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "orange",
+   "halloumi",
+   "octopus",
+   "watermelon"
+  ],
+  "cardLevel": 3.35
+ },
+ {
+  "level": 30,
+  "rate": 0.5625,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "mandarin",
+   "halloumi",
+   "orange",
+   "watermelon"
+  ],
+  "cardLevel": 3.4
+ },
+ {
+  "level": 31,
+  "rate": 0.5375,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "mandarin",
+   "halloumi",
+   "orange",
+   "watermelon"
+  ],
+  "cardLevel": 3.45
+ },
+ {
+  "level": 32,
+  "rate": 0.55,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "mandarin",
+   "halloumi",
+   "orange",
+   "watermelon"
+  ],
+  "cardLevel": 3.5
+ },
+ {
+  "level": 33,
+  "rate": 0.5375,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.55
+ },
+ {
+  "level": 34,
+  "rate": 0.1625,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.6
+ },
+ {
+  "level": 35,
+  "rate": 0.3625,
+  "band": [
+   0.7,
+   0.84
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.65
+ },
+ {
+  "level": 36,
+  "rate": 0.0125,
+  "band": [
+   0.6,
+   0.75
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.7
+ },
+ {
+  "level": 37,
+  "rate": 0.2125,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.74
+ },
+ {
+  "level": 38,
+  "rate": 0.75,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.78
+ },
+ {
+  "level": 39,
+  "rate": 0.75,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.83
+ },
+ {
+  "level": 40,
+  "rate": 0.45,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.87
+ },
+ {
+  "level": 41,
+  "rate": 0.8375,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.91
+ },
+ {
+  "level": 42,
+  "rate": 0.625,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.95
+ },
+ {
+  "level": 43,
+  "rate": 0.6375,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 3.99
+ },
+ {
+  "level": 44,
+  "rate": 0.5125,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 4.03
+ },
+ {
+  "level": 45,
+  "rate": 0.725,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 4.08
+ },
+ {
+  "level": 46,
+  "rate": 0.55,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "chicken",
+   "halloumi",
+   "mandarin",
+   "watermelon"
+  ],
+  "cardLevel": 4.12
+ },
+ {
+  "level": 47,
+  "rate": 0.725,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.16
+ },
+ {
+  "level": 48,
+  "rate": 0.2625,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.2
+ },
+ {
+  "level": 49,
+  "rate": 0.25,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.23
+ },
+ {
+  "level": 50,
+  "rate": 0.675,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.27
+ },
+ {
+  "level": 51,
+  "rate": 0.4625,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.3
+ },
+ {
+  "level": 52,
+  "rate": 0.2625,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.33
+ },
+ {
+  "level": 53,
+  "rate": 0.3,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.37
+ },
+ {
+  "level": 54,
+  "rate": 0.1875,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.4
+ },
+ {
+  "level": 55,
+  "rate": 0.2125,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.43
+ },
+ {
+  "level": 56,
+  "rate": 0.225,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.47
+ },
+ {
+  "level": 57,
+  "rate": 0.25,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.5
+ },
+ {
+  "level": 58,
+  "rate": 0.3625,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "watermelon"
+  ],
+  "cardLevel": 4.53
+ },
+ {
+  "level": 59,
+  "rate": 0.125,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.57
+ },
+ {
+  "level": 60,
+  "rate": 0.275,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.6
+ },
+ {
+  "level": 61,
+  "rate": 0,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.62
+ },
+ {
+  "level": 62,
+  "rate": 0.05,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.63
+ },
+ {
+  "level": 63,
+  "rate": 0.0375,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.65
+ },
+ {
+  "level": 64,
+  "rate": 0.0125,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.67
+ },
+ {
+  "level": 65,
+  "rate": 0.05,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.68
+ },
+ {
+  "level": 66,
+  "rate": 0.0875,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.7
+ },
+ {
+  "level": 67,
+  "rate": 0.0375,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.72
+ },
+ {
+  "level": 68,
+  "rate": 0.0125,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.73
+ },
+ {
+  "level": 69,
+  "rate": 0.0125,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.75
+ },
+ {
+  "level": 70,
+  "rate": 0,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.77
+ },
+ {
+  "level": 71,
+  "rate": 0.1875,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.78
+ },
+ {
+  "level": 72,
+  "rate": 0.1125,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.8
+ },
+ {
+  "level": 73,
+  "rate": 0.2375,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.82
+ },
+ {
+  "level": 74,
+  "rate": 0.2375,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.83
+ },
+ {
+  "level": 75,
+  "rate": 0.1375,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.85
+ },
+ {
+  "level": 76,
+  "rate": 0.25,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.87
+ },
+ {
+  "level": 77,
+  "rate": 0.175,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.88
+ },
+ {
+  "level": 78,
+  "rate": 0.325,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.9
+ },
+ {
+  "level": 79,
+  "rate": 0.325,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.92
+ },
+ {
+  "level": 80,
+  "rate": 0.425,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.93
+ },
+ {
+  "level": 81,
+  "rate": 0.2375,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.95
+ },
+ {
+  "level": 82,
+  "rate": 0.2875,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.97
+ },
+ {
+  "level": 83,
+  "rate": 0.1,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "shrimp",
+   "halloumi",
+   "chicken",
+   "salmon"
+  ],
+  "cardLevel": 4.98
+ },
+ {
+  "level": 84,
+  "rate": 0,
+  "band": [
+   0.48,
+   0.68
+  ],
+  "deck": [
+   "yogurt",
+   "souvlaki",
+   "halloumi",
+   "shrimp",
+   "salmon"
+  ],
+  "cardLevel": 5
+ }
+]
