@@ -19,6 +19,7 @@ service of `docker-compose.yml`). Schema = SQLAlchemy models in `backend/app/db/
 | 011 | `alert_notifications` (email outbox for alerts) |
 | 012 | `help_messages` (child message to the research team), `alert_reads` (read / unread per console account); event `help_message`, email kind `help_message` (decision 2026-12-14) |
 | 013 | `participants.favourite_food_id` (decision 2026-12-17) |
+| 014 | `card_drops.cards` and nullable `card_drops.tier`: one card pack per day (decision 2026-12-25) |
 
 Retention classes:
 
@@ -46,7 +47,7 @@ for alert notifications live only in the settings (`ALERT_EMAIL_TO`), never in t
 | `meal_items` | id (UUID), meal_id, position, food_id, portion, grams, ai_suggested, deleted_at | `meal_service`; `DELETE /meals/{id}/items/{item_id}` (soft, today only). `Meal.items` = only rows with `deleted_at IS NULL` | as above. Every `food_id` here, soft-deleted rows included, is frozen: `make seed` refuses a `foods.csv` without it | Study data | 001, 006 |
 | `day_status` | id, participant_id, day, completed, completed_at, completed_by | `POST /days/{day}/complete`; nightly job in `auto` mode | `GET /days`, rule engine (complete days), cards | Study data | 001, 003 |
 | `feedback_records` | id, participant_id, as_of, engine_audit, presented, created_at | `feedback_service` (`GET /feedback/today`, Krikri in the background) | `feedback_service` (reuse) | Study data | 001 |
-| `card_drops` | id, participant_id, day, rule_id, rule_version, tier, reason, opened_at, created_at | nightly job (`card_service`); `POST /cards/{id}/open` | `GET /cards` | Study data | 001 |
+| `card_drops` | id, participant_id, day, rule_id, rule_version, tier (NULL for packs), cards (JSON list with one card id; `[]` = empty pack, NULL = drop from before packs), reason, opened_at, created_at | nightly job (`card_service`); `POST /cards/{id}/open` | `GET /cards`, `GET /game/state` | Study data | 001, 014 |
 | `alerts` | id, participant_id (NULL after the participant withdrew), kind, category, severity (high/medium), source (manual/auto), blocks_feedback, status, note (one staff note, never child text), created_at, updated_at | `scripts/create_alert.py`, automatic risk check (`risk_alerts`, only with `RISK_AUTO_ALERTS_ENABLED`), console status change / escalation (`alert_service`); `participant_id` set to NULL on withdrawal | feedback (open alert with `blocks_feedback` silences messages), console | Study data | 001, 007, 010 |
 | `alert_events` | id, alert_id, event (created, status_changed, note_updated, repeat_signal, escalated, help_message), from_status, to_status, actor_role (pi/oncall/system; never a label or staff_id), count (repeat_signal only), at | `alert_service` | console alert timeline | Audit | 004, 010 |
 | `alert_notifications` | id, alert_id (NULL for the daily summary), kind (new/reminder/daily_summary/help_message), status (pending/sent/failed/skipped), attempts, last_error (exception type and SMTP code only), created_at, sent_at | `alert_service` (new), `app/jobs/alert_notifications.py` (reminders, summary, sending) | the email job; counts in `/admin/system-status` | Operational | 011 |

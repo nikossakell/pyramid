@@ -217,7 +217,8 @@ def test_last_study_day_has_access_and_the_next_day_does_not(app, db):
         assert r.status_code == 403 and r.json() == STUDY_ENDED
         stale = {"Authorization": f"Bearer {token}"}                             # token από πριν το τέλος
         for method, url in (("get", "/api/v1/me"), ("get", "/api/v1/meals"), ("get", "/api/v1/feedback/today"),
-                            ("get", "/api/v1/cards"), ("get", "/api/v1/foods/search"), ("get", "/api/v1/days"),
+                            ("get", "/api/v1/cards"), ("get", "/api/v1/game/state"), ("get", "/api/v1/foods/search"),
+                            ("get", "/api/v1/days"),
                             ("post", "/api/v1/meals/text"), ("post", "/api/v1/ask")):
             r = getattr(client, method)(url, headers=stale)
             assert r.status_code == 403 and r.json() == STUDY_ENDED, url

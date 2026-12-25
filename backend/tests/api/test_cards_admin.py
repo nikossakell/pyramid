@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from rule_engine.card_rules import CARD_SETS
+
 from app.core.clock import utcnow
 from app.db.models import Alert, AlertEvent, AuditLog, CardDrop, DayStatus, JobRun, Meal, MealItem, Participant, Staff
 from app.jobs import daily_card_drops
@@ -40,13 +42,12 @@ def test_card_job_is_idempotent_and_only_for_active_intervention(app, db):
             add_day(db, p.id, DAY - timedelta(days=k))
 
     first = run_card_drops(db, catalog, DAY)
-    assert first == {"day": DAY.isoformat(), "participants": 1, "new_cards": 3}
-    rules = sorted(c.rule_id for c in db.query(CardDrop).filter_by(participant_id=a.id))
-    # 4 υποψήφιες (LOG, DAY, VAR, STR-03)· MAX_CARDS_PER_DAY = 3 κρατά τις σπανιότερες και την πρώτη κοινή
-    assert rules == ["C-LOG-01", "C-STR-03", "C-VAR-01"]
-    assert run_card_drops(db, catalog, DAY)["new_cards"] == 0      # δεύτερη εκτέλεση: καμία διπλή κάρτα
-    assert db.query(CardDrop).count() == 3
-    assert db.query(CardDrop).filter(CardDrop.participant_id.in_([control.id, inactive.id])).count() == 0
+    pack = db.query(CardDrop).one()                                # ένα πακέτο, μόνο για τον ενεργό της παρέμβασης
+    assert (pack.participant_id, pack.day, pack.rule_id, pack.rule_version, pack.tier) == (a.id, DAY, "PACK-01", "0.4", None)
+    assert first == {"day": DAY.isoformat(), "participants": 1, "new_packs": 1, "new_cards": len(pack.cards)}
+    assert pack.reason.startswith("meals=1 groups=4")              # όσπρια, γαλακτοκομικά, φρούτο, λαχανικό
+    assert run_card_drops(db, catalog, DAY)["new_packs"] == 0      # δεύτερη εκτέλεση: κανένα δεύτερο πακέτο
+    assert db.query(CardDrop).count() == 1
     assert db.query(AuditLog).filter_by(event="cards_dropped").count() == 1
 
 
@@ -59,7 +60,7 @@ def test_card_job_ignores_participants_whose_study_ended_before_the_day(app, db)
     for p in (last_day, ended):
         add_day(db, p.id, DAY)
     summary = run_card_drops(db, catalog, DAY, settings, utcnow())
-    assert summary["participants"] == 1 and summary["new_cards"] > 0
+    assert summary["participants"] == 1 and summary["new_packs"] == 1
     assert {c.participant_id for c in db.query(CardDrop)} == {last_day.id}
     add_day(db, last_day.id, DAY + timedelta(days=1))                                   # γεύμα μετά το τέλος (π.χ. seed)
     assert run_card_drops(db, catalog, DAY + timedelta(days=1), settings, utcnow())["participants"] == 0
@@ -88,7 +89,8 @@ def test_card_job_cli_prints_auto_completed_only_in_auto_mode(capsys, tmp_path):
         add_day(s, p.id, DAY, complete=False)
         add_day(s, p.id, DAY, complete=False)
     assert daily_card_drops.main(["--date", DAY.isoformat()], settings=settings) == 0
-    assert capsys.readouterr().out.strip() == f"day={DAY.isoformat()} participants=1 new_cards=3 auto_completed=1"
+    assert capsys.readouterr().out.strip() in [
+        f"day={DAY.isoformat()} participants=1 new_packs=1 new_cards=1 auto_completed=1"]
     with job_app.state.sessionmaker() as s:
         assert s.query(DayStatus).one().completed_by == "auto"
     job_app.state.engine.dispose()
@@ -111,9 +113,42 @@ def test_card_job_cli(app, db, capsys, tmp_path):
         assert daily_card_drops.main(["--date", DAY.isoformat()], settings=settings) == 0
     out = capsys.readouterr().out.strip().splitlines()
     # COMPLETE_DAY_MODE=auto (προεπιλογή από 2026-12-17): το job τυπώνει και πόσες ημέρες έκλεισε μόνο του
-    assert out == [f"day={DAY.isoformat()} participants=1 new_cards=3 auto_completed=0",
-                   f"day={DAY.isoformat()} participants=1 new_cards=0 auto_completed=0"]
+    assert out[0] in [f"day={DAY.isoformat()} participants=1 new_packs=1 new_cards=1 auto_completed=0"]
+    assert out[1:] == [f"day={DAY.isoformat()} participants=1 new_packs=0 new_cards=0 auto_completed=0"]
     job_app.state.engine.dispose()
+
+
+def test_every_child_gets_a_pack_every_day_and_empty_days_take_nothing(app, db):
+    """Κενές ημέρες: άδειο πακέτο. Ούτε μηδενίζουν ούτε μετρούν στο δίχτυ (5 άδεια με καταγραφή → το επόμενο έχει κάρτα)."""
+    p, _ = add_participant(app, enrollment_date=DAY - timedelta(days=60))
+    catalog = app.state.catalog_store.current()
+    days = [DAY - timedelta(days=b) for b in range(59, -1, -1)]
+    logged = set(days[::2])
+    for d in logged:
+        add_day(db, p.id, d, foods=("apple",), complete=False)
+    for d in days:
+        run_card_drops(db, catalog, d)
+    packs = db.query(CardDrop).filter_by(participant_id=p.id).order_by(CardDrop.day).all()
+    assert [x.day for x in packs] == days
+    assert all(not x.cards for x in packs if x.day not in logged)
+    mine = [x for x in packs if x.day in logged]
+    assert mine[0].cards[0] == "chickpeas"                        # πρώτη ημέρα καταγραφής: πάντα κάρτα
+    run = longest = 0
+    for x in mine:
+        run = 0 if x.cards else run + 1
+        longest = max(longest, run)
+    assert 0 < longest <= 5
+    got = [c for x in mine for c in x.cards]
+    assert len(got) == len(set(got)) and max(len(x.cards) for x in packs) == 1       # ποτέ διπλή, ποτέ δύο μαζί
+
+
+def test_a_full_collection_gets_no_more_packs(app, db):
+    p, _ = add_participant(app, enrollment_date=DAY - timedelta(days=60))
+    every = [c for group in CARD_SETS for c in group]
+    for i, c in enumerate(every):                                  # και κλειστά πακέτα μετρούν ως δικά του
+        db.add(CardDrop(participant_id=p.id, day=DAY - timedelta(days=40 - i), rule_id="PACK-01", rule_version="0.4", cards=[c], reason="t"))
+    add_day(db, p.id, DAY)
+    assert run_card_drops(db, app.state.catalog_store.current(), DAY)["new_packs"] == 0
 
 
 # ---------- /cards ----------
@@ -126,9 +161,10 @@ def test_cards_list_and_open_only_own(app, client, db):
     run_card_drops(db, app.state.catalog_store.current(), DAY)
     a_headers, b_headers = login(client, a_key), login(client, b_key)
 
-    cards = client.get("/api/v1/cards", headers=a_headers).json()
-    assert len(cards) == 3 and all(set(c) == {"id", "tier", "day", "opened"} for c in cards)   # LOG, DAY, VAR
-    assert all(c["opened"] is False and c["day"] == DAY.isoformat() for c in cards)
+    # Το GET μπορεί να φτιάξει και το χθεσινό πακέτο (ensure_yesterday_pack): εδώ μετρά μόνο της DAY.
+    cards = [c for c in client.get("/api/v1/cards", headers=a_headers).json() if c["day"] == DAY.isoformat()]
+    assert len(cards) == 1 and set(cards[0]) == {"id", "day", "opened", "cards"}
+    assert cards[0]["opened"] is False and cards[0]["day"] == DAY.isoformat() and cards[0]["cards"][0] == "chickpeas"
     assert_no_numbers(cards)
     card_id = cards[0]["id"]
     assert client.post(f"/api/v1/cards/{card_id}/open", headers=b_headers).status_code == 404   # όχι 403
@@ -490,13 +526,14 @@ def test_job_runs_and_last_card_job(admin, app, client, db):
     settings, catalog = app.state.settings, app.state.catalog_store.current()
     p, _ = add_participant(app, enrollment_date=DAY)
     add_day(db, p.id, DAY)
-    assert run_card_job(db, catalog, DAY, settings)["new_cards"] == 3
+    n = run_card_job(db, catalog, DAY, settings)["new_cards"]
+    assert n in (1, 2)                                                            # πρώτη ημέρα: πάντα κάρτα
     run = db.query(JobRun).one()
-    assert (run.job, run.day, run.status, run.count) == ("daily_card_drops", DAY, "ok", 3)
+    assert (run.job, run.day, run.status, run.count) == ("daily_card_drops", DAY, "ok", n)
     assert run.finished_at is not None and run.finished_at >= run.started_at
     last = client.get(STATUS, headers=admin).json()["services"]["last_card_job"]
     assert set(last) == {"day", "run_at", "finished_at", "status", "drops"}
-    assert (last["day"], last["status"], last["drops"]) == (DAY.isoformat(), "ok", 3)
+    assert (last["day"], last["status"], last["drops"]) == (DAY.isoformat(), "ok", n)
     assert last["run_at"].endswith(("Z", "+00:00"))
 
     run_card_job(db, catalog, DAY, settings)                                      # δεύτερη εκτέλεση: καμία νέα κάρτα

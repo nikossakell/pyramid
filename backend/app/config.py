@@ -102,6 +102,10 @@ class Settings(BaseSettings):
     COMPLETE_DAY_MODE: Literal["declared", "auto"] = "auto"       # ΠΡΟΣΧΕΔΙΟ
     AUTO_COMPLETE_MIN_MEALS: int = Field(2, ge=1, le=10)          # ΠΡΟΣΧΕΔΙΟ: ίδιο με τον ορισμό προσήλωσης
 
+    # Ώρα (APP_TIMEZONE) που είναι έτοιμο το πακέτο της χθεσινής ημέρας: το timer του παιχνιδιού μετρά ως αυτήν. Ίδια με το cron του
+    # daily_card_drops. Αν η εργασία δεν έτρεξε, το πακέτο φτιάχνεται στο πρώτο GET /cards μετά από αυτή την ώρα.
+    CARD_PACK_HOUR: int = Field(3, ge=0, le=23)                   # ΠΡΟΣΧΕΔΙΟ
+
     # --- ανατροφοδότηση ---
     EVALUATION_WINDOW_DAYS: int = Field(7, ge=3, le=28)   # ΠΡΟΣΧΕΔΙΟ: συνήθης πρόσληψη στις τελευταίες τόσες ημέρες
     # Krikri (προαιρετικό): χωρίς LLM_BASE_URL ΚΑΙ LLM_MODEL ο presenter δίνει μόνο τα σταθερά κείμενα.

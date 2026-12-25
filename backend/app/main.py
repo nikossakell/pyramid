@@ -19,7 +19,7 @@ from ai_pipeline.presentation.krikri_presenter import KrikriPresenter
 from ai_pipeline.text.krikri_client import OpenAICompatibleClient
 from rule_engine.data_loader import load_reference_values
 
-from app.api import admin, ask, auth, cards, days, diagnostics, feedback, foods, health, me, meals
+from app.api import admin, ask, auth, cards, days, diagnostics, feedback, foods, game, health, me, meals
 from app.api.docs import APP_VERSION, DESCRIPTION, SWAGGER_UI_PARAMETERS, TAGS, install_openapi
 from app.config import Settings, get_settings
 from app.core.clock import utcnow
@@ -108,7 +108,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     install_access_log(app)
     install_exception_handlers(app)
 
-    for module in (health, auth, me, foods, meals, days, feedback, cards, ask, admin):
+    for module in (health, auth, me, foods, meals, days, feedback, cards, game, ask, admin):
         app.include_router(module.router, prefix=API_PREFIX)
     if settings.diagnostics_enabled:            # μόνο ανάπτυξη: χωρίς DIAGNOSTICS το endpoint δεν υπάρχει καν (404)
         app.include_router(diagnostics.router, prefix=API_PREFIX)

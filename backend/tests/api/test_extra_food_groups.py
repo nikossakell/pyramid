@@ -74,7 +74,7 @@ def _run(app, menu, days=3):
             intake = {d["rule_id"]: d.get("research_values", {}).get("usual_intake")
                       for d in record.engine_audit["decisions"]}
             run_card_drops(db, app.state.catalog_store.current(), _today() - timedelta(days=1))
-            cards = sorted(c.rule_id for c in db.query(CardDrop).filter_by(participant_id=participant.id))
+            cards = sorted(c.reason for c in db.query(CardDrop).filter_by(participant_id=participant.id))
     return {"messages": [m["text"] for m in body["messages"]], "food_groups_today": body["food_groups_today"],
             "decisions": decisions, "cards": cards}, intake
 
