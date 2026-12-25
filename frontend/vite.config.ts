@@ -1,4 +1,4 @@
-import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite'
+import { defineConfig, searchForWorkspaceRoot, type Plugin, type Rollup } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { existsSync, readFileSync } from 'node:fs'
@@ -28,6 +28,23 @@ function ortVersion(): string {
   return JSON.parse(readFileSync(new URL('./node_modules/onnxruntime-web/package.json', import.meta.url), 'utf-8')).version
 }
 
+/** Fridge Fight: ό,τι χρειάζονται οι οθόνες του παιχνιδιού για να ανοίξουν εκτός σύνδεσης (chunks, CSS, atlas, SVG). Ξεκινά
+ *  από τα chunks των src/views/game/*.vue και ακολουθεί τα στατικά imports. Μπαίνει στο sw.js (precache-game). */
+function gameAssets(bundle: Rollup.OutputBundle): string[] {
+  const out = new Set<string>()
+  const add = (file: string): void => {
+    const c = bundle[file]
+    if (!c || c.type !== 'chunk' || out.has(file)) return
+    out.add(file)
+    c.viteMetadata?.importedCss.forEach((f) => out.add(f))
+    c.viteMetadata?.importedAssets.forEach((f) => out.add(f))
+    c.imports.forEach(add)
+  }
+  for (const [file, c] of Object.entries(bundle))
+    if (c.type === 'chunk' && /\/src\/views\/game\/[^/]+\.vue$/.test(c.facadeModuleId ?? '')) add(file)
+  return [...out].map((f) => `/${f}`).sort()
+}
+
 /** Το service worker (src/sw/sw.js) βγαίνει ως dist/sw.js με την έκδοση του build, ώστε κάθε build να ανοίγει νέο cache
  *  του app shell. Δεν είναι στο public/ για να μην αντιγράφεται απείραχτο. */
 function serviceWorker(): Plugin {
@@ -36,14 +53,16 @@ function serviceWorker(): Plugin {
   return {
     name: 'pyramid-service-worker',
     apply: 'build',
-    generateBundle() {
+    generateBundle(_options, bundle) {
       const sha = foodGateSha256()
       if (!sha) this.warn('food gate model missing: run scripts/sync_models.sh (photo will be unavailable)')
       const faceSha = faceGateSha256()
       if (!faceSha) this.warn('face gate model missing: run scripts/sync_models.sh (photo will be unavailable)')
+      const game = gameAssets(bundle)
+      if (!game.length) this.error('Fridge Fight assets not found for sw.js (src/views/game/*.vue)')
       const source = readFileSync(src, 'utf-8').replaceAll('__SW_VERSION__', version)
         .replaceAll('__FOOD_GATE_SHA256__', sha).replaceAll('__FACE_GATE_SHA256__', faceSha)
-        .replaceAll('__ORT_VERSION__', ortVersion())
+        .replaceAll('__ORT_VERSION__', ortVersion()).replaceAll('__GAME_ASSETS__', game.join(','))
       this.emitFile({ type: 'asset', fileName: 'sw.js', source })
     },
   }
