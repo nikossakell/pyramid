@@ -115,7 +115,7 @@ function onFile(e: Event): void {
           <span class="t1">{{ o.title }}</span>
           <span v-if="!ui.online && o.key !== 'search'" class="t2 muted">Χρειάζεται σύνδεση</span>
           <span v-else-if="!ui.online" class="t2 muted">Από τα πρόσφατα · θα σταλεί μόλις συνδεθείς</span>
-          <span v-else-if="o.key === 'camera' && !photoOk" class="t2">{{ PHOTO_UNAVAILABLE_COPY }} <span class="muted">[*προς έγκριση]</span></span>
+          <span v-else-if="o.key === 'camera' && !photoOk" class="t2">{{ PHOTO_UNAVAILABLE_COPY }}</span>
           <span v-else class="t2 muted">{{ o.sub }}</span>
         </span>
       </button>

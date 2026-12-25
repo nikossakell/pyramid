@@ -106,13 +106,13 @@ onBeforeUnmount(() => { controller?.abort(); if (slowTimer) clearTimeout(slowTim
       </template>
       <template v-else-if="state === 'unavailable'">
         <span class="blob" aria-hidden="true" />
-        <p class="t-body center">{{ unavailableText }} <span class="muted">[*προς έγκριση]</span></p>
+        <p class="t-body center">{{ unavailableText }}</p>
       </template>
       <span v-else class="blob" aria-hidden="true" />
     </main>
 
     <footer v-if="state === 'slow'" class="screen__footer foot">
-      <AppButton variant="secondary" @click="cancel">Ακύρωση και γράψ' το</AppButton>
+      <AppButton variant="secondary" @click="cancel">Ακύρωσε και γράψ' το</AppButton>
     </footer>
     <footer v-else-if="state === 'timeout'" class="screen__footer foot">
       <AppButton @click="toText">Γράψε τι έφαγες</AppButton>

@@ -13,7 +13,7 @@ import { ApiError, OFFLINE } from '@/api/client'
 import { confirmMeal, type ConfirmBody, type MealSlot } from '@/api/meals'
 import { useUiStore } from './ui'
 
-export const QUEUE_REJECTED_COPY = 'Αυτή η καταγραφή δεν στάλθηκε. Γράψ’ τη ξανά.'
+export const QUEUE_REJECTED_COPY = 'Αυτή η καταγραφή δεν στάλθηκε. Γράψ’ την ξανά.'
 
 const KEY = 'pyramid.queue.v1'
 const OWNER_KEY = 'pyramid.queue.owner'

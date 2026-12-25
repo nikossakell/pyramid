@@ -12,7 +12,7 @@ const emit = defineEmits<{ retry: []; text: [] }>()
 <template>
   <BottomSheet :open="open" :dismissible="false" labelled-by="m05-title">
     <span class="ico"><Icon name="camera" :size="30" /></span>
-    <h2 v-if="face" id="m05-title" class="t-title">{{ FACE_REJECT_COPY }} [*προς έγκριση]</h2>
+    <h2 v-if="face" id="m05-title" class="t-title">{{ FACE_REJECT_COPY }}</h2>
     <template v-else>
       <h2 id="m05-title" class="t-title">Δεν βλέπω φαγητό σε αυτή τη φωτογραφία</h2>
       <p class="t-body">Δοκίμασε ξανά με το πιάτο στο κέντρο.</p>

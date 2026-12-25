@@ -38,7 +38,7 @@ const sentence = computed(() => {
         </RouterLink>
       </li>
     </ul>
-    <p class="sentence">{{ sentence }} <span class="muted t-caption">[*πρότυπο]</span></p>
+    <p class="sentence">{{ sentence }}</p>
   </section>
 </template>
 

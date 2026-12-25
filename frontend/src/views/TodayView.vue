@@ -23,6 +23,7 @@ import { ApiError } from '@/api/client'
 import { MEAL_SLOTS, type MealSlot } from '@/api/meals'
 import { greeting } from '@/lib/dates'
 import { TAP_EMPTY_COPY, TAP_EMPTY_TITLE } from '@/lib/copy'
+import { useGameStore } from '@/stores/game'
 import { useMealsStore } from '@/stores/meals'
 import { useMeStore } from '@/stores/me'
 import { useQueueStore } from '@/stores/queue'
@@ -32,6 +33,7 @@ const props = withDefaults(defineProps<{ openLog?: boolean }>(), { openLog: fals
 const route = useRoute()
 const router = useRouter()
 const meals = useMealsStore()
+const game = useGameStore()
 const me = useMeStore()
 const queue = useQueueStore()
 const ui = useUiStore()
@@ -108,14 +110,14 @@ watch(() => queue.sentCount, () => refresh())
         <section v-if="emptyDay" class="g g--empty empty" data-test="empty-day">
           <TapMascot state="empty" :size="150" />
           <h3 class="t-heading">{{ TAP_EMPTY_TITLE }}</h3>
-          <p class="t-body muted">{{ TAP_EMPTY_COPY }} <span class="t-caption">[*προς έγκριση]</span></p>
+          <p class="t-body muted">{{ TAP_EMPTY_COPY }}</p>
           <AppButton icon="plus" @click="router.push({ name: 'log' })">Καταγραφή</AppButton>
         </section>
         <MealSlotList class="g g--slots" :meals="meals.mealsToday" :pending="pendingToday" @remove-queued="(ids, label) => queuedRemove = { ids, label }" />
         <DayCompletePrompt v-if="showDayPrompt" class="g g--day" :completed="meals.todayCompleted" :meals="mealsCount" />
       </div>
       <div class="col col--side">
-        <CardTeaser v-if="meals.loadedAt !== null || meals.fromCache" class="g g--teaser" :unopened="meals.unopenedCards" :card-today="meals.cardToday" />
+        <CardTeaser v-if="meals.loadedAt !== null || meals.fromCache" class="g g--teaser" :unopened="meals.unopenedCards" :card-today="meals.cardToday && !game.complete" />
         <FoodGroupSummary v-if="hasMealsToday && meals.shownGroups.length" class="g g--groups" :groups="meals.shownGroups" :present="meals.groupsToday" />
         <FeedbackMessage v-if="meals.feedback && meals.feedback.messages.length" class="g g--feedback" :messages="meals.feedback.messages" />
         <WeekDots v-if="meals.meals.length" class="g g--week" :meals="meals.meals" :today="meals.today" />

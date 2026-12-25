@@ -55,7 +55,7 @@ async function go(): Promise<void> {
     <TopBar title="Γράψε τι έφαγες" back :avatar="false" back-to="/log" />
     <main class="screen__body body">
       <SlotPicker :model-value="log.slot" @update:model-value="log.chooseSlot" />
-      <p v-if="log.photoPassed" class="t-body passed" role="status"><Icon name="info" :size="20" /><span>Τέλεια, φαίνεται για φαγητό! Γράψε μας τι είναι.</span></p>
+      <p v-if="log.photoPassed" class="t-body passed" role="status"><Icon name="info" :size="20" /><span>Τέλεια, μοιάζει με φαγητό! Γράψε μας τι είναι.</span></p>
       <label class="lbl" for="meal-text">Τι έφαγες;</label>
       <textarea id="meal-text" v-model="log.text" class="ta" :class="{ 'ta--err': nothing }" :maxlength="TEXT_MAX_LENGTH" rows="5"
                 placeholder="π.χ. τοστ με τυρί και ένα πορτοκάλι" autocomplete="off" :aria-describedby="nothing ? 'text-err' : undefined"
@@ -63,7 +63,7 @@ async function go(): Promise<void> {
       <span class="t-caption muted">{{ log.text.length }} / {{ TEXT_MAX_LENGTH }}</span>
 
       <div v-if="nothing" id="text-err" class="err" role="alert">
-        <p class="t-body errline"><Icon name="info" :size="20" /><span>Δεν κατάλαβα κάποιο φαγητό. Δοκίμασε με άλλα λόγια ή ψάξ' το.</span></p>
+        <p class="t-body errline"><Icon name="info" :size="20" /><span>Δεν κατάλαβα ποιο φαγητό είναι. Δοκίμασε με άλλα λόγια ή ψάξ' το.</span></p>
         <button type="button" class="errbtn" @click="router.replace({ name: 'search' })"><Icon name="search" :size="18" />Ψάξ' το</button>
       </div>
       <div v-else-if="failed" class="banner dark" role="alert">
@@ -75,7 +75,6 @@ async function go(): Promise<void> {
         <div class="chips">
           <button v-for="p in COMMON" :key="p" type="button" class="chip" @click="addCommon(p)">{{ p }}</button>
         </div>
-        <span class="t-caption muted">[*συνηθισμένες φράσεις, εγκεκριμένες]</span>
       </template>
     </main>
     <footer class="screen__footer">
@@ -85,7 +84,7 @@ async function go(): Promise<void> {
       </template>
       <template v-else>
         <AppButton :disabled="!canGo" :loading="busy" @click="go">{{ busy ? 'Διαβάζω τι έγραψες…' : nothing ? 'Δοκίμασε ξανά' : 'Συνέχεια' }}</AppButton>
-        <AppButton variant="ghost" @click="router.replace({ name: 'search' })">Ψάξ' το αντί γι' αυτό</AppButton>
+        <AppButton variant="ghost" @click="router.replace({ name: 'search' })">Ψάξ' το στη λίστα</AppButton>
       </template>
     </footer>
   </div>

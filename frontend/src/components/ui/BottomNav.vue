@@ -31,7 +31,7 @@ const tabs2 = [
     <RouterLink v-for="t in tabs2" :key="t.key" :to="t.to" class="tab" :class="{ 'tab--active': active === t.key }" :aria-current="active === t.key ? 'page' : undefined">
       <span class="pill">
         <Icon :name="t.icon" :size="22" />
-        <span v-if="t.key === 'cards' && badge" class="badge" aria-label="Νέες κάρτες" />
+        <span v-if="t.key === 'cards' && badge" class="badge" aria-label="Νέο πακέτο" />
         <span v-if="t.key === 'chat' && chat.unread > 0" class="count" data-test="chat-unread"
               :aria-label="chat.unread === 1 ? 'Νέο μήνυμα' : `${chat.unread} νέα μηνύματα`">{{ chat.unread > 9 ? '9+' : chat.unread }}</span>
       </span>
