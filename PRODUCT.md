@@ -30,7 +30,7 @@ Mobile PWA (Vue 3), installed on the child's phone; also usable at tablet and de
 - R6: text or search logging is always available as an alternative.
 - R7: the Help button (support lines) is on every child screen.
 - R10: no leaderboards, no comparison with other children; the game is only against the computer.
-- Cards reward logging and variety, never eating less. No card is "better" because a food is lighter. No rarity is shown on cards.
+- Cards reward logging and variety, never eating less. No card is "better" because a food is lighter. Game cards have a fixed tier (starter, uncommon, rare, epic) that shows only how hard the card is to get, and the game's guide says so (user decision, 2026-12-25).
 - No portion estimation model exists: the child picks Μικρή / Μεσαία / Μεγάλη.
 - Food groups come from the server (draft, dietitian approval): Φρούτα, Λαχανικά, Όσπρια, Δημητριακά ολικής, Γαλακτοκομικά, Ψάρι, Ξηροί καρποί, Κρέας, Αυγά.
 - Copy that still needs approval is written as [*text in brackets with asterisk].
@@ -46,8 +46,8 @@ Mobile PWA (Vue 3), installed on the child's phone; also usable at tablet and de
 ## Evidence on Hand
 
 - Functional specs for all screens: `docs/design/*.dc.html` (S01–S21, components C01–C30, modals M01–M07, admin A01–A04) and `docs/design/mockups_delta.md`.
-- Card catalog proposal: `docs/card_catalog_proposal.md` (draft; card fact texts not yet approved).
-- 194 foods in the food table; card images, card fact texts and game traits do not exist yet and must not be presented as approved.
+- Card game: `docs/game/PLAN.md`, `docs/game/README.md` (copy not yet approved).
+- 194 foods in the food table; 27 of them have a game card. Game texts are not approved and must not be presented as approved.
 
 ## Product Principles
 

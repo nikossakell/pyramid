@@ -224,6 +224,9 @@ A role-locked palette on a navy-and-white album: five semantic hues, each with e
 - **Sticker Face** (sticker-face): the warm face inside a food sticker's white edge.
 - Dark theme remaps page, slot, line, cover, muted text and sticker face to the `dark-*` tokens; ink and on-ink swap. Orange, yellow, magenta and green do not change.
 
+### Fridge Fight card tiers
+A card's tier says how hard the **card** is to get from a pack, never how good the food is. It is fixed per card (`set` in `cards.json`): starter, uncommon (`#2c9a68`), rare (`#3f82e8`), epic (`#7a55d6` on `#2b1c63`). The tier always shows twice: as colour (frame, art backdrop, pack rays) and as one, two or three white diamonds (`TierMark`). These hues are used only on game cards; orange still means selected or action. The words appear only next to «κάρτα», in the feminine (ασυνήθιστη, σπάνια, επική).
+
 A conic **foil** gradient exists as a token (`--foil`) and is reserved for a newly granted card only. No shipped surface uses it yet.
 
 ### Named Rules
@@ -270,7 +273,7 @@ Spacing runs on a 4px base (4, 8, 12, 16, 20, 24, 32, 48). Screen body padding i
 Screen patterns:
 - **S08 confirm, one at a time.** Compact: the cover holds back, meal select, Help, headline and a horizontal sticker strip (58px minis; a 14px orange dot means "needs a portion", a white check means done; dashed tile adds a food). The page shows the current food in a 178px recessed slot, its name, the AI or "you added" label, and three 92px portion tiles. The footer CTA either saves («Σωστό, αποθήκευσε») or names what is missing and jumps to that food. Expanded: a 12-column grid, slot | details across 8 columns and a sticky 4-column "Σε αυτό το γεύμα" panel holding the meal select, the meal list and the CTA; keys 1/2/3 pick a portion and ←/→ move between foods.
 - **S12 history as day pages.** Each day is a white page (18px radius, 1.5px line ring) on page-alt, with green group icons and meal rows carrying up to three overlapping 32px stickers. Days with nothing logged are quiet slot-grey pages. Expanded: a 7-column week of pages; from 1280px a sticky 4-column meal panel.
-- **S14 cards.** Style only, pending the card catalogue: a deck of recessed slots (3 columns compact, 5 expanded) and a slot-grey how-to box.
+- **S14 / S15 Fridge Fight.** The door, levels and cards follow the theme; the battle always has a dark frame. Focus rings are ink on light surfaces and light blue (`#7fc8ff`) only inside the battle. See `docs/game/README.md`.
 
 ## Elevation & Depth
 
@@ -350,7 +353,8 @@ Three 92px tiles (68px compact variant), each a heap silhouette (small, medium, 
 ### Don't:
 - **Don't** use yellow for anything but Help, or magenta for anything but AI and cards.
 - **Don't** use red, or any colour, to mark something missing or absent; absent is a grey outline.
-- **Don't** show grams, calories, percentages, scores, streak counts or rarity.
+- **Don't** show grams, calories, percentages, scores or streak counts.
+- **Don't** use a tier colour or word for a food, a food group or a meal. Tiers belong to game cards only.
 - **Don't** invent per-food sticker illustrations; none are approved.
 - **Don't** use foil anywhere except a newly granted card.
 - **Don't** set instructions or secondary buttons in condensed italic caps.
@@ -358,8 +362,9 @@ Three 92px tiles (68px compact variant), each a heap silhouette (small, medium, 
 
 ## Assets and Provenance
 
+- `frontend/public/favicon.svg` and `icons/favicon-48.png`: the mark in a square, with space below so its tip sits on the letters of the tab title.
 - `frontend/public/logo-mark.svg`: unmodified copy of `docs/design/logo_svg.svg`.
-- `frontend/public/logo-full-dark.png` (1200×352, RGBA): derived locally with PIL from `docs/design/logo_full.png` for the navy SideNav. The wordmark's alpha was computed from distance-to-white and the wordmark recoloured white; the mark was kept as is. This is a stopgap: a vector white wordmark from the designer should replace it.
+- `frontend/public/logo-full-dark.png` (1154×320, RGBA; 2026-12-25: the mark's body spans exactly the height of the wordmark, tip level with the descenders): derived locally with PIL from `docs/design/logo_full.png` for the navy SideNav. The wordmark's alpha was computed from distance-to-white and the wordmark recoloured white; the mark was kept as is. This is a stopgap: a vector white wordmark from the designer should replace it.
 - `frontend/public/fonts/*.woff2`: Google Fonts Sofia Sans v20 and Sofia Sans Extra Condensed (Italic) v6, greek and latin subsets, OFL, downloaded once and self-hosted for children's privacy.
 
 ## Open Items
@@ -368,4 +373,4 @@ Three 92px tiles (68px compact variant), each a heap silhouette (small, medium, 
 - «Διόρθωσε» on meal detail (S12β) is an open decision (ΑΠΟΦΑΣΗ).
 - Copy in `[*…]` brackets awaits approval.
 - Per-food sticker illustrations are not approved; the pictogram/initial sticker is the system until they are.
-- S14 cards are style only, pending the card catalogue; foil has no shipped use yet.
+- Foil (`--foil`) has no shipped use yet.

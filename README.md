@@ -20,8 +20,8 @@ An AI-assisted, gamified dietary logging web application for children and adoles
   checked by a safety validator before display.
 - **Educational AI chat** (planned). Retrieval over expert-approved sources exists; answering (`POST /ask`) does not
   yet.
-- **Cards** that reward regular logging (granted nightly by the backend); the card game against the computer is
-  planned. No leaderboards.
+- **Cards** from one pack a day (drawn nightly by the backend: more logged meals and food groups, better odds) that feed Fridge Fight, a card game against
+  the computer. No leaderboards.
 - **Safety layer.** Validated output, no calories/BMI/weight talk, an open safety alert silences all intake feedback,
   alerts handled by an on-call researcher.
 
@@ -48,7 +48,8 @@ Llama-Krikri-8B-Instruct via an OpenAI-compatible local server (Ollama / llama.c
 | Photo filters (browser food gate; server NSFW, face gate, food gate) and OliveGemma | Working; open measurements and expert decisions |
 | Food-composition tables | 194 foods, mainly from the French Ciqual 2025 table (plus CoFID 2021 and USDA FDC where Ciqual lacks a food), in PostgreSQL (`make seed`); portions from the Greek national dietary guide and USDA household measures (draft, dietitian review) |
 | Krikri rewording | Implemented (background, validated); not yet evaluated with the real model |
-| Educational chat / RAG answers, card game (JavaScript, later), automatic risk detection | Not implemented |
+| Card game (Fridge Fight, `docs/game/README.md`) | Working; tested in the browser, not yet on phones; copy awaits approval |
+| Educational chat / RAG answers, automatic risk detection | Not implemented |
 | Deployment on university infrastructure, DPIA / GDPR documents | Outline; open items listed in `docs/dpia.md` |
 
 Decisions and their rationale: `docs/decisions/`.
@@ -60,7 +61,7 @@ Decisions and their rationale: `docs/decisions/`.
 ├── data/            Reference data, version-controlled (EFSA, food tables built from Ciqual/CoFID/USDA, sources.csv)
 ├── backend/         FastAPI app, deterministic rule_engine, ai_pipeline, tests
 ├── frontend/        Vue 3 PWA, incl. the in-browser filters (src/ml/)
-├── game/            Card game (planned, JavaScript; README only)
+├── game/            Card game: README only, the code is in frontend/src/game/
 ├── nginx/           Reverse proxy; enforces the 1 MB photo limit
 ├── scripts/         Food tables, seed, model download, RAG ingestion, smoke test, Rule 7 verification
 ├── models/          Model weights (gitignored; `make models`)

@@ -23,7 +23,8 @@
 
 **PWA / service worker:** χωρίς plugin (όχι `vite-plugin-pwa`). Το `src/sw/sw.js` γίνεται `dist/sw.js` από το plugin
 `serviceWorker()` του `vite.config.ts`, που αντικαθιστά τα `__SW_VERSION__`, `__FOOD_GATE_SHA256__`,
-`__FACE_GATE_SHA256__`, `__ORT_VERSION__`. Καταχωρείται στο `main.ts` μόνο όταν `import.meta.env.PROD`. Manifest:
+`__FACE_GATE_SHA256__`, `__ORT_VERSION__`, `__GAME_ASSETS__` (αρχεία του παιχνιδιού: αποθηκεύονται μόνο μετά την πρώτη
+επίσκεψη στο `/cards`, `lib/gameOffline.ts`). Καταχωρείται στο `main.ts` μόνο όταν `import.meta.env.PROD`. Manifest:
 `public/manifest.json`, εικονίδια στο `public/icons/`.
 
 ## 2. Δέντρο του `frontend/src`
@@ -42,7 +43,7 @@ src/
 │   │                       τύποι, MEAL_SLOTS, PORTIONS, canDeleteMeal
 │   ├── foods.ts            /food-groups, /foods/search
 │   ├── feedback.ts         GET /feedback/today
-│   ├── cards.ts            GET /cards (μόνο λίστα)
+│   ├── cards.ts            GET /cards, POST /cards/{id}/open, GET /game/state
 │   ├── ask.ts              POST /ask (Βοηθός), timeout 300 s
 │   └── diagnostics.ts      GET /diagnostics και τύποι σταδίων
 ├── admin/                  κονσόλα ερευνητών (Απόφαση 2026-12-13, docs/admin_console.md): ΜΟΝΟ lazy chunks
@@ -55,11 +56,13 @@ src/
 │   │                       μενού σε μία γραμμή με οριζόντια κύλιση, snap, το επιλεγμένο στο κέντρο: ConsoleLayout)
 │   └── ConsoleLayout.vue, AlertsView.vue (A01), AlertDetailView.vue (A02), SystemStatusView.vue (A03),
 │       WithdrawalsView.vue (A06)
-├── stores/                 Pinia (βλ. §4): auth, me, meals, log, queue, ui, chat, diagnostics
-├── views/                  μία οθόνη ανά διαδρομή (βλ. §3)
+├── stores/                 Pinia (βλ. §4): auth, me, meals, log, queue, ui, chat, diagnostics, game
+├── views/                  μία οθόνη ανά διαδρομή (βλ. §3)· views/game/: Door, Levels, MyCards, Battle
+├── game/                   Fridge Fight (docs/game/README.md): engine, play, render/, economy, data/*.json, assets/
 ├── components/
 │   ├── album/FoodSticker.vue      «αυτοκόλλητο» τροφίμου (εικονίδιο ομάδας ή αρχικό)
 │   ├── dev/DevPanel.vue           εργαλείο ανάπτυξης (DEV ή DIAGNOSTICS): συρτάρι δεξιά με κουμπιά μόνο για το frontend
+│   ├── game/                      PackPanel (κουμπί και χρόνος), PackOpener + PackWrapper (M03), CardTile, CardDetail, DeckPicker, GameManual, ManualButton
 │   ├── history/MealDetail.vue     S12β περιεχόμενο + M07 διαγραφή (σελίδα και πάνελ)
 │   ├── log/                       NewLogSheet (S05), SlotChips, SlotPicker, PortionChoice (μερίδα στο S08)
 │   ├── mascot/                    Ταπ (docs/mascot.md): TapMascot.vue (inline SVG + CSS), tapStates.ts (καταστάσεις,
@@ -76,6 +79,8 @@ src/
 │   ├── serviceMessages.ts  detail ενός 503 → ουδέτερο κείμενο (serviceMessage, isServiceUnavailable)
 │   ├── jwt.ts              subjectOf: το `sub` του JWT χωρίς επαλήθευση (ιδιοκτήτης της ουράς offline)
 │   ├── accessKey.ts        μορφή κλειδιού πρόσβασης (Crockford, ίδια με τον server): normalizeAccessKey, isValidAccessKey
+│   ├── gameDev.ts          εντολές του DevPanel προς τη μάχη
+│   ├── gameOffline.ts      precacheGame: ζητά από τον SW τα αρχεία του παιχνιδιού
 │   ├── dates.ts            ISO ημερομηνίες τοπικής ζώνης, addDays, weekStart
 │   └── uuid.ts             UUID v4 για client_meal_id
 ├── ml/
@@ -115,7 +120,10 @@ OfflineBanner.
 | `/history` | history | HistoryView | S12 | |
 | `/history/meal/:id` | meal | MealDetailView | S12β | |
 | `/chat` | chat | ChatView | S13 | |
-| `/cards` | cards | PlaceholderView (μόνο Κάρτες) | S14 (placeholder) | |
+| `/cards` | cards | game/DoorView | S14 πόρτα (+ M03 πακέτο) | |
+| `/cards/levels` | cards-levels | game/LevelsView | S14 πίστες | |
+| `/cards/mine` | cards-mine | game/MyCardsView | S14 οι κάρτες μου | |
+| `/cards/play/:level` | cards-play | game/BattleView | S15 τράπουλα και μάχη | |
 | `/profile` | profile | ProfileView | S17 | |
 | `/privacy` | privacy | PrivacyView | S18 | |
 | `/study-ended` | study-ended | StudyEndView | S19 | ✓ |
@@ -167,7 +175,7 @@ flowchart TD
   S08 -->|Σωστό, αποθήκευσε| S11["/log/saved S11"] --> S04
   S04 --> S12["/history S12"] --> S12b["/history/meal/:id S12β"]
   S04 --> S13["/chat S13"]
-  S04 --> S14["/cards S14 placeholder"]
+  S04 --> S14["/cards S14"] --> S15["/cards/play/:level S15"]
   S04 --> S17["/profile S17"] --> S18["/privacy S18"]
   API{{"API client"}} -.->|403 study_ended| S19["/study-ended S19"]
   API -.->|403 not_yet_available| S21["/not-yet S21"]
@@ -198,6 +206,7 @@ view βάζει μόνο του `TopBar` και `BottomNav`. Η σελίδα κ�
 | `queue` | ουρά offline επιβεβαιώσεων και ιδιοκτήτης (`sub` του JWT) | localStorage `pyramid.queue.v1`, `pyramid.queue.owner` |
 | `ui` | θέμα, `online`, toasts, `helpOpen`, `reduceMotion` | `pyramid.prefs` (μόνο `theme`· παλιά πεδία σβήνονται μία φορά) |
 | `chat` | μηνύματα Βοηθού, suggestions, `pending`, `timedOut`, `disabled`· στο μήνυμα υποστήριξης `helpToken` / `help` (πλαίσιο μηνύματος προς την ομάδα, `sendHelp`) | μόνο μνήμη (χάνεται στην ανανέωση, στην Έξοδο και στην είσοδο άλλου παιδιού) |
+| `game` | κάρτες και ανοιχτές πίστες (server), τράπουλα, καπάκια, ήττες, σίγαση, πακέτα που περιμένουν `open` | localStorage `pyramid.game.v1.<sub>` ανά συμμετέχοντα |
 | `diagnostics` | `/diagnostics`, ίχνος τελευταίας φωτογραφίας / ερώτησης / feedback | μόνο μνήμη |
 | `console-session` (`admin/session.ts`, lazy) | token κονσόλας, `role`, `expiresAt`, `warning`, `ended` | μνήμη + **sessionStorage** `console.session` (κλείνει με την καρτέλα). Ποτέ localStorage, ποτέ `pyramid.*`. Κλειδί και κωδικός TOTP ποτέ |
 
@@ -255,7 +264,9 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 | `GET /food-groups` | `getFoodGroups` | `stores/meals` |
 | `GET /foods/search` | `searchFoods` | `SearchView` |
 | `GET /feedback/today` | `getFeedbackToday` | `stores/meals.loadToday` |
-| `GET /cards` | `listCards` | `stores/meals.loadToday` (CardTeaser, badge) |
+| `GET /cards` | `listCards` | `stores/meals.loadToday` (CardTeaser, badge), `stores/game.refresh` |
+| `POST /cards/{id}/open` | `openCard` | `stores/game.flush` ← PackOpener |
+| `GET /game/state` | `getGameState` | `stores/game.refresh` |
 | `POST /ask` | `askQuestion` | `stores/chat.ask` ← `ChatView` |
 | `GET /diagnostics` | `getDiagnostics` | `stores/diagnostics.load` ← `App.vue` (μετά το login), DiagnosticsPanel |
 
@@ -268,7 +279,7 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 |---|---|---|---|
 | `ui/AppButton` | `variant` (primary/secondary/ghost/destructive), `loading`, `disabled` | (native click) | παντού |
 | `ui/TopBar` | `title`, `back`, `avatar`, `tone` (cover/dark/light), `backTo`· slots `row`, default | | 23 views/components |
-| `ui/BottomNav` | `active`, `badge` | | Today, History, Chat, Profile, Placeholder (Κάρτες) |
+| `ui/BottomNav` | `active`, `badge` | | Today, History, Chat, Profile, Door (Κάρτες) |
 | `ui/SideNav` | `active: NavKey` | | `App.vue` (expanded) |
 | `ui/BottomSheet` | `open`, `title`, `dismissible`, `tone` (default/help: μόνο χρώματα), `closeButton`, `labelledBy`, `placement` (auto/drawer) | `close` | S05, M01, M04–M06, M08, M10, DevPanel (drawer) |
 | `ui/CenterDialog` | `open`, `labelledBy`, `describedBy`, `initialFocus` (selector που παίρνει την εστίαση) | | M07, M09 |
@@ -407,7 +418,9 @@ Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
   S19· ο Ταπ εισάγεται μόνο από τις εγκεκριμένες οθόνες, ποτέ σε HelpSheet, ανάκληση, είσοδο, κονσόλα.
 - `mascotChat.test.ts` (mount): S13 σήμα + «Ταπ · βοηθός PYRAMID», ετικέτα AI, χαιρετισμός, μπάρα (κείμενο, αντίθεση
   ≥ 4.5:1 και στα δύο θέματα), placeholder, σκέψη, `support` / `sensitive` χωρίς Ταπ.
-- `sw.test.ts`: precache του app shell (`/app`, όχι `/`), εκκίνηση εκτός σύνδεσης, διάρκεια ζωής caches, sha256
+- `game*.test.ts`: μηχανή, δεδομένα, οικονομία, οθόνες, κανόνες προϊόντος, ισορροπία και των 84 πιστών με bot
+  (`gameBalance.a–d`), αγώνας refresh / open και πληκτρολόγιο (`gameReview`).
+- `sw.test.ts`: αρχεία του παιχνιδιού μόνο μετά το `/cards`· precache του app shell (`/app`, όχι `/`), εκκίνηση εκτός σύνδεσης, διάρκεια ζωής caches, sha256
   μοντέλων, έκδοση ORT, metadata μόνο στο SHELL, `/api/` ποτέ (ούτε `/api/v1/admin/*`, `/api/v1/auth/staff/*` και η σελίδα `/admin`).
 
 **Δεν καλύπτονται**: οι views και τα υπόλοιπα components (υπάρχουν πια `@vue/test-utils` και jsdom, δοκιμές mount
@@ -416,9 +429,7 @@ Docker: `frontend/Dockerfile` (node:22 build → nginx:1.27 με το `dist/`).
 ## 10. Κενά, placeholders, ασυνέπειες
 
 **Placeholders / εκτός φάσης**
-- **S14 Κάρτες**: `/cards` → `PlaceholderView` με άδειες θέσεις. Το `GET /cards` φορτώνεται μόνο για `CardTeaser` και
-  badge· άνοιγμα κάρτας (M03) και κατάλογος δεν υπάρχουν.
-- **Παιχνίδι**: δεν υπάρχει κώδικας (καμία διαδρομή, component ή store).
+- **Παιχνίδι**: κείμενα `[*…]` στο `GAME` του `lib/copy.ts` περιμένουν έγκριση. Δεν έχει δοκιμαστεί σε κινητά.
 - Κείμενα `[*προς έγκριση]` στο `lib/copy.ts`, HelpSheet, TextLogView («Συνηθισμένα»), PrivacyView (D1/D8/D10),
   AIDisclosure (D10), NotYetOpenView (χωρίς ημερομηνία), κείμενα 503 και `meal_locked`. Tag «Προπόνηση» στο S05 δεν
   υλοποιείται. Επεξεργασία γεύματος δεν θα υπάρξει (Απόφαση 2026-12-10): μερίδα μόνο στο S08, διόρθωση = διαγραφή

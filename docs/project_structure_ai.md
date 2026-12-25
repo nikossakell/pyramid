@@ -34,8 +34,8 @@
 | **Food gate #2** (server, EfficientNet + SigLIP) | ✅ | ✅ v2 | 🟡 | **Το κριτήριο v2 δεν περνά** (άνω όριο FAR 2,08%)· απόφαση επιβλέποντα |
 | **Αναγνώριση πιάτου** (OliveGemma-3B) | ✅ | 🟡 Colab/Kaggle T4 | 🟡 | Μέτρηση στη GPU του ΑΠΘ· label map 337 ετικέτες, 30 χωρίς τρόφιμο |
 | **Frontend PWA** (S01–S12: είσοδος, σήμερα, καταγραφή, ιστορικό, προφίλ) | ✅ | ✅ vitest, build | 🟡 | Δοκιμή σε κινητά· εγκρίσεις κειμένων `[*προς έγκριση]` |
-| **Κάρτες** (backend: κανόνες, νυχτερινή εργασία, `GET /cards`) | ✅ | ✅ | 🟡 | Κατάλογος καρτών (μόνο πρόταση) |
-| **Κάρτες** (frontend, S14) και **παιχνίδι** (JavaScript, αργότερα) | ⬜ | – | ⬜ | Καρτέλα placeholder· `game/README.md` |
+| **Κάρτες** (backend: κανόνες, νυχτερινή εργασία, `GET /cards`) | ✅ | ✅ | 🟡 | – |
+| **Κάρτες** (frontend, S14) και **παιχνίδι** Fridge Fight (S15) | ✅ | ✅ vitest, build | 🟡 | Δοκιμή σε κινητά· εγκρίσεις κειμένων· `docs/game/README.md` |
 | **Βοηθός / RAG** (`POST /ask`, καρτέλα «Βοηθός») | 🔵 ανάκτηση · ⬜ απάντηση | 🟡 | ⬜ | `/ask` δίνει **501**· ευρετήριο draft (§6) |
 | **Αυτόματος εντοπισμός κινδύνου** (`safety_monitoring`) | ⬜ | – | ⬜ | Τα alerts δημιουργούνται μόνο με CLI· απόφαση παιδιάτρου |
 | **Deployment** (Docker, Nginx, VM ΑΠΘ) | 🟡 | ⬜ | ⬜ | HTTPS, VM ΑΠΘ. `./models` → `/models` στο container, `make models`/`rag`/`seed` υλοποιημένα |
@@ -110,7 +110,7 @@ pyramid/
 ├── docs/                         τεκμηρίωση, decisions/, results/, design/
 ├── scripts/                      πίνακες τροφίμων, seed, μοντέλα, RAG, smoke test, benchmarks, eval (export_pilot_data ⬜)
 ├── notebooks/                    2 notebooks Krikri (Kaggle v2, v3a)
-├── game/                         μόνο README (παιχνίδι σε JavaScript, αργότερα)
+├── game/                         μόνο README (ο κώδικας είναι στο frontend/src/game/)
 ├── pilot_study/ paper/ thesis/   υλικό μελέτης και συγγραφής
 └── nginx/ docker-compose*.yml    deployment· docker-compose.dev.yml: PostgreSQL ανάπτυξης
 ```
@@ -329,7 +329,7 @@ end-to-end, ο έλεγχος άδειου `TMPDIR` παραμένει **απο�
   κρατά βάρος.
 - Ανοιχτό alert `kind=safety` **σταματά κάθε μήνυμα πρόσληψης**. Δεν υπάρχει αυτόματος εντοπισμός κινδύνου: το
   `safety_monitoring.py` είναι ⬜, και το όριο χαμηλής πρόσληψης ανενεργό μέχρι να αποφασίσει ο παιδίατρος.
-- Οι κάρτες (`card_rules.py`) δίνονται ξεχωριστά τη νύχτα, έως 3 την ημέρα, και ποτέ για λιγότερο φαγητό.
+- Οι κάρτες (`card_rules.py`) δίνονται ξεχωριστά τη νύχτα: ένα πακέτο την ημέρα με μία καινούρια κάρτα ή καμία, ποτέ για λιγότερο φαγητό.
 
 ### 5.3 Μηνύματα προς το παιδί (`ai_pipeline/presentation/`)
 ```text
@@ -501,8 +501,6 @@ model tests του face gate **2 passed** · frontend **90 passed** · build OK.
 | AI | `ai_pipeline/rag/rag_qa.py` (§6) |
 | App | `api/ask.py` (501, §6), `jobs/safety_monitoring.py` (απόφαση παιδιάτρου) |
 | Scripts | `export_pilot_data.py` (κανόνες: `docs/dpia.md` §7) |
-| Frontend | Καρτέλες «Βοηθός» (S13) και «Κάρτες» (S14): `PlaceholderView.vue` |
-| Παιχνίδι | Σε JavaScript, αργότερα (`game/README.md`) |
 | Δεδομένα | Ελληνικά σύνθετα πιάτα χωρίς πηγή: `data/missing_dishes.csv`· 9 τρόφιμα χωρίς μερίδα (`docs/food_tables_report.md`) |
 
 - Δεν υπάρχει UI κονσόλας ερευνητή: τα `/admin/*` χρησιμοποιούνται μέσω Swagger (εκτός production) ή `curl`.
@@ -544,7 +542,7 @@ model tests του face gate **2 passed** · frontend **90 passed** · build OK.
    PostgreSQL, WAL και backups μόνο για τον διαχειριστή του server. Το `export_pilot_data.py` είναι ⬜.
 9. Αυτόματος εντοπισμός κινδύνου (`safety_monitoring.py`) ή γραπτή απόφαση ότι τα alerts μένουν χειροκίνητα.
 
-**Μετά (εκτός της τρέχουσας φάσης):** κάρτες στο frontend (S14) και παιχνίδι Unity· Βοηθός / RAG (όσα αναφέρει η §6)·
+**Μετά (εκτός της τρέχουσας φάσης):** Βοηθός / RAG (όσα αναφέρει η §6)·
 εξαγωγή κειμένου με Krikri.
 
 **Στο τέλος:** υπόλοιπο του `eval_v2_app_conditions` (non_food και NSFW σε συνθήκες εφαρμογής), χωρίς αλλαγή
