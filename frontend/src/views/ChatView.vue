@@ -109,7 +109,7 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
     <p v-if="!ui.online" class="banner" role="status"><Icon name="offline" :size="18" />Ο βοηθός χρειάζεται σύνδεση. Οι καταγραφές με αναζήτηση δουλεύουν κανονικά.</p>
 
     <main v-if="chat.disabled" class="screen__body plain">
-      <EmptyState icon="chat" text="[*Αυτή η ενότητα δεν είναι διαθέσιμη ακόμα.]" />
+      <EmptyState icon="chat" text="Αυτή η ενότητα δεν είναι διαθέσιμη ακόμα." />
     </main>
     <main v-else ref="list" class="screen__body thread" aria-live="polite">
       <template v-for="m in chat.messages" :key="m.id">
@@ -143,8 +143,9 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
                 {{ m.help === 'sending' ? HELP_SENDING : HELP_SEND }}
               </button>
             </form>
-            <p v-else-if="m.help && HELP_DONE[m.help]" class="help__done" role="status" data-test="help-done">
-              <Icon name="check" :size="18" :stroke="2.4" />{{ HELP_DONE[m.help] }}
+            <p v-else-if="m.help && HELP_DONE[m.help]" class="help__done" :class="{ 'help__done--sent': m.help === 'sent' }" role="status" data-test="help-done">
+              <!-- ✓ μόνο αν στάλθηκε στ’ αλήθεια -->
+              <Icon :name="m.help === 'sent' ? 'check' : 'info'" :size="18" :stroke="2.4" />{{ HELP_DONE[m.help] }}
             </p>
             <template v-if="m.sources?.length">
               <div v-if="sourcesOpen[m.id]" :id="`src-${m.id}`" class="srcs" data-test="sources">
@@ -167,7 +168,7 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
         <TapMascot class="avatar" variant="mark" state="waiting" :size="44" />
         <div class="col">
           <span class="who"><span class="ai-tag">AI</span>{{ TAP_AI_LABEL }}</span>
-          <p class="bubble bubble--ai thinking t-body">{{ slow ? 'Ακόμα ψάχνω, λίγο υπομονή…' : TAP_AI_THINKING }}</p>
+          <p class="bubble bubble--ai thinking t-body">{{ slow ? 'Ακόμα ψάχνω, λίγη υπομονή…' : TAP_AI_THINKING }}</p>
         </div>
       </div>
       <!-- συζήτηση σε κομμάτια: ο Βοηθός «πληκτρολογεί» το επόμενο μήνυμα· το παιδί μπορεί να γράψει και να το διακόψει -->
@@ -263,7 +264,8 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
 .help__send { width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: var(--color-navy); color: #fff; font-weight: 800; font-size: calc(16px * var(--text-scale)); }
 .help__send:disabled { background: #d9dde6; color: #4f5770; }
 .help__done { display: flex; gap: 8px; align-items: flex-start; margin-top: 4px; padding: 10px 12px; border-radius: 14px; background: #fff; color: var(--color-on-primary); font-weight: 600; }
-.help__done :deep(svg) { flex: none; margin-top: 2px; color: var(--color-positive); }
+.help__done :deep(svg) { flex: none; margin-top: 2px; }
+.help__done--sent :deep(svg) { color: var(--color-positive); }
 /* Η φόρμα κολλά στο κάτω μέρος, πάνω από το BottomNav (που είναι κι αυτό sticky) */
 .composer-wrap { position: sticky; bottom: calc(84px + var(--safe-bottom)); z-index: 5; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 8px;
   background: var(--color-bg); border-top: 1px solid var(--color-line); }

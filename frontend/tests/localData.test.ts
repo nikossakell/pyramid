@@ -129,3 +129,20 @@ describe('ανατροφοδότηση από την cache', () => {
     expect(useMealsStore().feedback).toBeNull()
   })
 })
+
+describe('«Σήμερα» και κάρτες', () => {
+  it('σφάλμα στις κάρτες (500): τα γεύματα της ημέρας φορτώνουν, οι κάρτες μένουν όπως ήταν', async () => {
+    const m = useMealsStore()
+    const old = [{ id: 'a', day: '2026-12-24', opened: true, cards: [] }]
+    m.cards = old
+    api.listMeals.mockResolvedValue([{ meal_id: 'm1', eaten_on: todayIso(), items: [] }])
+    api.listCards.mockRejectedValue(new ApiError(500, 'error'))
+    await expect(m.loadToday()).resolves.toBe(true)
+    expect(m.mealsToday).toHaveLength(1)
+    expect(m.cards).toEqual(old)
+  })
+  it('401 στις κάρτες: περνά κανονικά, για να λήξει η σύνδεση', async () => {
+    api.listCards.mockRejectedValue(new ApiError(401, 'unauthorized'))
+    await expect(useMealsStore().loadToday()).rejects.toMatchObject({ status: 401 })
+  })
+})

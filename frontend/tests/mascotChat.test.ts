@@ -8,14 +8,16 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installDom } from './helpers/dom'
 
-const api = vi.hoisted(() => ({ ask: vi.fn(), sound: vi.fn() }))
+const api = vi.hoisted(() => ({ ask: vi.fn(), sound: vi.fn(), help: vi.fn() }))
+vi.mock('@/api/me', async (orig) => ({ ...(await orig<typeof import('@/api/me')>()), sendHelpMessage: api.help }))
 vi.mock('@/api/ask', () => ({ askQuestion: api.ask, QUESTION_MAX_LENGTH: 300, ASK_TIMEOUT_MS: 300_000 }))
 vi.mock('@/api/diagnostics', () => ({ getDiagnostics: vi.fn() }))
 vi.mock('@/lib/notifySound', () => ({ playNotifySound: api.sound }))
 
+import { ApiError } from '@/api/client'
 import ChatView from '@/views/ChatView.vue'
 import { HELPLINES } from '@/lib/helplines'
-import { TAP_AI_DISCLAIMER, TAP_AI_GREETING, TAP_AI_LABEL, TAP_AI_PLACEHOLDER, TAP_AI_SOURCES_SHOW, TAP_AI_THINKING } from '@/lib/copy'
+import { HELP_EXPIRED, HELP_LIMIT, HELP_SENT, TAP_AI_DISCLAIMER, TAP_AI_GREETING, TAP_AI_LABEL, TAP_AI_PLACEHOLDER, TAP_AI_SOURCES_SHOW, TAP_AI_THINKING } from '@/lib/copy'
 import { useChatStore } from '@/stores/chat'
 
 const SRC = resolve(__dirname, '../src')
@@ -78,7 +80,7 @@ describe('S13: ο Ταπ ως πρόσωπο του AI', () => {
     expect(v.get('#chat-input').attributes('placeholder')).toBe(TAP_AI_PLACEHOLDER)
   })
 
-  it('σκέψη: σήμα σε waiting + «Ψάχνω στις πηγές, λίγο υπομονή…»', async () => {
+  it('σκέψη: σήμα σε waiting + «Ψάχνω στις πηγές, λίγη υπομονή…»', async () => {
     const v = await chat()
     api.ask.mockReturnValueOnce(new Promise(() => {}))
     useChatStore().ask('Τι κάνει η βιταμίνη C;')
@@ -147,5 +149,28 @@ describe('S13: πηγές πίσω από κουμπί «i» (2026-12-22)', () =
     await ask('Γεια', { kind: 'answer', text: 'Γεια σου!', sources: [] })
     expect(rows().at(-1)!.find('[data-test="sources-toggle"]').exists()).toBe(false)
     expect(rows()[0].find('[data-test="sources-toggle"]').exists()).toBe(false)     // χαιρετισμός
+  })
+})
+
+describe('μήνυμα προς την ομάδα: το παιδί ξέρει αν στάλθηκε', () => {
+  it.each([
+    ['στάλθηκε', null, HELP_SENT, true],
+    ['έληξε', new ApiError(410, 'expired'), HELP_EXPIRED, false],
+    ['όριο ημέρας', new ApiError(429, 'help_limit'), HELP_LIMIT, false],
+  ] as const)('%s: σωστό κείμενο, ✓ μόνο αν στάλθηκε', async (_, error, text, sent) => {
+    const v = await chat()
+    await ask('x', { kind: 'support', text: 'Μίλησε με κάποιον.', helplines: HELPLINES, help_token: 't' })
+    if (error) api.help.mockRejectedValueOnce(error)
+    else api.help.mockResolvedValueOnce(undefined)
+    await v.get('[data-test="help-input"]').setValue('βοήθεια')
+    await v.get('[data-test="help-form"]').trigger('submit')
+    await flushPromises()
+    const done = v.get('[data-test="help-done"]')
+    expect(done.text()).toBe(text)
+    expect(done.classes('help__done--sent')).toBe(sent)
+  })
+  it('λήξη και όριο: λένε ότι δεν στάλθηκε· η λήξη δεν παρουσιάζει το τηλέφωνο ως τρόπο να γράψει', () => {
+    for (const t of [HELP_EXPIRED, HELP_LIMIT]) expect(t).toMatch(/μήνυμα δεν στάλθηκε/)
+    expect(HELP_EXPIRED).not.toMatch(/γράψ/)
   })
 })

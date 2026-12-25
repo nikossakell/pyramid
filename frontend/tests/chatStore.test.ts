@@ -44,7 +44,7 @@ describe('chat store', () => {
     expect(c.messages.at(-1)).toMatchObject({ role: 'ai', kind: 'limit' })
     ask.mockRejectedValueOnce(new ApiError(503, 'ask_busy', { ask_busy: true }))      // όπως το κανονικοποιεί ο client
     await c.ask('y')
-    expect(c.messages.at(-1)).toMatchObject({ kind: 'unavailable', text: expect.stringContaining('άλλον') })
+    expect(c.messages.at(-1)).toMatchObject({ kind: 'unavailable', text: expect.stringContaining('άλλη ερώτηση') })
     ask.mockRejectedValueOnce(new ApiError(503, 'service_unavailable', { ask_unavailable: true }))
     await c.ask('w')
     expect(c.messages.at(-1)).toMatchObject({ kind: 'unavailable', text: expect.stringContaining('δεν είναι διαθέσιμος') })

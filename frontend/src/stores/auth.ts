@@ -17,6 +17,7 @@ import { useMeStore } from '@/stores/me'
 import { useMealsStore } from '@/stores/meals'
 import { useLogStore } from '@/stores/log'
 import { useQueueStore } from '@/stores/queue'
+import { useGameStore } from '@/stores/game'
 import { subjectOf } from '@/lib/jwt'
 
 const TOKEN_KEY = 'pyramid.token'
@@ -52,6 +53,7 @@ export const useAuthStore = defineStore('auth', () => {
     write(TOKEN_KEY, token.value)
     write(EXPIRES_KEY, String(expiresAt.value))
     queue.claim(sub)                                    // άλλος συμμετέχων: η ουρά του προηγούμενου σβήνεται
+    useGameStore().forgetOthers(sub)                    // Fridge Fight: το παιχνίδι άλλου συμμετέχοντα σβήνεται (η Έξοδος όχι)
   }
 
   /** Μνήμη του παιδιού στη συσκευή που δεν είναι η συνεδρία: συνομιλία, προφίλ, πρόχειρη καταγραφή. */

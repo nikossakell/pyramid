@@ -6,7 +6,9 @@
 // ομάδων ανοίγουν την οθόνη της κατηγορίας.
 // Ταπ (2026-12-17, docs/mascot.md): state="save" με τις διακριτές ομάδες του γεύματος (σειρά καταλόγου, έως 3)· ίδια
 // αντίδραση για κάθε φαγητό. Το κείμενο και η λίστα ομάδων μένουν ορατά· η πλοήγηση δεν περιμένει το animation.
-import { computed, onMounted } from 'vue'
+// Fridge Fight (2026-12-23): μετά την πρώτη καταγραφή της ημέρας, μία γραμμή «Άνοιξε η πίστα …» (όταν ο server δίνει
+// περισσότερες ανοιχτές πίστες από όσες ανακοινώθηκαν). Τα δεδομένα των πιστών φορτώνουν μόνο τότε (lazy).
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -15,6 +17,8 @@ import TapMascot from '@/components/mascot/TapMascot.vue'
 import { slotLabel, type MealSlot } from '@/api/meals'
 import { useLogStore } from '@/stores/log'
 import { useMealsStore } from '@/stores/meals'
+import { useGameStore } from '@/stores/game'
+import { GAME, fill } from '@/lib/copy'
 
 const route = useRoute()
 const router = useRouter()
@@ -50,7 +54,22 @@ const question = computed(() => {
 })
 function askAbout(): void { router.replace({ name: 'chat', query: { ask: question.value } }) }
 
-onMounted(() => log.start())        // το πρόχειρο τελείωσε· η εικόνα και το κείμενο ξεχνιούνται
+const openedLevel = ref('')
+async function announceLevel(): Promise<void> {
+  if (queued.value) return
+  const game = useGameStore()
+  if (!(await game.refresh())) return
+  const n = game.levelsOpen
+  if (n <= 1 || n <= game.local.announced) return
+  game.markAnnounced(n)
+  const { level } = await import('@/game/levels')
+  openedLevel.value = fill(GAME.levels.opened_today, { name: level(n).name_el })
+}
+
+onMounted(() => {
+  log.start()        // το πρόχειρο τελείωσε· η εικόνα και το κείμενο ξεχνιούνται
+  void announceLevel().catch(() => {})
+})
 </script>
 
 <template>
@@ -59,9 +78,10 @@ onMounted(() => log.start())        // το πρόχειρο τελείωσε· 
     <main class="screen__body body">
       <TapMascot state="save" :groups="groupCodes" :size="160" />
       <h2 class="t-display big" role="status">Καταγράφηκε!</h2>
-      <p class="lead">{{ sentence }} <span class="muted t-caption">[*πρότυπο]</span></p>
-      <p v-if="favourite" class="fav" data-test="fav-label"><Icon name="heart" :size="16" :stroke="2.4" />Ει! Αυτό ήταν το αγαπημένο σου! Τοππππ!!!</p>
+      <p class="lead">{{ sentence }}</p>
+      <p v-if="favourite" class="fav" data-test="fav-label"><Icon name="heart" :size="16" :stroke="2.4" />Έι! Αυτό ήταν το αγαπημένο σου! Τοππππ!!!</p>
       <p v-if="queued" class="t-label muted">Θα σταλεί μόλις συνδεθείς ξανά.</p>
+      <p v-if="openedLevel" class="t-label" data-test="level-opened">{{ openedLevel }}</p>
       <ul v-if="groups.length" class="groups" aria-label="Ομάδες τροφίμων σε αυτό το γεύμα">
         <li v-for="g in groups" :key="g.code">
           <RouterLink :to="{ name: 'category', params: { code: g.code } }" class="g pressable" :aria-label="`${g.label_el}: δες την κατηγορία`">
