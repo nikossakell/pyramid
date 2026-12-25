@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Fridge Fight</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:ital,wght@0,700;0,800;1,800&family=Fira+Sans:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#0B1230}
+a{color:#FF8A5C}a:hover{color:#FFB599}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #7FC8FF;outline-offset:2px}
+.art{width:58px;height:58px}
+.g{display:grid;align-content:center;min-height:100vh;box-sizing:border-box;grid-template-areas:"hud" "bd" "pn";justify-content:center;grid-template-columns:min(100%,calc((100vh - 250px)*.855));gap:8px;padding:10px 10px 12px}
+.hud{grid-area:hud}.bd{grid-area:bd}.pn{grid-area:pn}
+.cards{display:flex;gap:6px}.cards>button{flex:1 1 0;min-width:0}
+.doors{display:flex;flex-direction:column;gap:22px}
+.notes{display:flex;flex-direction:column;gap:14px}
+.pk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:760px){
+.g{grid-template-areas:"bd hud" "bd pn";grid-template-columns:calc((100vh - 36px)*.855) 420px;grid-template-rows:auto 1fr;gap:12px 24px;padding:18px 20px}
+.art{width:76px;height:76px}
+.doors{flex-direction:row;align-items:center;gap:56px}.doors>div{flex:1 1 0}
+.pk{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,90,31,.45)}}
+.pulse{animation:pulse 1s infinite}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; font-family: 'Fira Sans', system-ui, sans-serif; color: #F4F7FF; background: #0B1230; position: relative; overflow-x: hidden; user-select: none; -webkit-user-select: none">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="min-height: 100vh; box-sizing: border-box; background: #D9E2EC; color: #0B1230; padding: 72px 28px 40px; display: flex; align-items: center; justify-content: center; position: relative">
+<div aria-hidden="true" style="position: absolute; left: 10px; top: 26%; width: 12px; height: 210px; border-radius: 6px; background: #A9B8CA; border: 3px solid #0B1230"></div>
+<button type="button" onClick="{{openHelp}}" aria-label="Βοήθεια" style="position: absolute; right: 16px; top: 16px; width: 44px; height: 44px; border-radius: 12px; border: 0; background: #FFD23F; color: #0B1230; font-weight: 700; font-size: 20px">?</button>
+<div class="doors" style="width: 100%; max-width: 920px">
+<div style="padding-left: 6px">
+<h1 aria-label="{{name}}" style="margin: 0; display: flex; flex-wrap: wrap; column-gap: 22px; row-gap: 2px; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 84px; line-height: .95">
+<sc-for list="{{words}}" as="w" hint-placeholder-count="2"><span aria-hidden="true" style="display: flex; gap: 3px">
+<sc-for list="{{w.l}}" as="l" hint-placeholder-count="6"><span style="display: inline-block; color: {{l.c}}; transform: rotate({{l.r}}); text-shadow: 2px 3px 0 #0B1230">{{l.t}}</span></sc-for>
+</span></sc-for>
+</h1>
+<p style="margin: 16px 0 0; font-size: 18px; line-height: 1.4; max-width: 330px">Τρεις το πρωί. Η πόρτα κλείνει, το φως σβήνει, η μούχλα ξυπνάει.</p>
+</div>
+<div class="notes">
+<sc-for list="{{nights}}" as="n" hint-placeholder-count="3">
+<button type="button" onClick="{{n.go}}" style="text-align: left; border: 0; background: {{n.bg}}; color: #0B1230; padding: 14px 18px 16px; transform: rotate({{n.r}}); box-shadow: 3px 4px 0 rgba(11,18,48,.25); position: relative; display: flex; align-items: center; gap: 14px">
+<span aria-hidden="true" style="position: absolute; top: -8px; left: 50%; width: 18px; height: 18px; border-radius: 50%; background: {{n.m}}; border: 3px solid #0B1230; box-sizing: border-box"></span>
+<canvas ref="{{n.ref}}" width="144" height="144" aria-hidden="true" style="width: 60px; height: 60px; flex: none"></canvas>
+<span><span style="display: block; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 27px; line-height: 1.05">{{n.t}}</span><span style="display: block; font-size: 15px; margin-top: 3px">{{n.d}}</span></span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isPick}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 100vh; box-sizing: border-box; background: #DCE8F4; color: #0B1230; padding: 16px 16px 24px; display: flex; justify-content: center; align-items: center">
+<div style="width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<button type="button" onClick="{{home}}" aria-label="Πίσω" style="width: 44px; height: 44px; border-radius: 12px; border: 3px solid #0B1230; background: #FFFFFF; color: #0B1230; font-weight: 700; font-size: 18px">←</button>
+<h2 style="margin: 0; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px">Διάλεξε 5 φαγητά</h2>
+<button type="button" onClick="{{openHelp}}" aria-label="Βοήθεια" style="width: 44px; height: 44px; border-radius: 12px; border: 0; background: #FFD23F; color: #0B1230; font-weight: 700; font-size: 20px">?</button>
+</div>
+<div class="pk">
+<sc-for list="{{picks}}" as="p" hint-placeholder-count="7">
+<button type="button" onClick="{{p.go}}" aria-pressed="{{p.on}}" style="border: 3px solid {{p.bd}}; background: {{p.bg}}; border-radius: 14px; padding: 8px 6px 10px; color: #0B1230; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<canvas ref="{{p.ref}}" width="144" height="144" aria-hidden="true" style="width: 64px; height: 64px"></canvas>
+<span style="font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 20px">{{p.n}}</span>
+<span style="font-size: 13px; line-height: 1.25; min-height: 33px">{{p.s}}</span>
+</button>
+</sc-for>
+</div>
+<button type="button" onClick="{{shut}}" disabled="{{pickBad}}" style="border: 0; border-radius: 14px; min-height: 56px; background: {{pickBg}}; color: {{pickFg}}; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 26px">{{pickT}}</button>
+<p style="margin: 0; min-height: 22px; font-size: 15px; line-height: 1.45; text-align: center">{{pickN}}</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isGame}}" hint-placeholder-val="{{ false }}">
+<div class="g">
+<div class="hud" style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<div style="display: flex; gap: 8px">
+<button type="button" onClick="{{pause}}" aria-label="Παύση" style="width: 44px; height: 44px; border-radius: 12px; border: 0; background: #24346E; color: #F4F7FF; display: grid; place-items: center"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 1v16M13 1v16" stroke="#F4F7FF" stroke-width="5"></path></svg></button>
+<button type="button" onClick="{{mute}}" aria-label="{{muteL}}" style="width: 44px; height: 44px; border-radius: 12px; border: 0; background: #24346E; display: grid; place-items: center"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M2 7h4l6-5v16l-6-5H2z" fill="#F4F7FF"></path><path d="{{muteD}}" stroke="#F4F7FF" stroke-width="2.5" fill="none" stroke-linecap="round"></path></svg></button>
+</div>
+<div style="background: #050918; border: 3px solid #33468C; border-radius: 10px; padding: 3px 14px; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 2px; line-height: 1.15; color: #8CF0C8; font-variant-numeric: tabular-nums">{{clock}}</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<div role="img" aria-label="{{lidsL}}" style="display: flex; gap: 6px">
+<sc-for list="{{lids}}" as="l" hint-placeholder-count="3"><svg width="22" height="19" viewBox="0 0 26 22" aria-hidden="true"><rect x="9" y="3" width="8" height="5" rx="2.5" fill="{{l.c}}"></rect><rect x="1" y="7" width="24" height="7" rx="3.5" fill="{{l.c}}"></rect><rect x="0" y="9" width="4" height="10" rx="2" fill="{{l.c}}"></rect><rect x="22" y="9" width="4" height="10" rx="2" fill="{{l.c}}"></rect></svg></sc-for>
+</div>
+<button type="button" onClick="{{openHelp}}" aria-label="Βοήθεια" style="width: 44px; height: 44px; border-radius: 12px; border: 0; background: #FFD23F; color: #0B1230; font-weight: 700; font-size: 20px">?</button>
+</div>
+</div>
+
+<div class="bd" style="position: relative">
+<canvas ref="{{cvRef}}" width="1170" height="1368" role="img" aria-label="Τα ράφια του ψυγείου" onPointerDown="{{tapBoard}}" onPointerMove="{{moveBoard}}" onPointerLeave="{{leaveBoard}}" style="display: block; width: 100%; aspect-ratio: 390 / 456; border-radius: 18px; touch-action: none; cursor: pointer"></canvas>
+<sc-if value="{{say}}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: max-content; max-width: 84%; box-sizing: border-box; background: #FFFFFF; color: #0B1230; border-radius: 14px; padding: 9px 16px; font-weight: 600; font-size: 16px; line-height: 1.3; text-align: center; pointer-events: none">{{say}}</div></sc-if>
+<sc-if value="{{pop}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: {{pop.x}}; top: {{pop.y}}; transform: translate(-50%, {{pop.ty}}); background: #FFFFFF; border-radius: 14px; padding: 6px; display: flex; gap: 6px; box-shadow: 0 6px 0 rgba(5,9,24,.45)">
+<sc-if value="{{pop.up}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{pop.go}}" disabled="{{pop.no}}" style="border: 0; border-radius: 10px; min-height: 44px; padding: 0 12px; background: {{pop.bg}}; color: #0B1230; font-weight: 700; font-size: 15px; white-space: nowrap">Δυνάμωσε · {{pop.cost}}</button></sc-if>
+<button type="button" onClick="{{pop.rm}}" style="border: 0; border-radius: 10px; min-height: 44px; padding: 0 12px; background: #DDE6F2; color: #0B1230; font-weight: 700; font-size: 15px; white-space: nowrap">Βγάλ' το</button>
+</div></sc-if>
+<sc-if value="{{isReady}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; color: #0B1230; text-align: center">
+<div style="background: #FFFFFF; border: 4px solid #0B1230; border-radius: 18px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 280px">
+<h2 style="margin: 0; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Άντεξε ως τις 06:00</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.4">{{readyT}}</p>
+<button type="button" onClick="{{shut}}" style="border: 0; border-radius: 12px; min-height: 52px; background: #FF5A1F; color: #0B1230; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 24px">Κλείσε την πόρτα</button>
+</div></div></sc-if>
+</div>
+
+<div class="pn" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 8px; align-items: stretch">
+<div style="display: flex; align-items: center; gap: 8px; background: #24346E; border-radius: 12px; padding: 0 16px 0 10px; min-height: 48px; min-width: 96px; box-sizing: border-box">
+<svg width="28" height="28" viewBox="0 0 28 28" role="img" aria-label="Παγάκια"><rect x="4" y="4" width="20" height="20" rx="5" fill="#A9E1FF" stroke="#0B1230" stroke-width="3" transform="rotate(8 14 14)"></rect><path d="M9 11l5-3" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></path></svg>
+<span style="font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 30px; font-variant-numeric: tabular-nums">{{ice}}</span>
+</div>
+<button type="button" onClick="{{tapGo}}" disabled="{{tapNo}}" class="{{tapCls}}" style="flex: 1; position: relative; overflow: hidden; border: 3px solid {{tapBd}}; border-radius: 12px; background: #24346E; color: #F4F7FF; min-height: 48px; font-weight: 700; font-size: 16px; padding: 0 10px">
+<span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: {{tapW}}; background: #3B52A6"></span><span style="position: relative">{{tapT}}</span></button>
+</div>
+<div class="cards">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="5">
+<button type="button" onPointerDown="{{c.down}}" onClick="{{c.click}}" aria-pressed="{{c.on}}" aria-label="{{c.al}}" class="{{c.cls}}" style="position: relative; overflow: hidden; border: 3px solid {{c.bd}}; border-radius: 12px; background: #E9F0F9; color: #0B1230; padding: 6px 0 8px; display: flex; flex-direction: column; align-items: center; touch-action: none; transform: translateY({{c.y}})">
+<canvas ref="{{c.ref}}" width="144" height="144" aria-hidden="true" class="art" style="pointer-events: none"></canvas>
+<span style="font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 700; font-size: 17px; line-height: 1.15">{{c.n}}</span>
+<span style="font-weight: 700; font-size: 15px; line-height: 1.2">{{c.cost}}</span>
+<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: {{c.h}}; background: rgba(11,18,48,.62); pointer-events: none"></span>
+<sc-if value="{{c.poor}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; inset: 0; background: rgba(11,18,48,.42); pointer-events: none"></span></sc-if>
+</button>
+</sc-for>
+</div>
+<p style="margin: 0; min-height: 21px; font-size: 15px; line-height: 1.4; color: #C9D2F0; text-align: center">{{info}}</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; background: rgba(5,9,24,.72); display: flex; align-items: center; justify-content: center; padding: 20px">
+<div role="dialog" aria-label="{{sheet.t}}" style="background: #FFFFFF; color: #0B1230; border: 4px solid #0B1230; border-radius: 20px; padding: 22px; width: 100%; max-width: 330px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<sc-if value="{{sheet.pic}}" hint-placeholder-val="{{ false }}"><canvas ref="{{sheet.pic}}" width="240" height="240" aria-hidden="true" style="width: 112px; height: 112px"></canvas></sc-if>
+<h2 style="margin: 0; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05">{{sheet.t}}</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.45">{{sheet.d}}</p>
+<sc-for list="{{sheet.b}}" as="b" hint-placeholder-count="2"><button type="button" onClick="{{b.go}}" style="width: 100%; border: 0; border-radius: 12px; min-height: 50px; background: {{b.bg}}; color: #0B1230; font-weight: 700; font-size: 18px">{{b.t}}</button></sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"name":{"editor":"enum","options":["Fridge Fight","Βραδινή Βάρδια","Κλείσε την Πόρτα","Ράφι Τέσσερα","Ποιος Μύρισε"],"default":"Fridge Fight","section":"Παιχνίδι"},"speed":{"editor":"range","min":0.6,"max":1.6,"step":0.1,"default":1,"section":"Παιχνίδι"},"startIce":{"editor":"int","min":50,"max":400,"default":150,"section":"Παιχνίδι"},"$preview":{"width":390,"height":844}}'>
+/*ENGINE*/
+const W = 390, H = 456, X0 = 62, CW = 62, TOP = 44, RH = 100;
+const cx = (c) => X0 + c * CW + CW / 2, fy = (r) => TOP + (r + 1) * RH;
+const CARD = {
+  yogurt: { n: 'Γιαούρτι', cost: 50, cd: 5, hp: 6, up: 75, s: 'Βγάζει παγάκια' },
+  reb: { n: 'Ρεβίθια', cost: 100, cd: 4, hp: 6, up: 100, s: 'Ρίχνουν στο ράφι τους' },
+  feta: { n: 'Φέτα', cost: 50, cd: 12, hp: 40, up: 50, s: 'Φράζει τον δρόμο' },
+  onion: { n: 'Κρεμμύδι', cost: 75, cd: 7, hp: 8, up: 75, s: 'Τους κάνει να κλαίνε και αργούν' },
+  rodi: { n: 'Ρόδι', cost: 125, cd: 18, hp: 99, s: 'Σκάει και παίρνει ό,τι έχει γύρω' },
+  octo: { n: 'Χταπόδι', cost: 200, cd: 10, hp: 8, up: 125, s: 'Ρίχνει μελάνι σε 3 ράφια' },
+  melon: { n: 'Καρπούζι', cost: 125, cd: 16, hp: 99, s: 'Κυλάει και τους παίρνει σβάρνα' },
+};
+const KEYS = Object.keys(CARD);
+const FOE = {
+  mold: { hp: 7, sp: 12, bite: 1.6 },
+  foil: { hp: 16, sp: 12, bite: 1.6 },
+  smell: { hp: 5, sp: 25, bite: 1.2 },
+  tiny: { hp: 3, sp: 15, bite: 1 },
+  boss: { hp: 90, sp: 8.6, bite: 7 },
+};
+const NIGHT = [
+  { dur: 62, lanes: [1, 2], deck: ['reb', 'yogurt', 'feta'], w: '5m 15m 23m 30m 37m 42m 47m 50m 53m' },
+  { dur: 105, lanes: [0, 1, 2, 3], deck: ['yogurt', 'reb', 'feta', 'onion', 'rodi'], w: '9m 20m 29m 36s 42m 47m 53f 57s 62m 66m 70f 73s 77m 80m 82f 85s 87m 89m 91f 94s' },
+  { dur: 135, lanes: [0, 1, 2, 3], deck: ['yogurt', 'reb', 'feta', 'onion', 'octo'], w: '10m 21m 30s 38m 45f 51m 56s 61m 66f 71m 75s 80m 86b 93m 99s 104m 109f 114m 119s 124m' },
+];
+const TYPE = { m: 'mold', f: 'foil', s: 'smell', b: 'boss' };
+function mk(n, deck, o) {
+  o = o || {};
+  const N = NIGHT[n], q = N.w.split(' ').map((x) => ({ t: parseFloat(x), k: TYPE[x.slice(-1)] }));
+  return { n, deck, dur: N.dur, lanes: N.lanes, q, t: 0, clock: 0, held: n === 0, ice: n === 0 ? 100 : (o.ice || 150), sp: o.sp || 1, u: [], e: [], s: [], c: [], cds: {}, lids: 3, tcd: 0, drop: 3, last: -1, state: 'play', ev: [], id: 1 };
+}
+const at = (G, c, r) => G.u.find((u) => u.c === c && u.r === r);
+function can(G, k) { return G.ice >= CARD[k].cost && !(G.cds[k] > 0); }
+function place(G, k, c, r) {
+  if (!can(G, k) || c < 0 || c > 4 || G.lanes.indexOf(r) < 0 || at(G, c, r)) return false;
+  G.ice -= CARD[k].cost; G.cds[k] = CARD[k].cd; G.held = false;
+  G.u.push({ id: G.id++, k, c, r, hp: CARD[k].hp, mx: CARD[k].hp, cd: k === 'yogurt' ? 6 : 0.5, lv: 1, born: G.t, act: -9, hit: -9 });
+  G.ev.push({ k: 'place', x: cx(c), y: fy(r) });
+  return true;
+}
+function up(G, u) {
+  const p = CARD[u.k].up; if (!p || u.lv > 1 || G.ice < p) return false;
+  G.ice -= p; u.lv = 2; u.born = G.t;
+  if (u.k === 'feta') u.mx = 75;
+  u.hp = u.mx; G.ev.push({ k: 'up', x: cx(u.c), y: fy(u.r) }); return true;
+}
+function foe(G, k, r, x) { const f = FOE[k]; const e = { id: G.id++, k, r, x: x === undefined ? 408 : x, hp: f.hp, mx: f.hp, born: G.t, hit: -9, cry: -9, hop: 0, spew: 5, eat: false }; G.e.push(e); return e; }
+function hurt(G, e, d) { if (e.hp <= 0) return; e.hp -= d; e.hit = G.t; if (e.hp <= 0) G.ev.push({ k: 'die', f: e.k, x: e.x, y: fy(e.r) }); }
+function cube(G, x, y, to) { G.c.push({ id: G.id++, x, y, to, t: 0 }); }
+function grab(G, c) { if (c.got) return; c.got = 1; G.ice += 25; G.ev.push({ k: 'ice', x: c.x, y: c.y }); }
+function trap(G, e) {
+  if (G.tcd > 0 || e.hp <= 0) return false;
+  G.tcd = 22; G.ev.push({ k: 'snap', x: e.x, y: fy(e.r), r: e.r });
+  if (e.k === 'boss') hurt(G, e, 26); else { e.hp = 0; e.gone = 1; }
+  return true;
+}
+function step(G, dt) {
+  if (G.state !== 'play') return;
+  G.t += dt;
+  for (const k in G.cds) if (G.cds[k] > 0) G.cds[k] -= dt;
+  if (G.tcd > 0) G.tcd -= dt;
+  if (!G.held) G.clock += dt;
+  if (!G.held) { G.drop -= dt; if (G.drop <= 0) { G.drop = G.n ? 5 : 6; const r = G.lanes[Math.floor(Math.random() * G.lanes.length)]; cube(G, X0 + 20 + Math.random() * 270, -14, fy(r) - 16); } }
+  while (G.q.length && G.q[0].t <= G.clock) {
+    const q = G.q.shift(); let r, i = 0;
+    do { r = G.lanes[Math.floor(Math.random() * G.lanes.length)]; } while (r === G.last && i++ < 3);
+    if (q.k === 'boss') r = Math.random() < 0.5 ? 1 : 2;
+    const own = G.n === 0 && G.q.length > 6 && G.u.find((u) => u.k === 'reb'); if (own) r = own.r;
+    G.last = r; foe(G, q.k, r); G.ev.push({ k: 'come', f: q.k });
+  }
+  for (const c of G.c) { c.t += dt; if (c.y < c.to) c.y = Math.min(c.to, c.y + 95 * dt); }
+  G.c = G.c.filter((c) => !c.got && c.t < 13);
+  for (const u of G.u) {
+    const x = cx(u.c); u.cd -= dt;
+    if (u.k === 'yogurt' && u.cd <= 0) { u.cd = u.lv > 1 ? 5.5 : 10; u.act = G.t; cube(G, x + 14, fy(u.r) - 50, fy(u.r) - 16); }
+    if (u.k === 'reb') {
+      const see = G.e.some((e) => e.r === u.r && e.hp > 0 && e.x > x && e.x < 392);
+      if (u.b2 !== undefined && u.b2 > 0) { u.b2 -= dt; if (u.b2 <= 0) { G.s.push({ k: 'reb', r: u.r, x: x + 20, y: fy(u.r) - 38, d: 1 }); u.act = G.t; } }
+      if (see && u.cd <= 0) { u.cd = 1.3; u.act = G.t; G.s.push({ k: 'reb', r: u.r, x: x + 20, y: fy(u.r) - 38, d: 1 }); if (u.lv > 1) u.b2 = 0.18; G.ev.push({ k: 'shot' }); }
+    }
+    if (u.k === 'octo') {
+      const rs = [u.r - 1, u.r, u.r + 1].filter((r) => G.lanes.indexOf(r) >= 0);
+      if (u.cd <= 0 && G.e.some((e) => rs.indexOf(e.r) >= 0 && e.hp > 0 && e.x > x && e.x < 392)) { u.cd = u.lv > 1 ? 0.95 : 1.6; u.act = G.t; rs.forEach((r) => G.s.push({ k: 'ink', r, x: x + 12, y: fy(u.r) - 34, d: 1 })); G.ev.push({ k: 'shot' }); }
+    }
+    if (u.k === 'onion') { const far = CW * (u.lv > 1 ? 3 : 1.9); for (const e of G.e) if (e.r === u.r && e.x > x - 20 && e.x < x + far) { e.cry = G.t; e.hp > 0 && (e.tick = (e.tick || 0) + dt) > 1 && (e.tick = 0, hurt(G, e, 0.5)); } }
+    if (u.k === 'rodi' && G.t - u.born > 0.9) {
+      u.hp = 0; u.gone = 1; G.ev.push({ k: 'boom', x, y: fy(u.r) - 30 });
+      for (const e of G.e) if (Math.abs(e.r - u.r) <= 1 && Math.abs(e.x - x) < CW * 1.65) hurt(G, e, 22);
+    }
+    if (u.k === 'melon' && G.t - u.born > 0.45) { u.hp = 0; u.gone = 1; G.s.push({ k: 'melon', r: u.r, x, y: fy(u.r) - 25, d: 14, h: {} }); G.ev.push({ k: 'roll' }); }
+  }
+  for (const s of G.s) {
+    s.x += (s.k === 'melon' ? 165 : 210) * dt;
+    const ty = fy(s.r) - (s.k === 'melon' ? 25 : 34); if (s.k === 'ink') s.y += (ty - s.y) * Math.min(1, dt * 9);
+    for (const e of G.e) {
+      if (e.r !== s.r || e.hp <= 0 || s.dead) continue;
+      const w = e.k === 'boss' ? 34 : 18;
+      if (s.x > e.x - w && s.x < e.x + w) {
+        if (s.k === 'melon') { if (!s.h[e.id]) { s.h[e.id] = 1; hurt(G, e, s.d); if (e.k === 'boss') { s.dead = 1; G.ev.push({ k: 'boom', x: s.x, y: s.y }); } else { e.x += 34; G.ev.push({ k: 'thud', x: s.x, y: s.y }); } } }
+        else { s.dead = 1; hurt(G, e, s.d); G.ev.push({ k: 'hit', x: s.x, y: s.y, c: s.k }); }
+      }
+    }
+  }
+  G.s = G.s.filter((s) => !s.dead && s.x < 420);
+  for (const e of G.e) {
+    if (e.hp <= 0) continue;
+    const f = FOE[e.k], slow = G.t - e.cry < 0.3 ? (e.k === 'boss' ? 0.65 : 0.42) : 1, w = e.k === 'boss' ? 34 : 18;
+    const b = G.u.find((u) => u.r === e.r && u.hp > 0 && u.k !== 'melon' && u.k !== 'rodi' && u.id !== e.over && e.x - w < cx(u.c) + 24 && e.x > cx(u.c) - 12);
+    e.eat = false;
+    if (b && e.k === 'smell' && !e.over) { e.over = b.id; e.hop = 1; G.ev.push({ k: 'whoosh' }); }
+    else if (b) { e.eat = true; b.hp -= f.bite * dt; b.hit = G.t; if (b.hp <= 0) G.ev.push({ k: 'eaten', x: cx(b.c), y: fy(b.r) }); }
+    else e.x -= f.sp * (e.hop > 0 ? 3 : 1) * slow * G.sp * dt;
+    if (e.hop > 0) e.hop -= dt;
+    if (e.k === 'boss') { e.spew -= dt; if (e.spew <= 0 && e.x < 370) { e.spew = 8; e.sp0 = G.t; [e.r - 1, e.r + 1].forEach((r) => { if (G.lanes.indexOf(r) >= 0) foe(G, 'tiny', r, e.x - 8); }); G.ev.push({ k: 'spew', x: e.x, y: fy(e.r) - 60 }); } }
+    if (e.x < 44) {
+      if (e.k !== 'boss' && G.lids > 0) { G.lids--; e.hp = 0; e.gone = 1; G.ev.push({ k: 'save', x: 40, y: fy(e.r), r: e.r }); }
+      else { G.state = 'lose'; G.why = e.k; G.ev.push({ k: 'lose' }); return; }
+    }
+  }
+  G.e = G.e.filter((e) => e.hp > 0); G.u = G.u.filter((u) => u.hp > 0);
+  if (G.clock >= G.dur) { G.state = 'win'; G.ev.push({ k: 'win' }); }
+}
+/*END*/
+
+/* ---------- drawing ---------- */
+const O = '#0B1230', PC = {};
+const P = (c, d, f, lw) => { const p = PC[d] || (PC[d] = new Path2D(d)); if (f) { c.fillStyle = f; c.fill(p); } if (lw !== 0) { c.strokeStyle = O; c.lineWidth = lw || 3.5; c.stroke(p); } };
+const LN = (c, d, col, lw) => { const p = PC[d] || (PC[d] = new Path2D(d)); c.strokeStyle = col; c.lineWidth = lw; c.stroke(p); };
+const E = (c, x, y, a, b, f, lw) => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 6.2832); if (f) { c.fillStyle = f; c.fill(); } if (lw) { c.strokeStyle = O; c.lineWidth = lw; c.stroke(); } };
+const RR = (c, x, y, w, h, r, f, lw) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (f) { c.fillStyle = f; c.fill(); } if (lw) { c.strokeStyle = O; c.lineWidth = lw; c.stroke(); } };
+const mix = (a, b, t) => { const p = (h, i) => parseInt(h.substr(i, 2), 16); return 'rgb(' + [1, 3, 5].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t)).join(',') + ')'; };
+function eyes(c, x, y, g, m) {
+  [-1, 1].forEach((s) => {
+    const ex = x + s * g;
+    if (m === 'flat') { LN2(c, ex - 4, y, ex + 4, y, 3); return; }
+    if (m === 'happy') { c.beginPath(); c.arc(ex, y + 2, 4, 3.4, 6.0); c.strokeStyle = O; c.lineWidth = 3; c.stroke(); return; }
+    E(c, ex, y, 3.2, 4.4, O); E(c, ex + 1, y - 1.6, 1.2, 1.2, '#fff');
+    if (m === 'angry') LN2(c, ex - 5, y - 8 + (s < 0 ? 0 : 4), ex + 5, y - 8 + (s < 0 ? 4 : 0), 3);
+    if (m === 'half') LN2(c, ex - 5, y - 4, ex + 5, y - 4, 3);
+  });
+}
+const LN2 = (c, a, b, d, e, w, col) => { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.strokeStyle = col || O; c.lineWidth = w; c.stroke(); };
+const band = (c, y, w) => { RR(c, -w, y, w * 2, 8, 3, '#FF5A1F', 3); };
+const FOOD = {
+  yogurt(c, t, a, lv) {
+    const k = Math.max(0, 1 - a * 2.5);
+    c.save(); c.translate(0, -46); c.rotate(-0.15 - k * 0.7); P(c, 'M-20 0 Q-8 -16 16 -13 Q24 -12 22 -3 Z', '#B9C8E6'); c.restore();
+    P(c, 'M-21 -44 L21 -44 L16 -1 Q0 3 -16 -1 Z', '#FFFFFF');
+    P(c, 'M-18.6 -17 L18.6 -17 L16.6 -3 Q0 1 -16.6 -3 Z', '#4F7BE8', 0);
+    RR(c, -24, -49, 48, 9, 4.5, '#FFFFFF', 3.5);
+    eyes(c, 1, -30, 8, k > 0 ? 'happy' : 'dot'); LN(c, 'M-2 -23 q3 3 6 0', O, 2.5);
+    if (lv > 1) band(c, -14, 18);
+  },
+  reb(c, t, a, lv) {
+    const k = Math.max(0, 1 - a * 5);
+    c.save(); c.translate(-k * 5, 0); c.scale(1 + k * 0.08, 1 - k * 0.06);
+    [[-12, -47], [0, -51], [12, -47], [-6, -43], [7, -43]].forEach((p) => { E(c, p[0], p[1], 7.5, 7, '#EBC57A', 3); });
+    P(c, 'M-20 -42 L-20 -4 Q0 4 20 -4 L20 -42 Q0 -35 -20 -42 Z', '#C9D3E2');
+    P(c, 'M-20 -33 Q0 -26 20 -33 L20 -9 Q0 -2 -20 -9 Z', '#F08A24', 0);
+    LN(c, 'M-20 -33 Q0 -26 20 -33 M-20 -9 Q0 -2 20 -9', O, 2.5);
+    eyes(c, 5, -20, 7, 'angry'); E(c, 6, -11, 3 + k * 2, 2.4 + k * 2, O);
+    c.restore(); if (lv > 1) band(c, -34, 21);
+  },
+  feta(c, t, a, lv, h) {
+    const d = h > 0.66 ? 0 : h > 0.33 ? 1 : 2;
+    const top = ['M-24 -44 L-10 -55 L26 -51 L24 -40 Z', 'M-24 -44 L-10 -55 L10 -53 L12 -44 L24 -36 L6 -40 Z', 'M-24 -34 L-12 -42 L4 -38 L2 -28 L18 -24 L4 -26 Z'][d];
+    const fr = ['M-24 -44 L24 -40 L24 -1 L-24 -1 Z', 'M-24 -44 L6 -41 L10 -33 L24 -35 L20 -22 L24 -14 L24 -1 L-24 -1 Z', 'M-24 -34 L-8 -31 L0 -25 L16 -23 L12 -12 L20 -8 L24 -1 L-24 -1 Z'][d];
+    P(c, top, '#FFFFFF'); P(c, fr, '#EDF1F7');
+    [[-15, -8, 3], [13, -8, 2.5], [-17, -27, 2]].forEach((p) => E(c, p[0], p[1], p[2], p[2], '#C5CEDD'));
+    eyes(c, d === 2 ? -4 : 0, d === 2 ? -17 : -24, 9, d === 2 ? 'dot' : 'flat'); LN2(c, -5, d === 2 ? -9 : -14, 5, d === 2 ? -9 : -14, 2.5);
+    if (lv > 1) band(c, d === 2 ? -29 : -37, 23);
+  },
+  onion(c, t, a, lv) {
+    const w = Math.sin(t * 3) * 2;
+    c.save(); c.translate(0, -40); c.rotate(w * 0.03); P(c, 'M-4 0 Q-10 -14 -14 -19 Q-4 -16 0 -8 Q2 -20 10 -23 Q8 -10 5 0 Z', '#7DBB5A'); c.restore();
+    P(c, 'M0 -46 Q8 -38 18 -31 Q28 -20 20 -8 Q12 1 0 1 Q-12 1 -20 -8 Q-28 -20 -18 -31 Q-8 -38 0 -46 Z', '#B45AA0');
+    LN(c, 'M-2 -40 Q-16 -24 -12 -3 M4 -40 Q16 -26 14 -4', '#8A3B7C', 2.5);
+    eyes(c, 2, -20, 7, 'half'); LN(c, 'M-3 -10 q5 -3 10 0', O, 2.5);
+    if (lv > 1) band(c, -33, 17);
+  },
+  rodi(c, t, a, lv, h, f) {
+    const s = 1 + (f || 0) * 0.35 + (f ? Math.sin(t * 40) * 0.04 : 0); c.save(); c.scale(s, s);
+    P(c, 'M-9 -40 L-13 -53 L-4 -47 L0 -56 L5 -47 L13 -53 L9 -40 Z', '#E8622C');
+    E(c, 0, -21, 23, 21, '#D42F45', 3.5); P(c, 'M10 -34 Q20 -28 17 -14 Q8 -16 10 -34 Z', '#FFD9DE', 2.5);
+    [[13, -28], [15, -21], [12, -20]].forEach((p) => E(c, p[0], p[1], 2.2, 2.2, '#A3162E'));
+    eyes(c, -5, -21, 7, 'angry'); LN2(c, -9, -10, 0, -10, 2.5); c.restore();
+  },
+  octo(c, t, a, lv) {
+    const k = Math.max(0, 1 - a * 4);
+    [-20, -11, 0, 11, 20].forEach((x, i) => { const w = Math.sin(t * 4 + i) * 4; c.lineCap = 'round'; const q = new Path2D('M' + x * 0.5 + ' -18 Q' + (x + w) + ' -10 ' + (x * 1.15 + w) + ' -3'); c.strokeStyle = O; c.lineWidth = 12; c.stroke(q); c.strokeStyle = '#E0709C'; c.lineWidth = 6.5; c.stroke(q); });
+    c.save(); c.translate(0, -16); c.scale(1 + k * 0.12, 1 - k * 0.1);
+    P(c, 'M-17 0 Q-24 -42 0 -42 Q24 -42 17 0 Q0 6 -17 0 Z', '#E0709C'); E(c, -9, -30, 4, 3, '#F3A6C3'); E(c, -13, -22, 2.5, 2, '#F3A6C3');
+    eyes(c, 3, -16, 7, 'half'); E(c, 5, -6, 3 + k * 3, 2.5 + k * 3, O); if (lv > 1) band(c, -32, 17); c.restore();
+  },
+  melon(c, t, a, lv, h, f, rot) {
+    c.save(); c.translate(0, -25); c.rotate(rot || 0); E(c, 0, 0, 24, 24, '#3F9A4B', 0);
+    LN(c, 'M-14 -19 Q-4 0 -14 19 M0 -24 Q8 0 0 24 M14 -19 Q22 0 14 19', '#1F6432', 5); E(c, 0, 0, 24, 24, null, 3.5);
+    eyes(c, -1, -3, 8, 'happy'); LN(c, 'M-7 6 q6 6 12 0', O, 2.5); c.restore();
+  },
+};
+function fuzz(c, r, col, t, n) { c.beginPath(); for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * 6.2832, q = (i % 2 ? r * 1.0 : r * 1.2) + Math.sin(t * 5 + i * 1.7) * 0.8; c.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.94); } c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = O; c.lineWidth = 3.5; c.lineJoin = 'round'; c.stroke(); }
+const badEye = (c, x, y, r, cry) => { E(c, x, y, r, r, '#FFF7D6', 3); E(c, x - r * 0.35, y + (cry ? -1 : 0.5), r * 0.42, r * 0.5, O); };
+const BAD = {
+  mold(c, t, e) {
+    c.save(); c.translate(0, -23); fuzz(c, e.k === 'tiny' ? 14 : 20, '#6FA84F', t, 11);
+    if (e.k === 'tiny') { badEye(c, -4, -2, 5.5); LN2(c, -8, 6, 1, 6, 2.5); c.restore(); return; }
+    E(c, 9, 8, 5, 4, '#4E8537'); E(c, 12, -9, 3.5, 3, '#4E8537'); badEye(c, -9, -5, 7, e.cryN); badEye(c, 5, -7, 5, e.cryN);
+    const o = e.eat ? 3 + Math.abs(Math.sin(t * 9)) * 5 : 3; c.beginPath(); c.ellipse(-6, 9, 8, o, 0, 0, 6.2832); c.fillStyle = O; c.fill();
+    P(c, 'M-11 ' + (9 - o + 1) + ' l3 4 l3 -4 z', '#FFF7D6', 0);
+    c.restore();
+  },
+  foil(c, t, e) {
+    BAD.mold(c, t, e);
+    if (e.hp > 7) { c.save(); c.translate(1, -37); c.rotate(0.12); P(c, 'M-20 3 L-12 -9 L-6 -12 L-1 -29 L5 -13 L12 -9 L20 1 L8 5 L-2 2 L-10 6 Z', '#CDD6E3'); LN(c, 'M-8 -2 L-1 -20 L6 -4 M-13 -2 L-4 -10', '#8F9DB4', 2); c.restore(); }
+  },
+  smell(c, t, e) {
+    c.save(); c.translate(0, -30 - Math.sin(t * 4) * 4); c.globalAlpha *= 0.9;
+    const w = Math.sin(t * 6) * 4; const p = new Path2D('M-14 4 Q-18 -20 2 -20 Q20 -20 18 0 Q16 10 26 ' + (12 + w) + ' Q14 ' + (22 - w) + ' 6 12 Q2 22 -6 ' + (22 + w) + ' Q-4 12 -14 4 Z');
+    c.fillStyle = '#D5CF5A'; c.fill(p); c.strokeStyle = O; c.lineWidth = 3.5; c.stroke(p);
+    E(c, -6, -5, 5, 5, '#FFF7D6', 2.5); E(c, 7, -5, 5, 5, '#FFF7D6', 2.5); E(c, -8, -4, 2, 2.4, O); E(c, 5, -4, 2, 2.4, O); LN2(c, -12, -9, -1, -8, 3.5); LN2(c, 2, -8, 13, -9, 3.5); LN(c, 'M-5 6 q5 -4 9 0', O, 2.5);
+    c.restore(); LN(c, 'M24 -34 q6 -5 0 -10 M32 -26 q6 -5 0 -10', '#D5CF5A', 3);
+  },
+  boss(c, t, e) {
+    const o = Math.max(0, 1 - (t - (e.sp0 || -9)) * 1.4), b = Math.sin(t * 2.4) * 0.04;
+    P(c, 'M-37 -52 L37 -52 L32 -3 Q0 4 -32 -3 Z', '#C9BE8C'); P(c, 'M-35 -36 Q-18 -30 0 -36 Q18 -42 35.5 -36 L32 -4 Q0 3 -32 -4 Z', '#6E8F3C', 0); P(c, 'M-37 -52 L37 -52 L32 -3 Q0 4 -32 -3 Z', null, 4);
+    badEye(c, -15, -24, 9, e.cryN); badEye(c, 7, -26, 6.5, e.cryN); const m = e.eat ? 4 + Math.abs(Math.sin(t * 7)) * 5 : 3; E(c, -8, -8, 13, m, O);
+    c.save(); c.translate(24, -24); c.rotate(-0.12); RR(c, -13, -8, 27, 15, 2, '#F6F0DC', 2.5); c.fillStyle = O; c.font = '700 10px "Fira Sans",sans-serif'; c.textAlign = 'center'; c.fillText('ΑΥΓ', 0.5, 3.5); c.restore();
+    c.save(); c.translate(38, -54); c.rotate(o * 0.7 + b); P(c, 'M-82 0 Q-76 -14 -38 -15 Q0 -14 4 0 Z', '#A9573A', 4); RR(c, -84, -5, 90, 11, 5, '#A9573A', 4); c.restore();
+    P(c, 'M-30 -50 q-1 14 4 15 q5 -1 4 -15 z', '#8DB54B', 3);
+  },
+};
+BAD.tiny = BAD.mold;
+function TAP(c, s, lid, face) {
+  c.save(); c.scale(s, s); c.translate(-100, -178);
+  if (lid) RR(c, 38, 80, 124, 18, 9, '#1A2350');
+  RR(c, 32, 84, 136, 92, 24, '#E8ECF6', 7); RR(c, 46, 98, 9, 42, 4.5, '#FFFFFF');
+  E(c, 62, 146, 9, 5, '#F7B5A5'); E(c, 138, 146, 9, 5, '#F7B5A5');
+  if (face === 'yum') { LN(c, 'M71 131 q9 -12 18 0 M111 131 q9 -12 18 0', O, 6); E(c, 100, 149, 7, 6, O); }
+  else if (face === 'dizzy') { LN(c, 'M73 122 l14 14 M87 122 l-14 14 M113 122 l14 14 M127 122 l-14 14', O, 5); LN(c, 'M92 152 q4 -5 8 0 q4 5 8 0', O, 4); }
+  else { E(c, 85, 128, 8, 11, O); E(c, 88, 123, 3, 3, '#fff'); E(c, 125, 128, 8, 11, O); E(c, 128, 123, 3, 3, '#fff'); LN(c, 'M99 148 q6 5 12 0', O, 4); }
+  c.translate(30, 88); c.rotate(-lid * 0.8); c.translate(-30, -88);
+  RR(c, 84, 56, 32, 12, 6, '#FF5A1F', 6); RR(c, 18, 76, 16, 28, 6, '#FF5A1F', 6); RR(c, 166, 76, 16, 28, 6, '#FF5A1F', 6); RR(c, 24, 64, 152, 26, 13, '#FF5A1F', 7); RR(c, 40, 70, 40, 5, 2.5, '#FFB08F');
+  c.restore();
+}
+/* ---------- sound ---------- */
+let AC = null, MUTE = false;
+function snd(k) {
+  if (MUTE) return; try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    const n = AC.currentTime, tone = (ty, a, b, d, v, w) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = ty; o.frequency.setValueAtTime(a, n + (w || 0)); o.frequency.exponentialRampToValueAtTime(b, n + (w || 0) + d); g.gain.setValueAtTime(v, n + (w || 0)); g.gain.exponentialRampToValueAtTime(0.001, n + (w || 0) + d); o.connect(g); g.connect(AC.destination); o.start(n + (w || 0)); o.stop(n + (w || 0) + d + 0.02); };
+    const noise = (d, v, f) => { const b = AC.createBuffer(1, AC.sampleRate * d, AC.sampleRate), q = b.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length); const s = AC.createBufferSource(), l = AC.createBiquadFilter(), g = AC.createGain(); l.type = 'lowpass'; l.frequency.value = f; g.gain.value = v; s.buffer = b; s.connect(l); l.connect(g); g.connect(AC.destination); s.start(); };
+    if (k === 'place') { tone('sine', 260, 130, 0.12, 0.2); noise(0.06, 0.15, 1200); }
+    if (k === 'shot') tone('triangle', 420, 240, 0.07, 0.05);
+    if (k === 'hit') tone('square', 170, 90, 0.05, 0.035);
+    if (k === 'die') { tone('sawtooth', 240, 60, 0.18, 0.07); noise(0.12, 0.12, 700); }
+    if (k === 'ice') { tone('sine', 1250, 1750, 0.09, 0.1); tone('sine', 1900, 2300, 0.09, 0.06, 0.05); }
+    if (k === 'snap' || k === 'save') { noise(0.07, 0.4, 2500); tone('square', 150, 70, 0.1, 0.12, 0.02); }
+    if (k === 'boom') { noise(0.4, 0.5, 500); tone('sine', 130, 35, 0.35, 0.3); }
+    if (k === 'roll') tone('sine', 70, 110, 0.9, 0.16);
+    if (k === 'thud' || k === 'eaten') { tone('sine', 150, 55, 0.14, 0.2); }
+    if (k === 'up') { tone('triangle', 440, 440, 0.09, 0.1); tone('triangle', 660, 660, 0.14, 0.1, 0.09); }
+    if (k === 'whoosh') noise(0.3, 0.12, 1600);
+    if (k === 'spew') tone('sawtooth', 90, 200, 0.35, 0.08);
+    if (k === 'door') { noise(0.18, 0.5, 260); tone('sine', 85, 40, 0.25, 0.35); }
+    if (k === 'win') { noise(0.1, 0.2, 900); [523, 659, 784].forEach((f, i) => tone('triangle', f, f, 0.22, 0.12, 0.15 + i * 0.12)); }
+    if (k === 'lose') { tone('sawtooth', 220, 70, 0.7, 0.1); }
+  } catch (x) { MUTE = true; }
+}
+
+const ICO = { n0: ['mold'], n1: ['smell'], n2: ['boss'] };
+class Component extends DCLogic {
+  constructor(p) {
+    super(p); this.state = { screen: 'home', night: 0, picks: NIGHT[2].deck.slice(), help: false, paused: false };
+    this.rf = {}; this.V = this.fresh(); this.G = null; this.sig = '';
+    this.cvRef = (el) => { this.cv = el; };
+  }
+  fresh() { return { light: 1, door: 0, phase: 'ready', fx: [], shake: 0, tapR: 1.5, tapLid: 0, tapFace: 'idle', jump: null, sel: null, hov: null, pop: null, say: '', sayT: 0, tut: 0, end: 0, seen: {} }; }
+  componentDidMount() {
+    this.calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let last = performance.now(), acc = 0;
+    const loop = (n) => {
+      this.raf = requestAnimationFrame(loop); let d = Math.min(0.1, (n - last) / 1000); last = n;
+      if (this.state.screen !== 'game' || !this.G) return;
+      if (!this.state.paused && !this.state.help) { acc += d; while (acc >= 1 / 60) { acc -= 1 / 60; this.tick(1 / 60); } }
+      this.paint(); this.sync();
+    };
+    this.raf = requestAnimationFrame(loop);
+    this.onUp = (e) => { const D = this.drag; this.drag = null; if (!D || !this.cv || !this.V.sel) return; const r = this.cv.getBoundingClientRect(); if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { D.used = 1; this.boardAt((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); } };
+    this.onMv = (e) => { if (!this.drag || !this.cv) return; const r = this.cv.getBoundingClientRect(); this.V.hov = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+    window.addEventListener('pointerup', this.onUp); window.addEventListener('pointermove', this.onMv);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); window.removeEventListener('pointerup', this.onUp); window.removeEventListener('pointermove', this.onMv); }
+  artRef(k, big) {
+    const id = k + (big || ''); if (this.rf[id]) return this.rf[id];
+    return (this.rf[id] = (el) => {
+      if (!el) return; const c = el.getContext('2d'), s = el.width / 72; c.setTransform(s, 0, 0, s, 0, 0); c.clearRect(0, 0, 72, 72); c.lineCap = c.lineJoin = 'round';
+      if (k === 'win' || k === 'lose') { c.translate(36, 64); TAP(c, 0.36, k === 'win' ? 0.5 : 0, k === 'win' ? 'yum' : 'dizzy'); return; }
+      if (FOOD[k]) { c.translate(36, 67); FOOD[k](c, 0, 9, 1, 1, 0, -0.2); } else { c.translate(k === 'boss' ? 37 : 37, 66); if (k === 'boss') c.scale(0.86, 0.86); BAD[k](c, 0.4, { k, hp: 99 }); }
+    });
+  }
+  go(n) { this.setState({ night: n }); if (n === 2) this.setState({ screen: 'pick' }); else this.begin(n, NIGHT[n].deck); }
+  begin(n, deck, shut) {
+    this.V = this.fresh(); this.G = mk(n, deck.slice(), { ice: Number(this.props.startIce ?? 150), sp: Number(this.props.speed ?? 1) });
+    this.V.tapR = 1.5; this.setState({ screen: 'game', night: n, paused: false }); if (shut) this.V.phase = 'door';
+  }
+  talk(s, d) { this.V.say = s; this.V.sayT = d || 4; }
+  tick(dt) {
+    const V = this.V, G = this.G; V.time = (V.time || 0) + dt;
+    if (V.phase === 'door') { V.door += dt / 0.38; if (V.door >= 1 && V.light) { V.light = 0; snd('door'); if (!this.calm) V.shake = 1; } if (V.door >= 1.9) { V.phase = 'run'; V.door = 0; if (G.n === 0) this.talk('Πάτα τα Ρεβίθια.', 99); else if (G.n === 1) this.talk('Τέσσερα ράφια. Ήσυχα ακόμα.', 4); else this.talk('Κάτι ξέχασαν εδώ από το καλοκαίρι.', 4); } }
+    if (V.phase === 'run') {
+      step(G, dt); this.events();
+      if (G.n === 0) {
+        if (V.tut === 0 && V.sel === 'reb') { V.tut = 1; this.talk('Τώρα πάτα σε ένα ράφι.', 99); }
+        else if (V.tut <= 1 && G.u.length) { V.tut = 2; V.say = ''; }
+        else if (V.tut === 2 && G.c.some((c) => c.y > 30)) { V.tut = 3; this.talk('Πάτα το παγάκι. Με παγάκια βάζεις φαγητά.', 99); }
+        else if (V.tut === 3 && G.ice > 0) { V.tut = 4; this.talk('Έρχεται κάτι από δεξιά.', 4); }
+        else if (V.tut === 4 && G.ice >= 50 && G.clock > 12) { V.tut = 5; this.talk('Το Γιαούρτι βγάζει κι άλλα παγάκια.', 5); }
+      }
+      if (G.state !== 'play') { V.phase = 'over'; V.end = 0; V.sel = null; V.pop = null; V.say = ''; }
+    }
+    if (V.phase === 'over') { V.end += dt; if (G.state === 'win') V.light = Math.min(1, V.light + dt * 3); }
+    if (V.sayT > 0) { V.sayT -= dt; if (V.sayT <= 0) V.say = ''; }
+    V.shake = Math.max(0, V.shake - dt * 4);
+    for (const f of V.fx) { f.t += dt; f.x += (f.vx || 0) * dt; f.y += (f.vy || 0) * dt; f.vy = (f.vy || 0) + (f.g || 0) * dt; } V.fx = V.fx.filter((f) => f.t < f.d);
+    if (V.jump) { V.jump.t += dt; if (V.jump.t > 0.9) V.jump = null; }
+  }
+  puff(x, y, cols, n, v) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = v * (0.4 + Math.random()); this.V.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - v * 0.4, g: 260, t: 0, d: 0.35 + Math.random() * 0.3, c: cols[i % cols.length], r: 2.5 + Math.random() * 3 }); } }
+  events() {
+    const G = this.G, V = this.V, ev = G.ev; G.ev = [];
+    for (const e of ev) {
+      snd(e.k);
+      if (e.k === 'place') this.puff(e.x, e.y - 4, ['#C9D8F5'], 6, 60);
+      if (e.k === 'hit') this.puff(e.x, e.y, e.c === 'ink' ? ['#3A2A6A', '#5A46A0'] : ['#EBC57A', '#6FA84F'], 4, 70);
+      if (e.k === 'die') this.puff(e.x, e.y - 24, e.f === 'smell' ? ['#D5CF5A'] : e.f === 'boss' ? ['#6E8F3C', '#A9573A', '#C9BE8C'] : ['#6FA84F', '#4E8537'], e.f === 'boss' ? 40 : 12, e.f === 'boss' ? 190 : 110);
+      if (e.k === 'boom') { this.puff(e.x, e.y, ['#D42F45', '#A3162E', '#FFD9DE'], 34, 230); V.fx.push({ ring: 1, x: e.x, y: e.y, t: 0, d: 0.35, r: 105 }); if (!this.calm) V.shake = 1; }
+      if (e.k === 'eaten') this.puff(e.x, e.y - 20, ['#F4F7FF', '#C9D8F5'], 9, 90);
+      if (e.k === 'up') this.puff(e.x, e.y - 30, ['#FF5A1F', '#FFB08F'], 12, 110);
+      if (e.k === 'spew') this.puff(e.x, e.y, ['#8DB54B'], 14, 130);
+      if (e.k === 'ice') this.puff(e.x, e.y, ['#A9E1FF', '#FFFFFF'], 6, 70);
+      if (e.k === 'snap' || e.k === 'save') { V.jump = { x: e.x, y: e.y, t: 0 }; if (!this.calm) V.shake = 0.6; if (e.k === 'save') this.talk(G.lids === 2 ? 'Τον έπιασα. Έχω άλλα δύο καπάκια.' : G.lids === 1 ? 'Μένει ένα καπάκι.' : 'Τέλος τα καπάκια.', 3.5); }
+      if (e.k === 'come' && !V.seen[e.f]) { V.seen[e.f] = 1; if (e.f === 'smell') this.talk('Η Μυρωδιά περνάει πάνω από το πρώτο φαγητό.', 5); if (e.f === 'foil') this.talk('Έβαλε αλουμινόχαρτο. Σοβαρά τώρα.', 4); if (e.f === 'boss') this.talk('Το Τάπερ του Αυγούστου. Δεν το μαζεύω αυτό.', 5); }
+    }
+  }
+  boardAt(x, y) {
+    const G = this.G, V = this.V; if (V.phase !== 'run') return;
+    if (V.pop) { V.pop = null; return; }
+    if (V.sel === 'tap') { const e = G.e.filter((q) => q.hp > 0 && Math.hypot(q.x - x, fy(q.r) - 28 - y) < 48).sort((a, b) => Math.hypot(a.x - x, fy(a.r) - y) - Math.hypot(b.x - x, fy(b.r) - y))[0]; if (e && trap(G, e)) V.sel = null; return; }
+    const cu = G.c.find((c) => Math.hypot(c.x - x, c.y - y) < 27); if (cu) { grab(G, cu); return; }
+    const c = Math.floor((x - X0) / CW), r = Math.floor((y - TOP) / RH); if (c < 0 || c > 4 || r < 0 || r > 3) return;
+    const u = at(G, c, r);
+    if (V.sel && !u) { if (place(G, V.sel, c, r)) V.sel = null; return; }
+    if (u && u.k !== 'rodi' && u.k !== 'melon') { V.sel = null; V.pop = { id: u.id }; }
+  }
+  sync() {
+    const G = this.G, V = this.V, s = [G.ice, G.lids, this.clock(), V.say, V.sel, V.phase, V.pop && V.pop.id, Math.ceil(G.tcd * 5), G.deck.map((k) => Math.ceil((G.cds[k] || 0) * 6)).join(), V.end > 1.3, V.tut].join('|');
+    if (s !== this.sig) { this.sig = s; this.forceUpdate(); }
+  }
+  clock() { const G = this.G, m = Math.min(180, Math.floor(G.clock / G.dur * 180)); return '0' + (3 + Math.floor(m / 60)) + ':' + ('0' + m % 60).slice(-2); }
+  paint() {
+    const el = this.cv; if (!el) return; const c = el.getContext('2d'), G = this.G, V = this.V, t = V.time || 0, L = V.light, k3 = el.width / W;
+    c.setTransform(k3, 0, 0, k3, 0, 0); c.lineCap = c.lineJoin = 'round'; c.globalAlpha = 1;
+    const sh = V.shake > 0 ? V.shake * 4 : 0; if (sh) c.translate(Math.sin(t * 70) * sh, Math.cos(t * 83) * sh);
+    c.fillStyle = mix('#25356F', '#E3EDF7', L); c.fillRect(-8, -8, W + 16, H + 16);
+    c.strokeStyle = mix('#2C3E7E', '#D3E0EE', L); c.lineWidth = 3; for (let x = 26; x < W; x += 26) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    if (L > 0.02) { const g = c.createRadialGradient(195, 10, 10, 195, 10, 420); g.addColorStop(0, 'rgba(255,255,255,' + 0.9 * L + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    RR(c, 160, 4, 70, 18, 8, mix('#3B4C8C', '#FFFFFF', L), 3);
+    for (let r = 0; r < 4; r++) {
+      const y = fy(r), on = G.lanes.indexOf(r) >= 0;
+      if (!on) { c.fillStyle = mix('#18234F', '#B9C9DD', L); [[20, 58, 60], [86, 70, 44], [136, 40, 68], [212, 60, 52], [280, 48, 74], [334, 62, 40]].forEach((b) => { c.beginPath(); c.roundRect(b[0], y - b[2], b[1], b[2], 8); c.fill(); }); }
+      c.fillStyle = mix('#7F9CE0', '#8FB2D6', L); c.fillRect(0, y, W, 7); c.fillStyle = mix('#B9CEFF', '#FFFFFF', L); c.fillRect(0, y, W, 2.2); c.fillStyle = 'rgba(5,9,24,.22)'; c.fillRect(0, y + 7, W, 5);
+    }
+    if (V.phase === 'run' && V.sel && V.sel !== 'tap') for (const r of G.lanes) for (let i = 0; i < 5; i++) if (!at(G, i, r)) { c.globalAlpha = 0.5 + Math.sin(t * 6) * 0.15; c.setLineDash([7, 6]); RR(c, cx(i) - 26, fy(r) - 78, 52, 74, 10, 'rgba(255,255,255,.08)', 0); c.strokeStyle = '#FFB08F'; c.lineWidth = 2.5; c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+    const shadow = (x, y, w) => E(c, x, y + 1, w, 4, 'rgba(5,9,24,.35)');
+    for (const u of G.u) {
+      const x = cx(u.c), y = fy(u.r), b = G.t - u.born, sq = b < 0.35 && u.k !== 'rodi' ? Math.sin(b * 18) * (0.35 - b) * 0.9 : 0, br = this.calm ? 0 : Math.sin(t * 2.6 + u.id) * 0.018, hit = G.t - u.hit < 0.12 ? Math.sin(t * 60) * 1.6 : 0;
+      if (u.k === 'onion') { const far = CW * (u.lv > 1 ? 3 : 1.9); c.lineCap = 'round'; for (let i = 0; i < 4; i++) { const q = (t * 0.5 + i / 4) % 1; c.globalAlpha = (1 - q) * 0.6; c.beginPath(); for (let j = 0; j <= 10; j++) c.lineTo(x + 16 + q * (far - 30) + Math.sin(j * 0.9 + t * 5) * 4, y - 62 + j * 5.4); c.strokeStyle = '#E3B5F0'; c.lineWidth = 4; c.stroke(); } c.globalAlpha = 1; }
+      if (!L) { const g = c.createRadialGradient(x, y - 28, 4, x, y - 28, 46); g.addColorStop(0, 'rgba(170,200,255,.26)'); g.addColorStop(1, 'rgba(170,200,255,0)'); c.fillStyle = g; c.fillRect(x - 46, y - 74, 92, 74); }
+      shadow(x, y, 22); c.save(); c.translate(x + hit, y); c.scale(1.08 * (1 + sq - br), 1.08 * (1 - sq + br)); FOOD[u.k](c, t, G.t - u.act, u.lv, u.hp / u.mx, u.k === 'rodi' ? Math.min(1, b / 0.9) : 0, 0); c.restore();
+    }
+    const fade = V.phase === 'over' && G.state === 'win' ? Math.max(0, 1 - V.end * 1.6) : 1;
+    for (const e of G.e) {
+      const hit = G.t - e.hit < 0.1 ? 0.12 : 0, y = fy(e.r), hop = e.hop > 0 ? Math.sin((1 - e.hop) * 3.14) * 34 : 0; e.cryN = G.t - e.cry < 0.3;
+      if (e.k !== 'smell') shadow(e.x, y, e.k === 'boss' ? 34 : 19);
+      c.save(); c.translate(e.x, y - hop); const w = this.calm || e.eat ? 0 : Math.sin(t * (e.k === 'boss' ? 3 : 7) + e.id) * 0.05; c.rotate(w); c.scale((1 + hit) * fade, (1 - hit) * fade); if (fade > 0.02) BAD[e.k](c, e.k === 'boss' ? G.t : t + e.id, e); c.restore();
+      if (e.cryN) { for (let i = 0; i < 2; i++) { const q = (t * 1.6 + i * 0.5) % 1; E(c, e.x - 12 + i * 14, y - 22 + q * 20, 2.6, 4, '#8FD6FF', 1.5); } }
+      if (e.k === 'boss' && fade === 1) { RR(c, e.x - 32, y - 86, 64, 9, 4.5, '#0B1230'); RR(c, e.x - 30, y - 84, 60 * Math.max(0.05, e.hp / e.mx), 5, 2.5, '#FF5A1F'); }
+      if (V.sel === 'tap') { c.setLineDash([6, 5]); c.beginPath(); c.arc(e.x, y - 27, (e.k === 'boss' ? 44 : 30) + Math.sin(t * 8) * 2, 0, 6.2832); c.strokeStyle = '#FF5A1F'; c.lineWidth = 3.5; c.stroke(); c.setLineDash([]); }
+    }
+    for (const s of G.s) { if (s.k === 'melon') { shadow(s.x, fy(s.r), 20); c.save(); c.translate(s.x, fy(s.r)); FOOD.melon(c, t, 0, 1, 1, 0, s.x / 24); c.restore(); } else if (s.k === 'ink') E(c, s.x, s.y, 7, 6, '#4A3A8C', 3); else E(c, s.x, s.y, 6.5, 6, '#EBC57A', 3); }
+    if (!L) { const g = c.createLinearGradient(330, 0, W, 0); g.addColorStop(0, 'rgba(5,9,24,0)'); g.addColorStop(1, 'rgba(5,9,24,.85)'); c.fillStyle = g; c.fillRect(330, -8, 70, H + 16); }
+    /* Tap */
+    const J = V.jump; let tx = 31, ty = fy(G.lanes.length === 2 ? 2 : 3), lid = 0, face = 'idle';
+    if (J) { const q = J.t; if (q < 0.18) { tx = 31 + (J.x - 31) * q / 0.18; ty = ty + (J.y - ty) * q / 0.18 - Math.sin(q / 0.18 * 3.14) * 40; lid = 1; } else if (q < 0.62) { tx = J.x; ty = J.y; face = 'yum'; tx += Math.sin(q * 70) * 2; } else { const z = (q - 0.62) / 0.28; tx = J.x + (31 - J.x) * z; ty = J.y + (ty - J.y) * z - Math.sin(z * 3.14) * 30; face = 'yum'; } tx = Math.max(31, tx); }
+    else if (V.sel === 'tap') lid = 0.45 + Math.sin(t * 6) * 0.1; if (G.state === 'lose') face = 'dizzy'; if (G.state === 'win') { face = 'yum'; }
+    shadow(tx, ty, 22); c.save(); c.translate(tx, ty - (this.calm ? 0 : Math.abs(Math.sin(t * 2)) * 1.5)); TAP(c, 0.33, lid, face); c.restore();
+    for (const q of G.c) { const a = q.t > 11 ? 0.4 + Math.abs(Math.sin(t * 9)) * 0.6 : 1; c.save(); c.globalAlpha = a; c.translate(q.x, q.y); c.fillStyle = 'rgba(169,225,255,.28)'; c.beginPath(); c.arc(0, 0, 20 + Math.sin(t * 4) * 2, 0, 6.2832); c.fill(); c.rotate(Math.sin(t * 2 + q.id) * 0.25); RR(c, -12, -12, 24, 24, 6, '#A9E1FF', 3.5); LN2(c, -5, -5, 1, -7, 3, '#FFFFFF'); c.restore(); }
+    for (const f of V.fx) { c.globalAlpha = 1 - f.t / f.d; if (f.ring) { c.beginPath(); c.arc(f.x, f.y, f.r * (0.3 + 0.7 * f.t / f.d), 0, 6.2832); c.strokeStyle = '#FFD9DE'; c.lineWidth = 9 * (1 - f.t / f.d) + 1; c.stroke(); } else E(c, f.x, f.y, f.r, f.r, f.c); } c.globalAlpha = 1;
+    const hv = V.hov; if (V.phase === 'run' && V.sel && V.sel !== 'tap' && hv) { const i = Math.floor((hv.x - X0) / CW), r = Math.floor((hv.y - TOP) / RH); if (i >= 0 && i < 5 && G.lanes.indexOf(r) >= 0 && !at(G, i, r)) { c.save(); c.globalAlpha = 0.6; c.translate(cx(i), fy(r)); FOOD[V.sel](c, 0, 9, 1, 1, 0, 0); c.restore(); } }
+    if (G.state === 'lose') { c.fillStyle = 'rgba(70,95,30,' + Math.min(0.55, V.end * 0.5) + ')'; c.fillRect(0, 0, W, H); }
+    if (V.phase === 'door') { const p = Math.min(1, V.door), a = V.door > 1 ? Math.max(0, 1 - (V.door - 1) / 0.9) : 1; c.globalAlpha = a; c.fillStyle = '#C4D1E0'; const w = W * p * p; c.fillRect(W - w, -8, w + 10, H + 16); c.fillStyle = O; c.fillRect(W - w - 5, -8, 6, H + 16); c.globalAlpha = 1; }
+  }
+  renderVals() {
+    const S = this.state, G = this.G, V = this.V, name = this.props.name ?? 'Fridge Fight', cols = ['#D9430C', '#B32587', '#2F5BD7', '#2E8B3E'], rot = [-4, 3, -2, 5, 0, -5, 4, -3];
+    let i = 0; const game = S.screen === 'game' && G, home = () => { this.G = null; this.setState({ screen: 'home', paused: false }); };
+    const words = name.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(' ').map((w) => ({ l: w.split('').map((t) => ({ t, c: cols[i % 4], r: rot[i++ % 8] + 'deg' })) }));
+    const nights = [['Νύχτα 1', 'Μούχλα. Ένα λεπτό, δύο ράφια.', '#FFFFFF', '-1.5deg', '#D9430C', 'mold'], ['Νύχτα 2', 'Μυρωδιές και αλουμινόχαρτα.', '#CFE6FF', '1.2deg', '#B32587', 'smell'], ['Νύχτα 3', 'Το Τάπερ του Αυγούστου.', '#FFD9C7', '-0.8deg', '#2F5BD7', 'boss']].map((n, k) => ({ t: n[0], d: n[1], bg: n[2], r: n[3], m: n[4], ref: this.artRef(n[5]), go: () => this.go(k) }));
+    const ok = S.picks.length === 5;
+    const picks = KEYS.map((k) => { const on = S.picks.indexOf(k) >= 0; return { n: CARD[k].n, s: CARD[k].s, on, ref: this.artRef(k), bd: on ? '#D9430C' : '#9FB2C8', bg: on ? '#FFFFFF' : '#CBD8E6', go: () => this.setState({ picks: on ? S.picks.filter((x) => x !== k) : S.picks.length < 5 ? S.picks.concat(k) : S.picks }) }; });
+    const out = { name, words, nights, picks, isHome: S.screen === 'home', isPick: S.screen === 'pick', isGame: !!game, home, cvRef: this.cvRef, pickBad: !ok, pickN: S.picks.indexOf('yogurt') < 0 && ok ? 'Χωρίς Γιαούρτι θα σου λείψουν παγάκια.' : '', pickBg: ok ? '#FF5A1F' : '#B4C3D4', pickFg: '#0B1230', pickT: ok ? 'Κλείσε την πόρτα' : 'Διάλεξε ακόμα ' + (5 - S.picks.length),
+      shut: () => { snd('ice'); if (S.screen === 'pick') this.begin(2, S.picks, true); else { V.phase = 'door'; this.forceUpdate(); } },
+      openHelp: () => this.setState({ help: true }), pause: () => this.setState({ paused: true }), mute: () => { MUTE = !MUTE; this.forceUpdate(); }, muteL: MUTE ? 'Άνοιξε τον ήχο' : 'Κλείσε τον ήχο', muteD: MUTE ? 'M15 7l5 6M20 7l-5 6' : 'M15 6q3 4 0 8M18 3q5 7 0 14',
+      sheet: null, say: '', pop: null, isReady: false, cards: [], lids: [], clock: '03:00', ice: 0, info: '', tapT: '', tapW: '0%', tapBd: '#24346E', tapCls: '', tapNo: true, lidsL: '', readyT: '' };
+    if (game) {
+      const run = V.phase === 'run';
+      out.clock = this.clock(); out.ice = G.ice; out.say = V.say; out.isReady = V.phase === 'ready';
+      out.readyT = G.n === 0 ? 'Βάλε φαγητά στα ράφια. Μην αφήσεις τίποτα να φτάσει στον Ταπ.' : 'Τέσσερα ράφια, πέντε φαγητά. Πάτα ένα φαγητό που έβαλες για να το δυναμώσεις.';
+      out.lids = [0, 1, 2].map((k) => ({ c: k < G.lids ? '#FF5A1F' : '#33468C' })); out.lidsL = 'Καπάκια του Ταπ: ' + G.lids;
+      const rdy = G.tcd <= 0; out.tapNo = !run || !rdy; out.tapW = rdy ? '0%' : Math.round((1 - G.tcd / 22) * 100) + '%'; out.tapBd = V.sel === 'tap' ? '#FF5A1F' : '#24346E'; out.tapT = V.sel === 'tap' ? 'Πάτα έναν εχθρό' : rdy ? 'Ταπ: κλείσ’ τον μέσα' : 'Ο Ταπ χωνεύει'; out.tapCls = '';
+      out.tapGo = () => { V.sel = V.sel === 'tap' ? null : 'tap'; V.pop = null; this.forceUpdate(); };
+      out.cards = G.deck.map((k) => {
+        const C = CARD[k], cd = Math.max(0, G.cds[k] || 0), on = V.sel === k, poor = G.ice < C.cost, tip = run && G.n === 0 && V.tut === 0 && k === 'reb';
+        const pick = () => { if (V.phase !== 'run') return; V.pop = null; if (!can(G, k)) { V.note = k; this.forceUpdate(); return; } V.note = null; V.sel = k; this.forceUpdate(); };
+        return { n: C.n, cost: C.cost, on, poor: poor && !on, h: Math.round(cd / C.cd * 100) + '%', bd: on ? '#FF5A1F' : '#0B1230', y: on ? '-5px' : '0px', cls: tip ? 'pulse' : '', al: C.n + ', ' + C.cost + ' παγάκια. ' + C.s, ref: this.artRef(k),
+          down: () => { const was = V.sel === k; pick(); this.drag = { k, was }; }, click: (e) => { if (e && e.detail === 0) pick(); } };
+      });
+      const ik = V.sel && V.sel !== 'tap' ? V.sel : null; out.info = ik ? CARD[ik].n + ': ' + CARD[ik].s.charAt(0).toLowerCase() + CARD[ik].s.slice(1) + '.' : '';
+      out.tapBoard = (e) => { const r = e.currentTarget.getBoundingClientRect(); this.boardAt((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); };
+      out.moveBoard = (e) => { const r = e.currentTarget.getBoundingClientRect(); V.hov = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+      out.leaveBoard = () => { if (!this.drag) V.hov = null; };
+      if (V.pop) { const u = G.u.find((q) => q.id === V.pop.id); if (!u) V.pop = null; else { const cost = CARD[u.k].up, no = G.ice < cost, low = u.r === 0; out.pop = { x: Math.min(66, Math.max(34, cx(u.c) / W * 100)) + '%', y: (low ? fy(u.r) + 10 : fy(u.r) - 78) / H * 100 + '%', ty: low ? '0' : '-100%', up: cost && u.lv < 2, cost, no, bg: no ? '#C3CCDA' : '#FF5A1F', go: () => { if (up(G, u)) V.pop = null; this.forceUpdate(); }, rm: () => { u.hp = 0; V.pop = null; this.forceUpdate(); } }; } }
+      const again = { t: 'Ξαναπαίξε', bg: '#FF5A1F', go: () => { const d = G.deck; this.begin(G.n, d); } }, back = { t: 'Στην πόρτα του ψυγείου', bg: '#DDE6F2', go: home };
+      if (V.phase === 'over' && V.end > 1.3) {
+        if (G.state === 'win') out.sheet = { pic: this.artRef('win', 'x'), t: 'Ξημέρωσε', d: G.lids === 3 ? 'Κάποιος άνοιξε για νερό. Δεν πήρε χαμπάρι τίποτα.' : 'Κάποιος άνοιξε για νερό. Ο Ταπ κάνει ότι κοιμάται.', b: (G.n < 2 ? [{ t: 'Επόμενη νύχτα', bg: '#FF5A1F', go: () => this.go(G.n + 1) }] : [again]).concat(back) };
+        else out.sheet = { pic: this.artRef('lose', 'x'), t: 'Το πήρε η μούχλα', d: G.why === 'boss' ? 'Το Τάπερ του Αυγούστου δεν χωράει σε άλλο τάπερ. Θέλει φαγητά από νωρίς.' : 'Πέρασαν τέσσερις. Ο Ταπ είχε μόνο τρία καπάκια.', b: [again, back] };
+      } else if (S.paused) out.sheet = { t: 'Παύση', d: 'Η μούχλα περιμένει.', b: [{ t: 'Συνέχισε', bg: '#FF5A1F', go: () => this.setState({ paused: false }) }, back] };
+    }
+    if (S.help) out.sheet = { t: 'Βοήθεια', d: 'Στην εφαρμογή, εδώ ανοίγουν οι γραμμές υποστήριξης, όπως σε κάθε οθόνη. Το παιχνίδι σταματά όσο είναι ανοιχτή.', b: [{ t: 'Κλείσε', bg: '#DDE6F2', go: () => this.setState({ help: false }) }] };
+    return out;
+  }
+}
+</script>
+</body>
+</html>
