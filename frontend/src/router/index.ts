@@ -4,6 +4,7 @@
  */
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { installApiHandlers } from '@/api/client'
+import { installPageTransitions } from '@/lib/pageTransition'
 import { authGuard } from './guard'
 import { useAuthStore } from '@/stores/auth'
 import { useMeStore } from '@/stores/me'
@@ -44,6 +45,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/cards/play/:level(\\d+)', name: 'cards-play', component: () => import('@/views/game/BattleView.vue'), meta: { immersive: true } },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue') },
   { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },
+  { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue') },
   { path: '/study-ended', name: 'study-ended', component: () => import('@/views/StudyEndView.vue'), meta: { public: true } },
   { path: '/not-yet', name: 'not-yet', component: () => import('@/views/NotYetOpenView.vue'), meta: { public: true } },
   { path: '/error', name: 'error', component: () => import('@/views/ErrorView.vue'), meta: { public: true } },
@@ -70,6 +72,8 @@ export const router = createRouter({
 })
 
 router.beforeEach(async (to) => to.meta.console ? (await import('@/admin/guard')).enterConsole(to) : authGuard(to, useAuthStore()))
+
+installPageTransitions(router)
 
 // S20β: αποτυχία φόρτωσης chunk ή απρόβλεπτο σφάλμα πλοήγησης → γενικό σφάλμα («Δεν φταις εσύ»).
 router.onError(() => { router.replace({ name: 'error' }).catch(() => {}) })

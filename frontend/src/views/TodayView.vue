@@ -8,6 +8,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
+import AppFooter from '@/components/ui/AppFooter.vue'
 import MealSlotList from '@/components/today/MealSlotList.vue'
 import FoodGroupSummary from '@/components/today/FoodGroupSummary.vue'
 import WeekDots from '@/components/today/WeekDots.vue'
@@ -123,9 +124,10 @@ watch(() => queue.sentCount, () => refresh())
         <WeekDots v-if="meals.meals.length" class="g g--week" :meals="meals.meals" :today="meals.today" />
       </div>
     </main>
+    <AppFooter />
     <BottomNav active="today" :badge="meals.unopenedCards > 0" />
 
-    <NewLogSheet v-if="logOpen" :open="logOpen" :slot="slotFromQuery" :from-slot="slotFromQuery !== null" @close="closeLog" @camera="startCamera" />
+    <NewLogSheet :open="logOpen" :slot="slotFromQuery" :from-slot="slotFromQuery !== null" @close="closeLog" @camera="startCamera" />
     <CenterDialog :open="queuedRemove !== null" labelled-by="m07q-title" described-by="m07q-desc">
       <h2 id="m07q-title" class="t-title">Να φύγει το {{ queuedRemove?.label.toLowerCase() }};</h2>
       <p id="m07q-desc" class="t-body">Δεν έχει σταλεί ακόμα. Θα φύγει μόνο από αυτή τη συσκευή.</p>

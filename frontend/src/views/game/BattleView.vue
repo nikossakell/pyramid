@@ -430,7 +430,7 @@ const lidSlots = computed(() => Array.from({ length: hud.maxLids }, (_, i) => i 
       <p class="visually-hidden" aria-live="polite">{{ hud.live }}</p>
 
       <!-- Παύση / τέλος -->
-      <div v-if="sheetOpen" class="scrim">
+      <div v-if="sheetOpen" class="scrim" data-battle-sheet>
         <div ref="sheetEl" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t" tabindex="-1" @keydown="onSheetKey">
           <template v-if="hud.sheet && hud.state === 'win'">
             <img v-if="!ui.helpOpen" class="pic" :src="tapArt('happy')" alt="" width="112" height="112" />
@@ -546,6 +546,16 @@ button:focus-visible, .board:focus-visible { outline: 3px solid var(--game-focus
 .pic { width: 112px; height: 112px; }
 .b { width: 100%; border: 0; border-radius: 12px; min-height: 50px; background: #dde6f2; color: var(--ink); font-weight: 700; font-size: calc(18px * var(--text-scale)); }
 .b--go { background: var(--color-primary); color: var(--color-on-primary); }
+
+/* Κίνηση: η μάχη εμφανίζεται με fade, το φύλλο παύσης / τέλους ανεβαίνει λίγο, η επιλεγμένη κάρτα σηκώνεται ομαλά. Μόνο είσοδος:
+   το φύλλο φεύγει αμέσως, γιατί το ρολόι ξαναρχίζει. */
+.g { animation: fade-in var(--motion-sheet) ease; }
+.scrim { animation: fade-in var(--motion) ease; }
+.scrim .sheet { animation: sheet-up var(--motion-sheet) var(--ease-out); }
+.card { transition: transform var(--motion) var(--ease-out), border-color var(--motion) ease; }
+.pop { animation: fade-in calc(var(--motion) * 0.7) ease; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
 
 /* Όρθιο tablet: η διάταξη του κινητού, με μεγαλύτερες κάρτες. Το ταμπλό δίπλα στους ελέγχους θα έμενε μικροσκοπικό. */
 @media (min-width: 600px) and (orientation: portrait) {

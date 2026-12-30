@@ -12,6 +12,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
+import AppFooter from '@/components/ui/AppFooter.vue'
 import AvatarBadge from '@/components/ui/AvatarBadge.vue'
 import AvatarPicker from '@/components/ui/AvatarPicker.vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -110,6 +111,7 @@ me.load().catch(() => {})
         <button type="button" class="row pressable" @click="leaveOpen = true"><span class="t1"><Icon name="info" :size="20" />Πώς σταματάω τη συμμετοχή</span><Icon name="chevron" :size="18" /></button>
       </nav>
     </main>
+    <AppFooter />
     <BottomNav active="none" />
 
     <BottomSheet :open="avatarOpen" title="Διάλεξε avatar" close-button @close="avatarOpen = false">

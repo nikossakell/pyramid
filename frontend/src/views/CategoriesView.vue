@@ -7,6 +7,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
+import AppFooter from '@/components/ui/AppFooter.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Icon from '@/components/ui/Icon.vue'
 import FoodSticker from '@/components/album/FoodSticker.vue'
@@ -92,6 +93,7 @@ watch(() => ui.online, (on) => { if (on && failed.value) load() })
         <EmptyState v-if="failed && !catalog.groups.length" icon="offline" text="Χρειάζεται σύνδεση για να φανούν οι κατηγορίες." />
       </template>
     </main>
+    <AppFooter />
     <BottomNav active="none" />
   </div>
 </template>

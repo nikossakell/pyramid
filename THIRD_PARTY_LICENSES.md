@@ -71,3 +71,10 @@ Sources, versions, URLs and sha256 of every food-composition file: `data/sources
   redistribute them or the food-gate weights.
 - Cite EFSA, NASEM, CDC and the Hellenic Health Foundation wherever their values
   are displayed or published.
+
+## Partner logos
+
+| File | Owner | Source | Terms |
+|---|---|---|---|
+| `frontend/public/partners/auth.webp` | Aristotle University of Thessaloniki | https://www.auth.gr/logo/ | University mark; used to identify the partner |
+| `frontend/public/partners/uom.webp` | University of Macedonia | `University_of_Macedonia_logo.svg`, English Wikipedia | University mark; used to identify the partner (kept as is, decision of the research team, 2026-12-30) |

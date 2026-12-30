@@ -4,8 +4,10 @@
 // 2026-12-17: ίδιο ύφος με το Προφίλ (Εμφάνιση / Ρυθμίσεις): ενότητες ως κάρτες surface με τίτλο 800, ίδιο πλάτος και
 // κενά, avatar ορατό στο TopBar (γρήγορη πλοήγηση από το μενού προφίλ). Ανοίγει μόνο από το μενού προφίλ.
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
+import AppFooter from '@/components/ui/AppFooter.vue'
 import Icon from '@/components/ui/Icon.vue'
 import LeaveStudyInfo from '@/components/modals/LeaveStudyInfo.vue'
 import { PRIVACY_PHOTO_APPROVAL, PRIVACY_PHOTO_COPY } from '@/lib/copy'
@@ -46,19 +48,12 @@ const AI_LINES = [
           <span class="txt">[*εγκεκριμένο κείμενο από την Επιτροπή Ηθικής, D10]</span>
         </div>
       </section>
-      <section id="about" class="card-sec" aria-labelledby="pv-about">
-        <h2 id="pv-about" class="legend"><Icon name="info" :size="18" />Σχετικά με το PYRAMID</h2>
-        <p class="txt">Privacy-preserving Youth-oriented Reward-based AI Monitoring of Intake and Diet</p>
-        <p class="txt">Πιλοτική ερευνητική μελέτη του Αριστοτελείου Πανεπιστημίου Θεσσαλονίκης και του Πανεπιστημίου Μακεδονίας.</p>
-        <dl class="dl">
-          <div><dt class="t-caption muted strong">Ερευνητική ομάδα</dt><dd class="txt">[*στοιχεία επικοινωνίας]</dd></div>
-          <div><dt class="t-caption muted strong">Υπεύθυνος Προστασίας Δεδομένων ΑΠΘ</dt><dd class="txt"><a href="mailto:data.protection@auth.gr" class="mail">data.protection@auth.gr</a></dd></div>
-        </dl>
-      </section>
       <nav class="more" aria-label="Συμμετοχή">
         <button type="button" class="row pressable" @click="leaveOpen = true"><span class="t1"><Icon name="info" :size="20" />Πώς σταματάω τη συμμετοχή</span><Icon name="chevron" :size="18" /></button>
+        <RouterLink :to="{ name: 'about' }" class="row pressable"><span class="t1"><Icon name="info" :size="20" />Ποιοι κάνουν τη μελέτη και επικοινωνία</span><Icon name="chevron" :size="18" /></RouterLink>
       </nav>
     </main>
+    <AppFooter />
     <BottomNav active="none" />
     <LeaveStudyInfo :open="leaveOpen" @close="leaveOpen = false" />
   </div>
@@ -74,10 +69,8 @@ const AI_LINES = [
 .strong { font-weight: 700; }
 .bullets { list-style: disc; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--text-scale)); line-height: 1.45; }
 .risk { background: var(--color-bg); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: calc(14px * var(--text-scale)); }
-.dl { display: flex; flex-direction: column; gap: 10px; margin: 0; }
-.dl dd { margin: 0; }
-.mail { font-weight: 600; }
 .more { border: 1px solid var(--color-line); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 14px; border: 0; background: transparent; color: inherit; text-align: left; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 14px; border: 0; background: transparent; color: inherit; text-align: left; text-decoration: none; }
+.row + .row { border-top: 1px solid var(--color-line); }
 .t1 { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; }
 </style>

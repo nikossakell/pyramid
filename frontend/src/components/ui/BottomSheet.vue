@@ -48,7 +48,7 @@ watch(() => props.open, async (o) => {
 
 <template>
   <Teleport to="body">
-    <Transition name="sheet">
+    <Transition name="sheet" appear>
       <div v-if="open" class="layer" :class="{ 'layer--drawer': placement === 'drawer' }">
         <div class="scrim" @click="dismissible && emit('close')" />
         <div ref="panel" class="panel" :class="{ 'panel--help': tone === 'help' }" role="dialog" aria-modal="true" tabindex="-1"
@@ -78,10 +78,17 @@ watch(() => props.open, async (o) => {
 .close { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--color-surface); display: flex; align-items: center; justify-content: center; flex: none; }
 .panel--help .close { background: #fff; color: #000; }
 @media (hover: hover) { .close:hover { background: var(--color-surface-pressed); } }
-.sheet-enter-active, .sheet-leave-active { transition: opacity var(--motion); }
-.sheet-enter-active .panel, .sheet-leave-active .panel { transition: transform var(--motion) ease-out; }
-.sheet-enter-from, .sheet-leave-to { opacity: 0; }
-.sheet-enter-from .panel, .sheet-leave-to .panel { transform: translateY(24px); }
+/* Το σκούρο φόντο κάνει fade, το φύλλο ανεβαίνει ολόκληρο από κάτω. Κλείνει πιο γρήγορα απ' ό,τι άνοιξε. Η διάρκεια μπαίνει
+   και στο .layer: από εκεί διαβάζει το Vue πότε τελείωσε. */
+.sheet-enter-active { transition: opacity var(--motion-sheet); }
+.sheet-leave-active { transition: opacity var(--motion-leave); pointer-events: none; }
+.sheet-enter-active .scrim { transition: opacity var(--motion-sheet) ease; }
+.sheet-leave-active .scrim { transition: opacity var(--motion-leave) ease; }
+.sheet-enter-active .panel { transition: transform var(--motion-sheet) var(--ease-sheet), opacity var(--motion) ease; }
+.sheet-leave-active .panel { transition: transform var(--motion-leave) ease-in, opacity var(--motion-leave) ease; }
+.sheet-enter-from .scrim, .sheet-leave-to .scrim { opacity: 0; }
+.sheet-enter-from .panel, .sheet-leave-to .panel { transform: translateY(100%); }
+.sheet-enter-from, .sheet-leave-to { opacity: 0.99; }
 
 /* medium: το sheet μένει, περιορισμένο στο πλάτος της στήλης */
 @media (min-width: 600px) and (max-width: 1023.98px) {
@@ -94,7 +101,8 @@ watch(() => props.open, async (o) => {
   .scrim { top: var(--header-height); }
   .panel { width: 100%; max-width: var(--dialog-max); border-radius: 24px; padding: 20px 24px 24px; max-height: calc(100dvh - var(--header-height) - 48px); }
   .handle { display: none; }
-  .sheet-enter-from .panel, .sheet-leave-to .panel { transform: translateY(12px); }
+  .sheet-enter-from .panel { transform: translateY(14px) scale(0.97); opacity: 0; }
+  .sheet-leave-to .panel { transform: translateY(6px) scale(0.985); opacity: 0; }
 }
 
 /* placement='drawer' (DevPanel): συρτάρι δεξιά σε κάθε πλάτος, πάνω από όλα (και πάνω από το SideNav) */
@@ -103,5 +111,5 @@ watch(() => props.open, async (o) => {
 .layer--drawer .panel { width: min(var(--drawer-width), 92vw); max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0;
   padding: calc(16px + var(--safe-top)) 20px calc(24px + var(--safe-bottom)); box-shadow: -8px 0 32px rgba(0, 0, 0, 0.16); }
 .layer--drawer .handle { display: none; }
-.layer--drawer.sheet-enter-from .panel, .layer--drawer.sheet-leave-to .panel { transform: translateX(24px); }
+.layer--drawer.sheet-enter-from .panel, .layer--drawer.sheet-leave-to .panel { transform: translateX(100%); opacity: 1; }
 </style>

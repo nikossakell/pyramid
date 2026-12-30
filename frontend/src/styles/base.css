@@ -96,4 +96,28 @@ img, svg { display: block; }
   .screen > header, .screen > main, .screen > footer { width: 100%; max-width: var(--content-max-expanded); margin-inline: auto; }
   .screen > main { padding-inline: 32px; }
   .screen > footer { padding-inline: 32px; }
+  /* Το υποσέλιδο της εφαρμογής ξεκινά κάτω από το πρώτο ύψος οθόνης: φαίνεται μόνο με κύλιση (AppFooter.vue). */
+  .screen:has(> .appfoot) > main { flex: none; min-height: 100dvh; }
 }
+
+/* ---------- Αλλαγή σελίδας (lib/pageTransition.ts) ----------
+   Μόνο όσο υπάρχει το html.vt. Κεφαλίδα και πλοήγηση μένουν ακίνητες, το pill γλιστρά, το περιεχόμενο κάνει fade και ανεβαίνει
+   6 px. Τα φύλλα και τα toasts έχουν δικό τους όνομα, ώστε να μένουν πάνω από τη σελίδα. */
+html.vt .topbar { view-transition-name: pt-cover; }
+html.vt .screen > main { view-transition-name: pt-page; }
+html.vt .screen > .nav { view-transition-name: pt-nav; }
+html.vt .app > .side { view-transition-name: pt-side; }
+html.vt .tab--active .pill, html.vt .item--active .pill { view-transition-name: pt-pill; }
+html.vt .layer { view-transition-name: pt-layer; }
+html.vt .host { view-transition-name: pt-toast; }
+/* Κλικ στη διάρκεια της μετάβασης φτάνουν κανονικά στη σελίδα */
+::view-transition { pointer-events: none; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--motion-page); }
+::view-transition-group(pt-pill) { animation-timing-function: var(--ease-out); animation-duration: var(--motion-sheet); }
+::view-transition-old(pt-page) { animation: page-out calc(var(--motion-page) * 0.35) ease-in both; }
+::view-transition-new(pt-page) { animation: page-in var(--motion-page) var(--ease-out) calc(var(--motion-page) * 0.3) both; }
+::view-transition-old(pt-page), ::view-transition-new(pt-page) { height: auto; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+/* Χωρίς View Transitions: μόνο η είσοδος */
+html:not(.has-vt) .screen > main { animation: page-in var(--motion-page) var(--ease-out); }

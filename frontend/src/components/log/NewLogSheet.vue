@@ -5,7 +5,7 @@
 // Φωτογραφία (ανενεργή όταν photo_status ≠ available, mockups_delta §2), Γράψε, Ψάξε. Το tag «Προπόνηση» είναι
 // ΑΠΟΦΑΣΗ χωρίς πεδίο στο backend: δεν υλοποιείται. API: GET /me (photo_status) σε κάθε άνοιγμα.
 // S20α εκτός σύνδεσης: ο Ταπ κλειστός με το ανάποδο wifi και «Είσαι εκτός σύνδεσης.» (docs/mascot.md).
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { reasonLabel, useDiagnosticsStore } from '@/stores/diagnostics'
 import { useRouter } from 'vue-router'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -46,14 +46,16 @@ async function detectCamera(): Promise<void> {
   } catch { /* άγνωστο: αφήνουμε την κάμερα να δοκιμάσει (S06β καλύπτει την αποτυχία) */ }
 }
 
-onMounted(() => {
+// Σε κάθε άνοιγμα: το φύλλο μένει στη σελίδα και κλειστό, ώστε να φεύγει με κίνηση
+watch(() => props.open, (open) => {
+  if (!open) return
   // Πρόχειρο σε εξέλιξη (π.χ. «Πίσω» από το S08) δεν χάνεται· καθαρίζει μόνο με «Ακύρωση» ή μετά το S11.
   // Το γεύμα που διάλεξε το παιδί πριν λίγο (και γύρισε πίσω χωρίς φαγητό) δεν ξαναρωτιέται.
   if (log.items.length === 0 && !log.text) log.start(props.slot ?? undefined, { keepSlot: true })
   else if (props.slot) log.chooseSlot(props.slot)
   me.load(true).catch(() => {})
   detectCamera()
-})
+}, { immediate: true })
 
 type PathKey = 'camera' | 'text' | 'search'
 const OPTIONS: readonly { key: PathKey; icon: string; title: string; sub: string }[] = [

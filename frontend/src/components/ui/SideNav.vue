@@ -57,9 +57,10 @@ const ITEMS = [
   font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: calc(22px * var(--text-scale)); line-height: 1;
   text-decoration: none; margin-bottom: 14px; box-shadow: 0 8px 16px -8px rgba(0, 0, 0, 0.6);
 }
+.log { transition: transform var(--motion-sheet) var(--ease-out), filter var(--motion) ease; }
 .log[aria-current='page'] { transform: rotate(-1.5deg); }
 .items { display: flex; flex-direction: column; gap: 4px; }
-.item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; border-radius: 14px; text-decoration: none; color: var(--color-on-navy-muted); }
+.item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; border-radius: 14px; text-decoration: none; color: var(--color-on-navy-muted); transition: background-color var(--motion) ease, color var(--motion) ease, transform 160ms var(--ease-out); }
 .item--active { color: #fff; }
 @media (hover: hover) { .item:hover { background: var(--color-navy-2); color: #fff; filter: none; } }
 .pill { position: relative; width: 56px; height: 32px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex: none; }

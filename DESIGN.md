@@ -335,8 +335,16 @@ Three 92px tiles (68px compact variant), each a heap silhouette (small, medium, 
 
 ### Motion
 - **Next food (S08):** enters from 36px to the side over 240ms `cubic-bezier(0.23, 1, 0.32, 1)` with fade; the old one exits 24px the other way in half the time (120ms ease-in). A horizontal swipe advances.
+- **Page change:** a short cross-fade of the page content (`src/lib/pageTransition.ts`, `--motion-page`); the navigation stays still. Browsers without View Transitions simply switch.
+- **Accordions:** `ui/Disclosure` animates height; sheets and dialogs leave with motion as well as enter.
 - **Press:** scale 0.97, 160ms ease-out. **State colour:** 180ms.
 - **Reduced motion** (OS setting or in-app choice) zeroes `--motion` and `--motion-slide` and removes the press scale; spinners slow to 2s.
+
+### Footer and partner logos
+`ui/AppFooter` closes the reading pages: the two university logos on a white plate (in every theme), one line on the study, the sources, and the same links as the profile menu. It never appears while logging, in the Assistant or in a battle. On expanded screens it is a navy cover in columns (partners, pages, sources) and always starts below the first screen height, so it is seen only by scrolling. Each logo links to its university's official site.
+- **ΑΠΘ:** `public/partners/auth.webp`, from the official https://www.auth.gr/logo/ (trimmed and resized only).
+- **ΠΑΜΑΚ:** `public/partners/uom.webp`, from the SVG on English Wikipedia. Kept as is (decision of the research team, 2026-12-30).
+- Never recolour, redraw or crop a partner logo.
 
 ## Do's and Don'ts
 

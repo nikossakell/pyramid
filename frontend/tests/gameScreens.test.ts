@@ -40,7 +40,7 @@ function makeRouter(): Router {
     { path: '/cards/levels', name: 'cards-levels', component: Stub },
     { path: '/cards/mine', name: 'cards-mine', component: Stub },
     { path: '/cards/play/:level', name: 'cards-play', component: Stub },
-    ...['today', 'log', 'history', 'chat', 'profile', 'categories'].map((n) => ({ path: `/${n}`, name: n, component: Stub })),
+    ...['today', 'log', 'history', 'chat', 'profile', 'categories', 'privacy', 'about'].map((n) => ({ path: `/${n}`, name: n, component: Stub })),
   ] })
 }
 async function view(component: object, path: string, props: Record<string, unknown> = {}): Promise<VueWrapper> {
@@ -102,7 +102,7 @@ describe('οδηγίες του παιχνιδιού', () => {
     expect(body('[data-game-manual]')).toBeNull()
     await v.get('[data-manual-button]').trigger('click')
     await flushPromises()
-    expect(body('[data-game-manual]')!.querySelectorAll('details').length).toBeGreaterThanOrEqual(6)
+    expect(body('[data-game-manual]')!.querySelectorAll('[data-manual-section]').length).toBeGreaterThanOrEqual(6)
     expect(useUiStore().helpOpen).toBe(false)
   })
   it('δείχνουν μόνο εχθρούς από πίστες που έχουν ανοίξει', async () => {

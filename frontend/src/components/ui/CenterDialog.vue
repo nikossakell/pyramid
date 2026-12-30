@@ -38,7 +38,7 @@ watch(() => props.open, async (o) => {
 
 <template>
   <Teleport to="body">
-    <Transition name="dlg">
+    <Transition name="dlg" appear>
       <div v-if="open" class="layer">
         <div class="scrim" />
         <div ref="box" class="box" role="alertdialog" aria-modal="true" tabindex="-1" :aria-labelledby="labelledBy" :aria-describedby="describedBy">
@@ -53,8 +53,11 @@ watch(() => props.open, async (o) => {
 .layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; }
 .scrim { position: absolute; left: 0; right: 0; bottom: 0; top: calc(56px + var(--safe-top)); background: var(--color-scrim); }
 .box { position: relative; width: 100%; max-width: 358px; background: var(--color-bg); color: var(--color-text); border-radius: 24px; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow-sheet); outline: none; }
-.dlg-enter-active, .dlg-leave-active { transition: opacity var(--motion); }
+.dlg-enter-active { transition: opacity var(--motion) ease; }
+.dlg-leave-active { transition: opacity var(--motion-leave) ease; pointer-events: none; }
+.dlg-enter-active .box { transition: transform var(--motion-sheet) var(--ease-sheet); }
 .dlg-enter-from, .dlg-leave-to { opacity: 0; }
+.dlg-enter-from .box { transform: translateY(10px) scale(0.96); }
 @media (min-width: 1024px) {
   .scrim { top: var(--header-height); }
   .box { max-width: 420px; padding: 28px 24px 24px; }

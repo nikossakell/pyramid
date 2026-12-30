@@ -28,6 +28,7 @@ withDefaults(defineProps<{ card?: CardDef | null; state?: 'owned' | 'locked'; si
 </template>
 
 <style scoped>
+.tile { transition: border-color var(--motion) ease, box-shadow var(--motion) ease; }
 .tile { position: relative; border-radius: 14px; background: var(--color-bg); border: 3px solid var(--color-text); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 9px; color: var(--color-text); min-width: 0; height: 100%; box-sizing: border-box; }
 /* Βαθμίδες: χρώμα στο πλαίσιο, ίδιο με το φόντο του σχεδίου και τους ρόμβους */
 .tile--t1 { border-color: #2c9a68; }

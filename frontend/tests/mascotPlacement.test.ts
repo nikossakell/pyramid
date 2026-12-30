@@ -47,7 +47,7 @@ let w: VueWrapper | null = null
 function makeRouter(): Router {
   const Stub = { template: '<div />' }
   return createRouter({ history: createMemoryHistory(), routes: [
-    ...['today', 'log', 'chat', 'saved', 'camera', 'text', 'search', 'cards', 'profile', 'history', 'categories', 'privacy']
+    ...['today', 'log', 'chat', 'saved', 'camera', 'text', 'search', 'cards', 'profile', 'history', 'categories', 'privacy', 'about']
       .map((name) => ({ path: `/${name}`, name, component: Stub })),
     { path: '/categories/:code', name: 'category', component: Stub },
   ] })

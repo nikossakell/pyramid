@@ -79,6 +79,8 @@ src/
 │   ├── serviceMessages.ts  detail ενός 503 → ουδέτερο κείμενο (serviceMessage, isServiceUnavailable)
 │   ├── jwt.ts              subjectOf: το `sub` του JWT χωρίς επαλήθευση (ιδιοκτήτης της ουράς offline)
 │   ├── accessKey.ts        μορφή κλειδιού πρόσβασης (Crockford, ίδια με τον server): normalizeAccessKey, isValidAccessKey
+│   ├── project.ts          PROFILE_MENU, συνεργαζόμενα ιδρύματα και πηγές (κοινά για ProfileMenu, AppFooter, AboutView)
+│   ├── pageTransition.ts   διακριτική εναλλαγή σελίδων (View Transitions API· χωρίς υποστήριξη ή με reduced motion: καμία κίνηση)
 │   ├── gameDev.ts          εντολές του DevPanel προς τη μάχη
 │   ├── gameOffline.ts      precacheGame: ζητά από τον SW τα αρχεία του παιχνιδιού
 │   ├── dates.ts            ISO ημερομηνίες τοπικής ζώνης, addDays, weekStart
@@ -95,7 +97,7 @@ src/
 └── sw/sw.js                service worker (πηγή· βγαίνει ως dist/sw.js)
 ```
 
-Εκτός `src/`: `public/` (landing στο `/`, `models/` για τα δύο .onnx + metadata, fonts, icons, manifest),
+Εκτός `src/`: `public/` (landing στο `/` με πραγματικές οθόνες της εφαρμογής στο `landing/shots/`, `partners/` λογότυπα, `models/` για τα δύο .onnx + metadata, fonts, icons, manifest),
 `tests/` (vitest· `tests/helpers/browser.ts`: localStorage / window στη μνήμη· `tests/helpers/dom.ts` για jsdom), `scripts/screenshots.mjs` (Playwright σε 4 πλάτη), `Dockerfile` (build → nginx), `vite.config.ts`.
 
 ## 3. Routing
@@ -126,6 +128,7 @@ OfflineBanner.
 | `/cards/play/:level` | cards-play | game/BattleView | S15 τράπουλα και μάχη | |
 | `/profile` | profile | ProfileView | S17 | |
 | `/privacy` | privacy | PrivacyView | S18 | |
+| `/about` | about | AboutView | — | «Το έργο»: ιδρύματα, λογότυπα, πηγές |
 | `/study-ended` | study-ended | StudyEndView | S19 | ✓ |
 | `/error` | error | ErrorView | S20β | ✓ |
 | `/not-yet` | not-yet | NotYetOpenView | S21 | ✓ |
@@ -286,6 +289,8 @@ M09): σβήνει token και cache, **κρατά** την ουρά. Στην 
 | `ui/AccessKeyInput` | `modelValue`, `error`, `locked`, `lockedText` | `update:modelValue` | LoginView |
 | `ui/AvatarPicker` / `AvatarBadge` | `modelValue` / `avatarId`, `size` | `update:modelValue` | Onboarding, Profile / TopBar, ProfileMenu |
 | `ui/EmptyState` | `icon`, `text` | | History κ.ά. |
+| `ui/AppFooter` | | | Today, History, Categories, Profile, Privacy, Door, About· όχι σε καταγραφή, Βοηθό, μάχη |
+| `ui/Disclosure` | `title`, `startOpen` | | GameManual (πτυσσόμενες ενότητες με κίνηση ύψους) |
 | `ui/Icon`, `ui/LogoMark`, `ui/StepDots` | `name,size,stroke` / `height,wordmark` / `total,current` | | παντού / Splash, SideNav / Onboarding |
 | `ui/OfflineBanner`, `ToastHost`, `ProfileMenu`, `DiagnosticsPanel` | (stores) | | App.vue / TopBar |
 | `log/NewLogSheet` | `open`, `slot`, `fromSlot` | `close`, `camera` | TodayView |

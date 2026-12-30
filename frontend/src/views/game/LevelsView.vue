@@ -53,11 +53,12 @@ onMounted(() => { if (navigator.onLine) void game.refresh() })
     <main class="lv-body">
       <section class="fridge" :class="`fridge--${world}`">
         <div class="tabs" role="tablist" :aria-label="GAME.levels.title" @keydown="onTabKey">
+          <span class="thumb" aria-hidden="true" :style="{ transform: `translateX(calc(${WORLDS.indexOf(world)} * (100% + 4px)))` }" />
           <button v-for="w in WORLDS" :id="`tab-${w}`" :key="w" type="button" role="tab" class="tab pressable" :aria-selected="world === w" aria-controls="world-panel" :tabindex="world === w ? 0 : -1" @click="pick(w)">
             <img :src="uiArt(openIn(w) ? ICON[w] : 'lock')" alt="" width="26" height="26" />{{ GAME.levels.worlds[w] }}
           </button>
         </div>
-        <div id="world-panel" class="comp" role="tabpanel" :aria-labelledby="`tab-${world}`" :style="{ backgroundImage: `url(${mapArt(world)})` }">
+        <div id="world-panel" :key="world" class="comp" role="tabpanel" :aria-labelledby="`tab-${world}`" :style="{ backgroundImage: `url(${mapArt(world)})` }">
           <p class="count">{{ openIn(world) ? fill(GAME.levels.count, { n: openIn(world), max: PER_WORLD }) : GAME.levels.world_locked[world] }}</p>
           <ol class="grid">
             <li v-for="(l, i) in levels" :key="l.level">
@@ -86,10 +87,15 @@ onMounted(() => { if (navigator.onLine) void game.refresh() })
 .lv-body { flex: 1; overflow-y: auto; padding: 6px 12px calc(20px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 14px; max-width: 1000px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 .fridge { --game-focus: #0b1230; border: 3px solid #0b1230; border-radius: 20px; padding: 10px; display: flex; flex-direction: column; gap: 10px; background: #d9e2ec; color: #0b1230; }
 .fridge--freezer { background: #bcd7ea; }
-.tabs { display: flex; gap: 4px; background: rgba(11, 18, 48, 0.12); border-radius: 14px; padding: 4px; }
+.fridge { transition: background-color var(--motion-sheet) ease; }
+.tabs { position: relative; display: flex; gap: 4px; background: rgba(11, 18, 48, 0.12); border-radius: 14px; padding: 4px; }
 .tab { flex: 1 1 0; min-width: 0; min-height: 56px; border: 0; border-radius: 10px; background: transparent; color: #0b1230; font-weight: 800; font-size: min(calc(15px * var(--text-scale)), 4.4vw); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; }
 @media (min-width: 600px) { .tab { flex-direction: row; gap: 8px; font-size: calc(17px * var(--text-scale)); } }
-.tab[aria-selected='true'] { background: #fff; box-shadow: 0 2px 0 rgba(11, 18, 48, 0.25); }
+/* Το λευκό φόντο της επιλεγμένης καρτέλας είναι ένα στοιχείο που γλιστρά */
+.tab { position: relative; }
+.thumb { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 16px) / 3); border-radius: 10px; background: #fff; box-shadow: 0 2px 0 rgba(11, 18, 48, 0.25); transition: transform var(--motion-sheet) var(--ease-sheet); }
+.comp { animation: comp-in var(--motion-sheet) var(--ease-out); }
+@keyframes comp-in { from { opacity: 0.25; transform: translateY(6px); } }
 .comp { border-radius: 14px; background-size: cover; background-position: center; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 .count { margin: 0; align-self: flex-start; background: #fff; border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: calc(15px * var(--text-scale)); line-height: 1.35; font-variant-numeric: tabular-nums; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
+import AppFooter from '@/components/ui/AppFooter.vue'
 import ManualButton from '@/components/game/ManualButton.vue'
 import GameManual from '@/components/game/GameManual.vue'
 import PackOpener from '@/components/game/PackOpener.vue'
@@ -77,6 +78,7 @@ onMounted(() => { precacheGame(); void game.refresh() })
         <button type="button" class="more pressable" @click="manualOpen = true">{{ GAME.door.more }}</button>
       </section>
     </main>
+    <AppFooter />
     <BottomNav active="cards" :badge="meals.unopenedCards > 0" />
     <PackOpener :open="packOpen" :packs="packs" @close="packOpen = false" />
     <GameManual />

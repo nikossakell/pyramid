@@ -10,6 +10,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
 import BottomNav from '@/components/ui/BottomNav.vue'
+import AppFooter from '@/components/ui/AppFooter.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Icon from '@/components/ui/Icon.vue'
 import MealDetail from '@/components/history/MealDetail.vue'
@@ -178,6 +179,7 @@ watch(selectedId, async (id) => {
         <EmptyState v-else icon="history" text="Διάλεξε ένα γεύμα για να δεις τι είχε." />
       </aside>
     </main>
+    <AppFooter />
     <BottomNav active="history" />
   </div>
 </template>

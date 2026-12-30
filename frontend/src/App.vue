@@ -34,7 +34,7 @@ const { isExpanded } = useBreakpoint()
 
 const NAV_BY_ROUTE: Record<string, NavKey> = {
   today: 'today', log: 'today', history: 'history', meal: 'history', chat: 'chat', cards: 'cards', 'cards-levels': 'cards', 'cards-mine': 'cards',
-  profile: 'profile', privacy: 'profile', analysis: 'log', confirm: 'log', text: 'log', search: 'log', saved: 'log',
+  profile: 'profile', privacy: 'profile', about: 'profile', analysis: 'log', confirm: 'log', text: 'log', search: 'log', saved: 'log',
   categories: 'categories', category: 'categories',
 }
 const showNav = computed(() => isExpanded.value && auth.isLoggedIn && !route.meta.public && route.name !== 'camera' && !route.meta.immersive)

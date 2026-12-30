@@ -58,6 +58,10 @@
   --shadow-recess: inset 0 2px 6px rgba(13, 18, 32, 0.1);
   --motion: 180ms;
   --motion-slide: 240ms;           /* S08: το επόμενο φαγητό μπαίνει από το πλάι */
+  --motion-page: 220ms;           /* αλλαγή σελίδας (lib/pageTransition.ts) */
+  --motion-sheet: 300ms;          /* φύλλα, dialogs, ενότητες που ανοίγουν */
+  --motion-leave: 180ms;          /* ό,τι κλείνει φεύγει πιο γρήγορα απ' ό,τι ήρθε */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --text-scale: 1;                 /* σταθερό: ένα μέγεθος κειμένου σε όλη την εφαρμογή */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -94,5 +98,5 @@
   --scrollbar-thumb-hover: rgba(185, 192, 214, 0.5);
 }
 
-:root[data-motion='reduce'] { --motion: 0ms; --motion-slide: 0ms; }
-@media (prefers-reduced-motion: reduce) { :root { --motion: 0ms; --motion-slide: 0ms; } }
+:root[data-motion='reduce'] { --motion: 0ms; --motion-slide: 0ms; --motion-page: 0ms; --motion-sheet: 0ms; --motion-leave: 0ms; }
+@media (prefers-reduced-motion: reduce) { :root { --motion: 0ms; --motion-slide: 0ms; --motion-page: 0ms; --motion-sheet: 0ms; --motion-leave: 0ms; } }
