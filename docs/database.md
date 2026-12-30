@@ -63,7 +63,7 @@ for alert notifications live only in the settings (`ALERT_EMAIL_TO`), never in t
 | `food_nutrients` | food_id → foods, nutrient_code → nutrients, amount_per_100g (≥ 0) | `make seed` | food catalog → rule engine. **Missing nutrient = no row** (unknown, never 0). Ciqual "< x" values are x/2 (EFSA 2010 middle bound); the CSV column `value_note` marks them and is not loaded | Reference data | 005 |
 | `food_portions` | food_id → foods, size (small/medium/large), grams (> 0), method (usda_portion / group_default / multiplier_convention / iuna_percentile; see `docs/decisions/2026-12-04_portion_conventions.txt`), source_id, source_ref | `make seed` | food catalog (grams of a confirmed portion). A food without all three sizes cannot be logged | Reference data | 005 |
 | `food_aliases` | id, alias_normalised, food_id → foods, source (name_el / manual / label_map) | `make seed` | `FoodResolver` (text and search) | Reference data | 005 |
-| `olivegemma_label_map` | label (normalised English dish name), food_id → foods (nullable: no match), note | `make seed` | OliveGemma recognizer (via the catalog) | Reference data | 005 |
+| `olivegemma_label_map` | label (normalised English dish name), food_id → foods (nullable: no match), note; includes the 216 classes of `data/olivegemma_classes.csv`, each with a food | `make seed` | OliveGemma recognizer (via the catalog) | Reference data | 005 |
 | `dataset_versions` | table_name, file_name, sha256, rows, loaded_at | `make seed` (one row per loaded CSV) | food catalog versions (into the rule-engine audit), `/admin/system-status` | Reference data | 005 |
 
 Reference files still read from CSV (not food composition; see `docs/cleanup_2026-12.md` §0.4): `efsa_drv.csv`,

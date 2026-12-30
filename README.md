@@ -46,7 +46,7 @@ Llama-Krikri-8B-Instruct via an OpenAI-compatible local server (Ollama / llama.c
 |---|---|
 | Backend API, audit, rule engine, text → food matching, frontend logging flows | Working; tested |
 | Photo filters (browser food gate; server NSFW, face gate, food gate) and OliveGemma | Working; open measurements and expert decisions |
-| Food-composition tables | 194 foods, mainly from the French Ciqual 2025 table (plus CoFID 2021 and USDA FDC where Ciqual lacks a food), in PostgreSQL (`make seed`); portions from the Greek national dietary guide and USDA household measures (draft, dietitian review) |
+| Food-composition tables | 303 foods (every one of the 216 OliveGemma classes leads to one), mainly from the French Ciqual 2025 table (plus CoFID 2021 and USDA FDC where Ciqual lacks a food), in PostgreSQL (`make seed`); portions from the Greek national dietary guide and USDA household measures (draft, dietitian review) |
 | Krikri rewording | Implemented (background, validated); not yet evaluated with the real model |
 | Card game (Fridge Fight, `docs/game/README.md`) | Working; tested in the browser, not yet on phones; copy awaits approval |
 | Educational chat / RAG answers, automatic risk detection | Not implemented |

@@ -286,11 +286,38 @@ def test_generated_files_are_consistent():
     foods = list(csv.DictReader((GENERATED / "foods.csv").open(encoding="utf-8")))
     sources = {r["id"] for r in csv.DictReader((GENERATED / "food_sources.csv").open(encoding="utf-8"))}
     portions = list(csv.DictReader((GENERATED / "food_portions.csv").open(encoding="utf-8")))
-    assert 150 <= len(foods) <= 300
+    assert 150 <= len(foods) <= 400
     assert {f["source_id"] for f in foods} <= sources and "fixture" not in sources
     assert portions and all(p["method"] and p["source_id"] in sources and p["source_ref"] for p in portions)
     selection = {r["food_id"] for r in csv.DictReader((GENERATED / "food_selection.csv").open(encoding="utf-8"))}
     assert {f["food_id"] for f in foods} == selection
+
+
+@pytest.mark.skipif(not (GENERATED / "foods.csv").exists(), reason="food tables not generated")
+def test_everything_olivegemma_recognises_can_be_picked_from_the_list():
+    """The 216 classes OliveGemma was trained on all lead to a food with three portion sizes and nutrients."""
+    def read(name):
+        return list(csv.DictReader((GENERATED / name).open(encoding="utf-8")))
+    classes = {r["label"] for r in read("olivegemma_classes.csv")}
+    labels = {r["label"]: r for r in read("olivegemma_label_map.csv")}
+    sizes, nutrients = {}, {r["food_id"] for r in read("food_nutrients.csv")}
+    for r in read("food_portions.csv"):
+        sizes.setdefault(r["food_id"], set()).add(r["size"])
+    assert len(classes) == 216 and classes <= set(labels)
+    for label in classes:
+        food = labels[label]["food_id"]
+        assert sizes.get(food) == {"small", "medium", "large"} and food in nutrients, label
+    assert {r["food_id"] for r in read("foods.csv")} == set(sizes) == nutrients
+
+
+def test_label_map_stops_when_a_class_has_no_food(tmp_path):
+    data = _fake_data(tmp_path)
+    _write(data / "olivegemma_classes.csv", ["label", "match"], [("test bread", "closest"), ("unknown dish", "same")])
+    with pytest.raises(SystemExit, match="unknown dish"):
+        blm.build(data)
+    _write(data / "olivegemma_classes.csv", ["label", "match"], [("test bread", "closest")])
+    rows = {r["label"]: r for r in csv.DictReader(blm.build(data).splitlines())}
+    assert "closest food" in rows["test bread"]["note"]
 
 
 # ---------- fortification (decision 2026-12-06_fortification.txt) ----------

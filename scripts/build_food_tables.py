@@ -712,13 +712,13 @@ def build(data: Path) -> tuple[dict[str, str], str]:
 AMBIGUOUS = {   # words a child may type that name more than one food; never used as aliases
     "σουβλάκι": "skewer (καλαμάκι) or pitta wrap (πίτα με καλαμάκι); pork or chicken",
     "τοστ": "toasted sandwich: bread and filling vary; only «τοστ ζαμπόν τυρί» (Ciqual croque-monsieur) is a food",
-    "γεμιστά": "stuffed tomatoes / peppers / courgettes, with rice or rice and mince; only tomatoes with mince exist",
+    "γεμιστά": "with rice (γεμιστά με ρύζι) or with mince (ντομάτες γεμιστές με κιμά)",
     "πίτα": "pitta bread (αραβική πίτα) or a pie (σπανακόπιτα, τυρόπιτα)",
-    "χόρτα": "many different boiled wild greens; only ραδίκια (dandelion) is in the selection",
+    "χόρτα": "many different boiled greens: ραδίκια, αντίδια, βλίτα",
     "τυρί": "feta, graviera, gouda, edam, ... (the child should pick one)",
     "τυρί τοστ": "usually gouda or edam type sliced cheese; the brand decides",
-    "πίτες": "pies: only τυρόπιτα (Ciqual cheese puff pastry) is a food; σπανακόπιτα, χορτόπιτα have no source",
-    "λουκάνικο χωριάτικο": "Greek village sausage; no source item (frankfurter is used for λουκάνικο)",
+    "χαλβάς": "semolina (χαλβάς σιμιγδαλένιος) or tahini halva, which no source has",
+    "πίτες": "pies: τυρόπιτα, σπανακόπιτα, κρεατόπιτα",
 }
 
 

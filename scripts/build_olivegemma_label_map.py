@@ -6,8 +6,11 @@ OliveGemma answers with an English dish name (a "label"). The map says which PYR
 
 Label vocabulary = the labels already in data/olivegemma_label_map.csv (any earlier format: column `label` or
 `olivegemma_label`) + every label named in data/food_selection.csv (column olivegemma_labels) + the labels of
-data/missing_dishes.csv. The model's own category list is not shipped with the model files, so new labels are added by
-naming them in food_selection.csv.
+data/missing_dishes.csv + the 216 classes of data/olivegemma_classes.csv (Zaridis et al. 2026, arXiv:2608.03428, Table 5:
+what the model was trained on). New labels are added by naming them in food_selection.csv.
+
+Every one of the 216 classes must have a food, so that whatever the model recognises can also be picked from the list;
+otherwise the build stops. A class whose food is only the closest one (column `match`) says so in the note.
 
 Each label maps to the food that names it in food_selection.csv. A label with no food gets an empty food_id and a note
 (the dish is in missing_dishes.csv, or no food in the selection). A label named by two foods stops the build.
@@ -55,6 +58,10 @@ def build(data: Path) -> str:
                 raise SystemExit(f"label {label!r} is named by {owner[label]} and {r['food_id']}")
     missing_dish = {label: r["dish_el"] for r in missing for label in _split(r["olivegemma_labels"])}
 
+    classes = {normalise_label(r["label"]): r for r in _read(data / "olivegemma_classes.csv")}
+    if without := sorted(set(classes) - set(owner)):
+        raise SystemExit(f"OliveGemma classes without a food in food_selection.csv: {without}")
+
     vocabulary = set(owner) | set(missing_dish)
     vocabulary |= {normalise_label(r.get("label") or r.get("olivegemma_label") or "") for r in previous}
     vocabulary.discard("")
@@ -62,7 +69,9 @@ def build(data: Path) -> str:
     rows = []
     for label in sorted(vocabulary):
         if label in owner:
-            rows.append({"label": label, "food_id": owner[label], "note": ""})
+            closest = classes.get(label, {}).get("match") == "closest"
+            rows.append({"label": label, "food_id": owner[label],
+                         "note": "closest food, dietitian check" if closest else ""})
         elif label in missing_dish:
             rows.append({"label": label, "food_id": "",
                          "note": f"no match: {missing_dish[label]} has no source dish (data/missing_dishes.csv)"})

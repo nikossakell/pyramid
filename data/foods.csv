@@ -58,8 +58,8 @@ black_eyed_peas,Μαυρομάτικα φασόλια,"Cowpeas, common (blackeye
 kidney_beans,Κόκκινα φασόλια,"Red kidney bean, boiled/cooked in water",legumes,ciqual_2025,20503,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175194); portions from USDA fdc 175194
 fava,Φάβα,"Split pea, boiled/cooked in water",legumes,ciqual_2025,20506,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172429); portions from USDA fdc 172429
 broad_beans,Κουκιά ξερά βραστά,"Broad bean, boiled/cooked in water",legumes,ciqual_2025,20500,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173753); portions from USDA fdc 173753
-hummus,Χούμους,"Hummus, prepacked",legumes,ciqual_2025,25621,true,Ciqual 2025 (was cofid_2021 13-556)
-falafel,Φαλάφελ,"Falafel, prepacked",legumes,ciqual_2025,25590,true,Ciqual 2025 (was cofid_2021 15-795)
+hummus,Χούμους,"Hummus, prepacked",legumes,ciqual_2025,25621,true,"Ciqual 2025 (was cofid_2021 13-556). Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check (USDA fdc 172454)"
+falafel,Φαλάφελ,"Falafel, prepacked",legumes,ciqual_2025,25590,true,"Ciqual 2025 (was cofid_2021 15-795). Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
 bread_wholewheat,Ψωμί ολικής άλεσης,"Bread, French bread, wholemeal or integral bread (made with flour type 150)",whole_grains,ciqual_2025,7110,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172688); portions from USDA fdc 172688
 bread_multigrain,Ψωμί πολύσπορο,"Bread, multigrain and/or with seeds",whole_grains,ciqual_2025,7255,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168013); portions from USDA fdc 168013
 pita_wholewheat,Πίτα ολικής άλεσης,"Bread, pita, whole-wheat",whole_grains,usda_sr_legacy_2018_04,174916,false,USDA: Ciqual has white pita only (whole-wheat flour is not enriched in the US)
@@ -102,7 +102,7 @@ cottage_cheese,Τυρί κότατζ,"Cheese, cottage, creamed, large or small c
 cream_cheese,Τυρί κρέμα,"Uncured soft cheese, spreadable, plain, in tray, from cow's milk",dairy,ciqual_2025,12068,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173418); portions from USDA fdc 173418
 parmesan,Παρμεζάνα τριμμένη,"Parmesan cheese, from cow's milk",dairy,ciqual_2025,12120,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171247); portions from USDA fdc 171247
 halloumi,Χαλούμι,"Cheese, Halloumi",dairy,cofid_2021,12-496,false,"CoFID (exception, not a composite dish): neither Ciqual nor USDA has halloumi"
-tzatziki,Τζατζίκι,"Tzatziki, with yogurt, prepacked",dairy,ciqual_2025,19863,true,Ciqual 2025 (was cofid_2021 12-547)
+tzatziki,Τζατζίκι,"Tzatziki, with yogurt, prepacked",dairy,ciqual_2025,19863,true,"Ciqual 2025 (was cofid_2021 12-547). Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check (USDA fdc 171257)"
 salmon,Σολομός,"Salmon, farmed, roasted/baked",fish,ciqual_2025,26230,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175168); portions from USDA fdc 175168
 sardines,Σαρδέλες κονσέρβα,"European pilchard or sardine, in oil, canned, drained",fish,ciqual_2025,26034,false,Ciqual 2025 (was usda_sr_legacy_2018_04 175139); portions from USDA fdc 175139
 tuna_water,Τόνος κονσέρβα σε νερό,"Tuna,  canned in brine, drained",fish,ciqual_2025,26039,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173709); portions from USDA fdc 173709
@@ -137,15 +137,15 @@ beef_liver,Συκώτι μοσχαρίσιο,"Liver, heifer, cooked",meat,ciqual
 pork_skewer,Καλαμάκι χοιρινό,"Pork, loin, roasted/baked",meat,ciqual_2025,28451,false,Ciqual 2025 (was cofid_2021 18-540). «σουβλάκι» alone is ambiguous and is listed in the report
 gyros_meat,Γύρος κρέας,"Doner kebabs, meat only",meat,cofid_2021,19-539,false,"CoFID (exception, not a composite dish): neither Ciqual nor USDA has doner/gyros meat; CoFID «Doner kebabs, meat only» is the closest item (Greek pork gyros recipe differs)"
 hamburger,Χάμπουργκερ,"Hamburger, from fast food",meat,ciqual_2025,25413,true,Ciqual 2025 (was usda_sr_legacy_2018_04 170693); portions from USDA fdc 170693
-pita_souvlaki,Πίτα με καλαμάκι,Shish kebab in pitta bread with salad,meat,cofid_2021,19-525,true,CoFID composite dish: Ciqual has only the kebab (gyros) pitta. CoFID «Shish kebab in pitta bread with salad»: closest dish (UK recipe)
-pita_gyros,Πίτα γύρος,"Sandwich, pita bread, kebab and raw vegetables",meat,ciqual_2025,25428,true,Ciqual 2025 (was cofid_2021 19-526). CoFID «Doner kebab in pitta bread with salad»: closest dish (UK recipe)
+pita_souvlaki,Πίτα με καλαμάκι,Shish kebab in pitta bread with salad,meat,cofid_2021,19-525,true,"CoFID composite dish: Ciqual has only the kebab (gyros) pitta. CoFID «Shish kebab in pitta bread with salad»: closest dish (UK recipe). Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check (USDA fdc 170298)"
+pita_gyros,Πίτα γύρος,"Sandwich, pita bread, kebab and raw vegetables",meat,ciqual_2025,25428,true,"Ciqual 2025 (was cofid_2021 19-526). CoFID «Doner kebab in pitta bread with salad»: closest dish (UK recipe). Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check (USDA fdc 170298)"
 moussaka,Μουσακάς,"Moussaka, prepacked",meat,ciqual_2025,25123,true,Ciqual 2025 (was cofid_2021 19-609)
 pastitsio,Παστίτσιο,Pastichio,meat,cofid_2021,15-835,true,CoFID composite dish: not in Ciqual
 spaghetti_bolognese,Μακαρόνια με κιμά,"Bolognese-style pasta (spaghetti, tagliatelle…), prepacked",meat,ciqual_2025,25085,true,Ciqual 2025 (was cofid_2021 19-628). Group meat for now: dietitian question (mostly pasta)
 lasagne,Λαζάνια,"Lasagna or cannelloni with meat (bolognese sauce), prepacked",meat,ciqual_2025,25081,true,Ciqual 2025 (was cofid_2021 19-481)
 soutzoukakia,Σουτζουκάκια,"Meat balls, beef, with tomato sauce, prepacked",meat,ciqual_2025,25211,true,Ciqual 2025 (was cofid_2021 19-613). in tomato sauce»: closest dish
 cabbage_rolls,Λαχανοντολμάδες,"Stuffed cabbage, prepacked",meat,ciqual_2025,25106,true,Ciqual 2025 (was cofid_2021 19-631)
-dolmades,Ντολμαδάκια γιαλαντζί,"Vine leaf stuffed wih rice or dolmas, drained, prepacked",refined_grains,ciqual_2025,25217,true,Ciqual 2025 (was cofid_2021 15-823). Group refined_grains (rice): dietitian question
+dolmades,Ντολμαδάκια γιαλαντζί,"Vine leaf stuffed wih rice or dolmas, drained, prepacked",refined_grains,ciqual_2025,25217,true,"Ciqual 2025 (was cofid_2021 15-823). Group refined_grains (rice): dietitian question. Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
 egg_boiled,Αυγό βραστό,"Egg, hard-boiled",eggs,ciqual_2025,22010,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173424); portions from USDA fdc 173424
 egg_fried,Αυγό τηγανητό,"Egg, fried, without added fat",eggs,ciqual_2025,22505,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173423); portions from USDA fdc 173423
 egg_scrambled,Αυγά χτυπητά,"Egg, scrambled, with added fat",eggs,ciqual_2025,22502,false,Ciqual 2025 (was usda_sr_legacy_2018_04 172187); portions from USDA fdc 172187
@@ -174,7 +174,7 @@ jam,Μαρμελάδα,"Jam or marmalade, miscellaneaous fruits (not reduced sug
 sugar,Ζάχαρη,"Sugar, white",sweets_snacks,ciqual_2025,31016,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169655); portions from USDA fdc 169655
 gummies,Ζελεδάκια,Jelly candy,sweets_snacks,ciqual_2025,31060,false,Ciqual 2025 (was usda_sr_legacy_2018_04 167989); portions from USDA fdc 167989
 hazelnut_spread,Πραλίνα φουντουκιού,Chocolate spread with hazelnuts,sweets_snacks,ciqual_2025,31032,false,Ciqual 2025 (was usda_sr_legacy_2018_04 168000); portions from USDA fdc 168000
-baklava,Μπακλαβάς,Baklava (oriental pastry with almonds and syrup),sweets_snacks,ciqual_2025,23300,true,Ciqual 2025 (was cofid_2021 11-842)
+baklava,Μπακλαβάς,Baklava (oriental pastry with almonds and syrup),sweets_snacks,ciqual_2025,23300,true,"Ciqual 2025 (was cofid_2021 11-842). Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check (USDA fdc 172711)"
 cola,Αναψυκτικό κόλα,"Cola, with sugar(s)",sugary_drinks,ciqual_2025,18018,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174852); portions from USDA fdc 174852
 orange_soda,Πορτοκαλάδα αναψυκτικό,"Carbonated beverage or fruit soft drink , fruit content >= 10% and < 50%, with sugar(s)",sugary_drinks,ciqual_2025,18019,false,Ciqual 2025 (was usda_sr_legacy_2018_04 174854); portions from USDA fdc 174854
 lemon_soda,Λεμονάδα αναψυκτικό,"Lemonade, with sugar(s)",sugary_drinks,ciqual_2025,18010,false,Ciqual 2025 (was usda_sr_legacy_2018_04 173205); portions from USDA fdc 173205
@@ -185,11 +185,120 @@ butter,Βούτυρο,"Butter, 80% fat minimum, unsalted",fats_oils,ciqual_2025,
 margarine,Μαργαρίνη,"Margarine, regular, 80% fat, composite, stick, with salt",fats_oils,usda_sr_legacy_2018_04,172346,false,"USDA: no table margarine in Ciqual; US margarine is fortified with vitamin A by its standard of identity (21 CFR 166.110), so vitamin A and D rows are dropped"
 sunflower_oil,Ηλιέλαιο,Sunflower oil,fats_oils,ciqual_2025,17440,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171025); portions from USDA fdc 171025
 mayonnaise,Μαγιονέζα,"Mayonnaise (70% fat min.), prepacked",fats_oils,ciqual_2025,11054,false,Ciqual 2025 (was usda_sr_legacy_2018_04 171009); portions from USDA fdc 171009
-olives,Ελιές,"Olive, black, in oil (Greek olive)",fats_oils,ciqual_2025,13131,false,Ciqual 2025 (was usda_sr_legacy_2018_04 169096); portions from USDA fdc 169096. Kalamata (black Greek) olives are not covered
-taramasalata,Ταραμοσαλάτα,"Taramasalata, with cod eggs, prepacked",fats_oils,ciqual_2025,8293,true,Ciqual 2025 (was cofid_2021 16-449). Group fats_oils (mostly oil and bread; not counted as fish): dietitian question
+olives,Ελιές,"Olive, black, in oil (Greek olive)",fats_oils,ciqual_2025,13131,false,"Ciqual 2025 (was usda_sr_legacy_2018_04 169096); portions from USDA fdc 169096. Kalamata (black Greek) olives are not covered. Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check (USDA fdc 169094)"
+taramasalata,Ταραμοσαλάτα,"Taramasalata, with cod eggs, prepacked",fats_oils,ciqual_2025,8293,true,"Ciqual 2025 (was cofid_2021 16-449). Group fats_oils (mostly oil and bread; not counted as fish): dietitian question. Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check (USDA fdc 172454)"
 lentil_soup,Φακές σούπα,"Soup, lentil, prepacked, to be reheated",legumes,ciqual_2025,25900,true,"Closest Ciqual dish «Soup, lentil, prepacked» (French recipe; Greek φακές differ). Portion class casserole (195 g): dietitian check"
 stuffed_tomatoes,Ντομάτες γεμιστές με κιμά,"Stuffed tomatoes, prepacked",vegetables,ciqual_2025,25103,true,"Closest Ciqual dish «Stuffed tomatoes, prepacked» (French recipe with meat). «γεμιστά» alone stays ambiguous (rice or rice and mince; peppers)"
 keftedes,Κεφτεδάκια,"Meat balls, beef and lamb (kefta type), prepacked cooked",meat,ciqual_2025,25221,true,"Closest Ciqual dish «Meat balls, beef and lamb (kefta type), cooked» (not fried in oil as Greek κεφτέδες)"
-toast_ham_cheese,Τοστ ζαμπόν τυρί,"Toasted ham and cheese sandwich, prepacked",refined_grains,ciqual_2025,25547,true,"Closest Ciqual dish «Toasted ham and cheese sandwich (croque-monsieur), prepacked» (the homemade item has no energy value). No portion source. «τοστ» alone stays ambiguous"
-tiropita,Τυρόπιτα,"Cheese puff pastry, prepacked, cooked",dairy,ciqual_2025,25401,true,"Closest Ciqual dish «Cheese puff pastry, prepacked, cooked» (puff pastry, not filo). Group dairy: dietitian question. No portion source"
+toast_ham_cheese,Τοστ ζαμπόν τυρί,"Toasted ham and cheese sandwich, prepacked",refined_grains,ciqual_2025,25547,true,"Closest Ciqual dish «Toasted ham and cheese sandwich (croque-monsieur), prepacked» (the homemade item has no energy value). No portion source. «τοστ» alone stays ambiguous. Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check (USDA fdc 170318)"
+tiropita,Τυρόπιτα,"Cheese puff pastry, prepacked, cooked",dairy,ciqual_2025,25401,true,"Closest Ciqual dish «Cheese puff pastry, prepacked, cooked» (puff pastry, not filo). Group dairy: dietitian question. No portion source. Portion added ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
 briam,Μπριάμ,"Ratatouille, seasoneded, prepacked",vegetables,ciqual_2025,25018,true,"Closest Ciqual dish «Ratatouille, seasoned, prepacked» (stewed, not oven-baked)"
+avocado,Αβοκάντο,"Avocado, flesh without skin, pitted, raw",fruit,ciqual_2025,13004,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+pineapple,Ανανάς,"Pineapple, flesh without skin, raw",fruit,ciqual_2025,13002,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+lemon,Λεμόνι,"Lemon, flesh without skin, without seeds, raw",fruit,ciqual_2025,13009,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 167746)"
+mango,Μάνγκο,"Mango, flesh without skin, pitted, raw",fruit,ciqual_2025,13025,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+grapefruit,Γκρέιπφρουτ,"Grapefruit, flesh without skin, without seeds, raw",fruit,ciqual_2025,13040,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+quince,Κυδώνι,"Quince, raw",fruit,ciqual_2025,13010,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+loquat,Μούσμουλα,"Loquat, flesh and skin, pitted, raw",fruit,ciqual_2025,13564,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+raspberries,Σμέουρα,"Raspberry, raw",fruit,ciqual_2025,13015,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+blueberries,Μύρτιλα,"Blueberry, raw",fruit,ciqual_2025,13028,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+canned_peaches,Ροδάκινο κομπόστα,"Peach, pitted, canned in light syrup, drained",fruit,ciqual_2025,13730,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+apple_compote,Κομπόστα μήλου,"Apple compote, prepacked",fruit,ciqual_2025,13038,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+prunes,Δαμάσκηνα αποξηραμένα,"Prune, pitted",fruit,ciqual_2025,13042,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+asparagus,Σπαράγγια βραστά,"Asparagus, boiled/cooked in water (average)",vegetables,ciqual_2025,20349,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+pumpkin,Κολοκύθα μαγειρεμένη,"Pumpkin, cooked",vegetables,ciqual_2025,20096,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+red_cabbage,Κόκκινο λάχανο ωμό,"Red cabbage, raw",vegetables,ciqual_2025,20014,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+radish,Ραπανάκια,"Radish, raw",vegetables,ciqual_2025,20045,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+turnip,Γογγύλι ωμό,"Turnip, peeled, raw",vegetables,ciqual_2025,20064,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+garlic,Σκόρδο,"Garlic, raw",vegetables,ciqual_2025,11000,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 169230)"
+parsley,Μαϊντανός,"Parsley, fresh",vegetables,ciqual_2025,11014,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 170416)"
+pepper_yellow,Πιπεριά κίτρινη,"Sweet pepper, yellow, raw",vegetables,ciqual_2025,20168,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+sweet_potato,Γλυκοπατάτα,"Sweet potato, cooked",vegetables,ciqual_2025,4102,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+fennel,Μάραθος βραστός,"Fennel, boiled/cooked in water",vegetables,ciqual_2025,20118,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+vegetable_soup,Χορτόσουπα,"Soup, mixed vegetables, prepacked, to be reheated",vegetables,ciqual_2025,25903,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 171594)"
+tomato_soup,Ντοματόσουπα,"Soup, tomato, prepacked, to be reheated",vegetables,ciqual_2025,25914,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 171594)"
+pumpkin_seeds,Κολοκυθόσποροι,"Pumpkin and squash, seed, dried",nuts,ciqual_2025,15064,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 170556)"
+chestnuts,Κάστανα ψητά,"Chestnut, grilled",nuts,ciqual_2025,15021,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 170190)"
+couscous,Κουσκούς,"Couscous grain, cooked, no added salt",refined_grains,ciqual_2025,9683,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+quinoa,Κινόα,"Quinoa, boiled/cooked in water, no added salt",whole_grains,ciqual_2025,9341,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+tortilla_wrap,Τορτίγια σιταριού,"Wheat tortilla wrap, to be filled",refined_grains,ciqual_2025,7815,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+gnocchi,Νιόκι,"Gnocchi, from potato, cooked",refined_grains,ciqual_2025,25510,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+ravioli,Ραβιόλια με κρέας,"Fresh pasta, stuffed with meat (e.g. bolognese-style ravioli), prepacked, cooked",refined_grains,ciqual_2025,25158,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+risotto,Ριζότο με τυρί,"Risotto, with cheeses, prepacked",refined_grains,ciqual_2025,25189,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+carbonara,Καρμπονάρα,"Carbonara-style pasta (spaghetti, tagliatelle…), prepacked",refined_grains,ciqual_2025,25135,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+crepe_plain,Κρέπα σκέτη,"Crepe, plain, prepacked, refrigerated",refined_grains,ciqual_2025,23799,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 175009)"
+crepe_chocolate,Κρέπα με σοκολάτα,"Crepe filled with chocolate or chocolate and hazelnut spread, home-made",sweets_snacks,ciqual_2025,23821,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 175009)"
+waffle,Βάφλα,"Waffle, from bakery, plain, from bakery",sweets_snacks,ciqual_2025,23850,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 175039)"
+chicken_nuggets,Κοτομπουκιές,"Chicken nuggets, breaded croquette, prepacked",meat,ciqual_2025,36027,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+chicken_schnitzel,Κοτόπουλο πανέ,Milanese-style chicken escalope or breaded chicken escalope,meat,ciqual_2025,36036,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+chicken_burger,Μπέργκερ κοτόπουλο,"Chicken burger, from fast food",meat,ciqual_2025,25502,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 170318)"
+beef_stew_meat,Μοσχάρι κατσαρόλας,"Beef, stewing meat, cooked",meat,ciqual_2025,6230,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+cured_ham,Προσούτο,Cured ham,processed_meat,ciqual_2025,28800,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 173864)"
+salmon_smoked,Σολομός καπνιστός,"Salmon, smoked",fish,ciqual_2025,26037,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 171985)"
+mussels,Μύδια,"Mussel, boiled/cooked in water",fish,ciqual_2025,10013,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+tuna_salad,Τονοσαλάτα με λαχανικά,"Tuna salad, with vegetables, canned",fish,ciqual_2025,25601,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+emmental,Τυρί έμενταλ,"Emmental cheese, from cow's milk",dairy,ciqual_2025,12115,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+ricotta,Ρικότα,"Ricotta cheese, from cow's milk",dairy,ciqual_2025,19585,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+yogurt_fruit,Γιαούρτι με φρούτα,"Yogurt or fermented milk, with fruits, with sugar(s)",dairy,ciqual_2025,19587,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 171285)"
+kefir,Κεφίρ,Milk kefir,dairy,ciqual_2025,19865,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 170904)"
+vanilla_custard,Κρέμα βανίλια,"Custard dessert, vanilla, refrigerated",sweets_snacks,ciqual_2025,39229,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 168785)"
+creme_caramel,Κρεμ καραμελέ,"Caramel custard, refrigerated",sweets_snacks,ciqual_2025,39209,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 167574)"
+tiramisu,Τιραμισού,"Tiramisu with coffee, refrigerated",sweets_snacks,ciqual_2025,19698,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 172711)"
+cheesecake,Τσιζκέικ,"Cheesecake, prepacked",sweets_snacks,ciqual_2025,23001,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 172711)"
+dark_chocolate,Σοκολάτα υγείας,"Dark chocolate, 70% cocoa, bar",sweets_snacks,ciqual_2025,31074,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 169592)"
+white_chocolate,Λευκή σοκολάτα,"White chocolate, bar",sweets_snacks,ciqual_2025,31010,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 167587)"
+cereal_bar,Μπάρα δημητριακών με σοκολάτα,Cereal bar with chocolate,sweets_snacks,ciqual_2025,31106,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 167545)"
+lollipop,Καραμέλες και γλειφιτζούρια,Hard candy and lollipop,sweets_snacks,ciqual_2025,31059,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 167990)"
+nachos,Νάτσος,"Maize/corn chips or tortilla chips, plain",salty_snacks,ciqual_2025,38417,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 167558)"
+ketchup,Κέτσαπ,"Ketchup, prepacked",fats_oils,ciqual_2025,11008,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 168556)"
+mustard,Μουστάρδα,Mustard,fats_oils,ciqual_2025,11013,false,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion (portion from USDA fdc 172234)"
+sushi,Σούσι,"Sushi or maki, with seafood products",fish,ciqual_2025,25456,true,"Ciqual 2025. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check: group, portion"
+grilled_small_fish,Σαρδέλες ή γαύρος ψητά,"European pilchard or sardine, grilled/pan-fried without added fat",fish,ciqual_2025,26136,false,"Ciqual grilled sardine; stands for anchovy too. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+fried_small_fish,Μικρά ψάρια τηγανητά,"Sprats, fried",fish,cofid_2021,16-219,false,"CoFID sprats, fried (Ciqual and USDA have these fish raw only). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+cod_fried,Μπακαλιάρος τηγανητός,"Cod, in batter, fried in rapeseed oil",fish,cofid_2021,16-426,false,"CoFID cod in batter, fried; Ciqual has no battered cod. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+sole,Γλώσσα φούρνου,"Common sole, roasted/baked",fish,ciqual_2025,26060,false,"Ciqual. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+squid_cooked,Σουπιές ή καλαμάρια μαγειρεμένα,"Squid, boiled/cooked in water",fish,ciqual_2025,10037,false,"Ciqual squid, boiled; the spinach is not counted. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+chicken_roast_skin,Κοτόπουλο ψητό με πέτσα,"Chicken, meat and skin, roasted/baked",meat,ciqual_2025,36005,false,"Ciqual. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+chicken_boiled,Κοτόπουλο βραστό,"Chicken, leg, meat and skin, boiled/cooked in water",meat,ciqual_2025,36031,false,"Ciqual. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+chicken_red_sauce,Κοτόπουλο κοκκινιστό,"Chicken, Basque-style, prepacked",meat,ciqual_2025,25190,true,"Ciqual chicken Basque-style (tomato and pepper sauce): closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+chicken_curry,Κοτόπουλο με κάρι,"Chicken with curry and coconut milk sauce, prepacked",meat,ciqual_2025,25174,true,"Ciqual; the rice is logged separately. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+beef_red_sauce,Μοσχάρι κοκκινιστό,"Burgundy-style beef stew, prepacked",meat,ciqual_2025,25033,true,"Ciqual Burgundy-style beef stew: closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+pork_cooked,Χοιρινό κατσαρόλας,"Pork, shoulder, cooked",meat,ciqual_2025,28010,false,"Ciqual pork shoulder, cooked; the sauce is not counted. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+giouvetsi,Γιουβέτσι,"Pasta with meat and tomato sauce, homemade",meat,cofid_2021,19-483,true,"CoFID pasta with meat and tomato sauce, homemade: closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+meat_pie,Κρεατόπιτα,"Meat puff pastry, prepacked",meat,ciqual_2025,25402,true,"Ciqual meat puff pastry: closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+spinach_pie,Σπανακόπιτα,"Pie, spinach, homemade",vegetables,cofid_2021,15-840,true,"CoFID «Pie, spinach, homemade» (Greek dish: spinach, leek, feta, egg). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+spinach_rice,Σπανακόρυζο,"Pilaf, rice with spinach, homemade",vegetables,cofid_2021,15-842,true,"CoFID «Pilaf, rice with spinach, homemade» (Greek dish). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+gemista_rice,Γεμιστά με ρύζι,"Tomatoes, stuffed with rice",vegetables,cofid_2021,15-321,true,"CoFID «Tomatoes, stuffed with rice» (Greek dish). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+courgette_eggs,Κολοκυθάκια με αυγά,"Courgettes with eggs, homemade",eggs,cofid_2021,15-726,true,"CoFID «Courgettes with eggs, homemade» (Greek dish). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+imam,Ιμάμ μπαϊλντί,"Riste (Eggplant, tomatoes, onions), prepacked",vegetables,ciqual_2025,25196,true,"Ciqual riste (eggplant, tomato, onion): closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+eggplant_salad,Μελιτζανοσαλάτα,"Aubergine caviar, prepacked",vegetables,ciqual_2025,25624,true,"Ciqual aubergine caviar. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+vegetable_fritters,Κολοκυθοκεφτέδες,Vegetable fritters,vegetables,ciqual_2025,25556,true,"Ciqual vegetable fritters. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+zucchini_fried,Κολοκυθάκια τηγανητά,"Courgette, fried in rapeseed oil",vegetables,cofid_2021,13-587,false,"CoFID: Ciqual has no fried courgette. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+peppers_fried,Πιπεριές τηγανητές,"Sweet pepper, green, sautéed/pan-fried, without added fat",vegetables,ciqual_2025,20330,false,"Ciqual pan-fried without added fat: the frying oil is not counted. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+green_salad,Πράσινη σαλάτα,"Green salad, raw, without seasoning",vegetables,ciqual_2025,25604,false,"Ciqual, without dressing. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+vegetables_boiled,Λαχανικά βραστά,"Vegetable, cooked (average)",vegetables,ciqual_2025,20499,false,"Ciqual average. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+endive_boiled,Αντίδια βραστά,"Escarole, cooked, boiled, drained, no salt added",vegetables,usda_sr_legacy_2018_04,168413,false,"USDA escarole: Ciqual has it raw only. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+amaranth_boiled,Βλίτα βραστά,"Amaranth leaves, cooked, boiled, drained, without salt",vegetables,usda_sr_legacy_2018_04,169202,false,"USDA amaranth leaves: not in Ciqual. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+onion_cooked,Κρεμμύδι μαγειρεμένο,"Onion, cooked",vegetables,ciqual_2025,20035,false,"Ciqual; stands for βολβοί (tassel hyacinth), which no source has. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+kefalotyri,Κεφαλοτύρι,"Pecorino cheese, from ewe's milk",dairy,ciqual_2025,12122,false,"Ciqual pecorino (hard ewe's milk cheese): closest source cheese. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+metsovone,Μετσοβόνε,"Provolone cheese, from cow's milk",dairy,ciqual_2025,12716,false,"Ciqual provolone (same type of cheese): closest source cheese. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+pasta_tomato,Μακαρόνια με σάλτσα ντομάτας,"Pasta with tomato sauce, no meat, canned",refined_grains,usda_sr_legacy_2018_04,172100,true,"USDA: not in Ciqual or CoFID. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+pasta_cheese,Μακαρόνια με τυρί,"Macaroni cheese, homemade",refined_grains,cofid_2021,11-954,true,"CoFID macaroni cheese, homemade (the Ciqual item has 4 of the 11 nutrients). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+rice_fried,Ρύζι τηγανητό,"Restaurant, Chinese, fried rice, without meat",refined_grains,usda_sr_legacy_2018_04,167668,true,"USDA: not in Ciqual. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+rice_tomato,Ρύζι με ντομάτα,"Pilaf, rice with tomato, homemade",refined_grains,cofid_2021,15-843,true,"CoFID «Pilaf, rice with tomato, homemade» (Greek dish). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+pizza_ham,Πίτσα με ζαμπόν,"Pizza, ham and cheese, prepacked",refined_grains,ciqual_2025,25435,true,"Ciqual; stands for peinirli too (bread dough with cheese). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+koulouri,Κουλούρι Θεσσαλονίκης,"Bread, bagel",refined_grains,ciqual_2025,7258,false,"Ciqual bagel: closest source bread, the sesame is not counted. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+croissant_cheese,Κρουασάν με τυρί,"Croissants, cheese",refined_grains,usda_sr_legacy_2018_04,174989,true,"USDA: Ciqual has it with ham only. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+potato_roast,Πατάτες φούρνου,"Potatoes, old, roasted in rapeseed oil",potatoes,cofid_2021,13-534,false,"CoFID potatoes roasted in rapeseed oil: Ciqual has them without oil. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+potato_fritters,Πατατοκεφτέδες,Potato pancakes,potatoes,usda_sr_legacy_2018_04,170092,true,"USDA potato pancakes. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+potato_salad,Πατατοσαλάτα,"Potato salad, homemade",potatoes,ciqual_2025,25606,true,"Ciqual, homemade. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+russian_salad,Ρώσικη σαλάτα,"Salad, potato, with mayonnaise",potatoes,cofid_2021,15-874,true,"CoFID potato salad with mayonnaise: closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+village_sausage,Λουκάνικο χωριάτικο,"Sausage, Italian, pork, mild, cooked, pan-fried",processed_meat,usda_sr_legacy_2018_04,174586,false,"USDA Italian pork sausage, pan-fried: closest source sausage (the Ciqual one has 4 of the 11 nutrients). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+chicken_soup,Κοτόσουπα,"Soup, chicken and vermicelli, prepacked, to be reheated",meat,ciqual_2025,25908,true,"Ciqual chicken and vermicelli soup: closest source dish (no egg-lemon). ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+mixed_berries,Μούρα,"Red berries (raspberries, strawberries, red currants, black currants), raw",fruit,ciqual_2025,13997,false,"Ciqual red berries mix. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+pineapple_compote,Κομπόστα ανανά,"Pineapple, in light syrup, canned, drained",fruit,ciqual_2025,13718,false,"Ciqual. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+almond_cake,Αμυγδαλόπιτα,"Almond cake, financier, prepacked",sweets_snacks,ciqual_2025,24664,true,"Ciqual almond cake (financier): closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+plain_biscuits,Μουστοκούλουρα,"Biscuit (cookie), plain",sweets_snacks,ciqual_2025,24001,false,"Ciqual plain biscuit: closest source item. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+milk_pie,Γαλατόπιτα,"Semolina pudding, refrigerated",sweets_snacks,ciqual_2025,39218,true,"Ciqual semolina pudding: closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+semolina_halva,Χαλβάς σιμιγδαλένιος,"Halva, semolina, homemade",sweets_snacks,cofid_2021,17-799,true,"CoFID «Halva, semolina, homemade»; stands for ραβανί too. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"
+bougatsa,Μπουγάτσα με κρέμα,Mille-feuille pastry,sweets_snacks,ciqual_2025,24666,true,"Ciqual mille-feuille (puff pastry and custard): closest source dish. ΠΡΟΣΧΕΔΙΟ 2026-12-30, dietitian check"

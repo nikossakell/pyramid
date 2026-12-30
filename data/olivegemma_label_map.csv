@@ -1,42 +1,71 @@
 label,food_id,note
+almond cream cake,almond_cake,"closest food, dietitian check"
 almonds,almonds,
+anthotyro,ricotta,"closest food, dietitian check"
 apple,apple,
+apple compote,apple_compote,
 apple juice,apple_juice,
 apples,apple,
 apricot,apricot,
 apricots,apricot,
 artichoke,artichoke,
 arugula,rocket,
+asparagus,asparagus,
 aubergine,eggplant,
+avocado,avocado,
 bacon,bacon,
-baked giant beans,,no match: Γίγαντες πλακί has no source dish (data/missing_dishes.csv)
+baked anchovies,grilled_small_fish,"closest food, dietitian check"
+baked giant beans,giant_beans,
 baked potato,potato_baked,
 baklava,baklava,
 banana,banana,
 bananas,banana,
-bean soup,,no match: Φασολάδα has no source dish (data/missing_dishes.csv)
+bean soup,white_beans,
 beans,white_beans,
 beef,beef_steak,
+beef burger,hamburger,
+beef in tomato sauce,beef_red_sauce,"closest food, dietitian check"
 beef patty,beef_patty,
 beef steak,beef_steak,
+beef stew,beef_red_sauce,"closest food, dietitian check"
+beef stew french fries,beef_red_sauce,"closest food, dietitian check"
+beef stew with celery,beef_red_sauce,"closest food, dietitian check"
+beef stew with onions,beef_red_sauce,"closest food, dietitian check"
+beef with artichokes in egg lemon sauce,beef_red_sauce,"closest food, dietitian check"
+beet salad,beetroot,"closest food, dietitian check"
 beetroot,beetroot,
 beets,beetroot,
+berries,mixed_berries,
+biscotti,plain_biscuits,"closest food, dietitian check"
 biscuits,butter_cookies,
 black-eyed peas,black_eyed_peas,
+boiled antidia,endive_boiled,
+boiled beef with vegetables,beef_stew_meat,"closest food, dietitian check"
+boiled beetroot,beetroot,
 boiled carrots,carrot_boiled,
+boiled cauliflower,cauliflower,
+boiled chicken,chicken_boiled,
 boiled egg,egg_boiled,
 boiled greens,dandelion_greens,
+boiled octopus,octopus,
+boiled pork,pork_cooked,
 boiled potatoes,potato_boiled,
+boiled radikia,dandelion_greens,
+boiled stamnagathi,dandelion_greens,"closest food, dietitian check"
+boiled vegetables,vegetables_boiled,
+boiled vlita,amaranth_boiled,
 bologna,mortadella,
 bolognese,spaghetti_bolognese,
-bougatsa,,no match: Μπουγάτσα has no source dish (data/missing_dishes.csv)
+bougatsa,bougatsa,
 bran flakes,bran_flakes,
 bread,bread_white,
 bread roll,bread_roll,
+breaded chicken,chicken_schnitzel,
 briam,briam,
 broad beans,broad_beans,
 broccoli,broccoli,
 brown rice,brown_rice,
+bulbs,onion_cooked,"closest food, dietitian check"
 bulgur,bulgur,
 bun,bread_roll,
 burger,hamburger,
@@ -49,10 +78,13 @@ cabbage rolls,cabbage_rolls,
 cabbage salad,cabbage_raw,
 cake,pound_cake,
 calamari,squid_fried,
+calamari with spinach,squid_cooked,"closest food, dietitian check"
 canned fruit,fruit_salad_canned,
+canned peaches,canned_peaches,
 canned sardines,sardines,
 canned tuna,tuna_water,
 cantaloupe,melon,
+carbonara,carbonara,
 carrot,carrot_raw,
 carrots,carrot_raw,
 cashews,cashews,
@@ -65,24 +97,33 @@ cheese slice,gouda,
 cherries,cherries,
 chicken,chicken_breast,
 chicken breast,chicken_breast,
+chicken croquette applesauce,chicken_nuggets,"closest food, dietitian check"
+chicken curry,chicken_curry,
 chicken drumstick,chicken_drumstick,
+chicken in red sauce,chicken_red_sauce,"closest food, dietitian check"
 chicken leg,chicken_drumstick,
-chicken soup,,no match: Κοτόσουπα αυγολέμονο has no source dish (data/missing_dishes.csv)
+chicken nuggets,chicken_nuggets,
+chicken rice currysauce,chicken_curry,"closest food, dietitian check"
+chicken schnitzel,chicken_schnitzel,
+chicken soup,chicken_soup,
 chicken souvlaki,chicken_breast,
 chicken thigh,chicken_thigh,
-chickpea soup,,no match: Ρεβιθάδα has no source dish (data/missing_dishes.csv)
-chickpea stew,,no match: Ρεβιθάδα has no source dish (data/missing_dishes.csv)
+chickpea soup,chickpeas,"closest food, dietitian check"
+chickpea stew,chickpeas,
 chickpeas,chickpeas,
 chips,french_fries,
 chocolate,milk_chocolate,
 chocolate bar,milk_chocolate,
+chocolate bundt cake,chocolate_cake,"closest food, dietitian check"
 chocolate cake,chocolate_cake,
 chocolate cereal,rice_cereal_choco,
 chocolate chip cookies,choc_chip_cookies,
 chocolate milk,chocolate_milk,
 chocolate spread,hazelnut_spread,
 cod,cod,
+codfish plaki,cod,"closest food, dietitian check"
 cola,cola,
+cooked onion,onion_cooked,
 cookies,choc_chip_cookies,
 corn,sweet_corn,
 corn flakes,cornflakes,
@@ -95,7 +136,9 @@ crackers,crackers,
 cream cheese,cream_cheese,
 crisps,crisps,
 croissant,croissant,
+croissant with cheese,croissant_cheese,
 cucumber,cucumber,
+cuttlefish with spinach,squid_cooked,"closest food, dietitian check"
 dandelion greens,dandelion_greens,
 dates,dates,
 deli turkey,turkey_deli,
@@ -104,46 +147,80 @@ doner kebab,gyros_meat,
 donut,doughnut,
 doughnut,doughnut,
 dried figs,dried_figs,
+dry fig,dried_figs,
 edam,edam,
 egg,egg_boiled,
+egg flan,creme_caramel,
 eggplant,eggplant,
+eggplant salad,eggplant_salad,
 falafel,falafel,
 fava,fava,
 fava beans,broad_beans,
 feta,feta,
 feta cheese,feta,
+fettine di manzo,beef_steak,"closest food, dietitian check"
 figs,figs,
+firikia apples,apple,
 fish fingers,fish_fingers,
 fish sticks,fish_fingers,
 frankfurter,frankfurter,
+french croissant,croissant,
 french fries,french_fries,
+fresh garlic,garlic,
+fresh onion,onion_raw,
+fried anchovies,fried_small_fish,"closest food, dietitian check"
+fried atherina,fried_small_fish,"closest food, dietitian check"
 fried calamari,squid_fried,
+fried codfish,cod_fried,
 fried egg,egg_fried,
 fried eggs,egg_fried,
+fried gopa,fried_small_fish,"closest food, dietitian check"
+fried koutsomoura,fried_small_fish,"closest food, dietitian check"
+fried marida,fried_small_fish,"closest food, dietitian check"
+fried mushrooms,mushrooms,"closest food, dietitian check"
+fried mussels,mussels,"closest food, dietitian check"
+fried peppers,peppers_fried,"closest food, dietitian check"
+fried potatoes,french_fries,
+fried rice,rice_fried,
+fried safridi,fried_small_fish,"closest food, dietitian check"
+fried zucchini,zucchini_fried,
 fries,french_fries,
+frittata,omelette,"closest food, dietitian check"
 fruit cocktail,fruit_salad_canned,
 fruit drink,orange_drink,
 fruit punch,fruit_punch,
-galaktoboureko,,no match: Γαλακτομπούρεκο has no source dish (data/missing_dishes.csv)
+galaktoboureko,bougatsa,
+galatopita,milk_pie,"closest food, dietitian check"
+gelato,ice_cream,
+gemista,gemista_rice,
 giant beans,giant_beans,
-giouvetsi,,no match: Γιουβέτσι has no source dish (data/missing_dishes.csv)
+giouvetsi,giouvetsi,
 glass of milk,milk_whole,
+gnocchi,gnocchi,
 gouda,gouda,
+grapefruit,grapefruit,
 grapes,grapes,
 grated cheese,parmesan,
+graviera,graviera,
+greek artichoke stew,artichoke,"closest food, dietitian check"
 greek meatballs,keftedes,
 greek salad,greek_salad,
 greek yogurt,greek_yogurt,
+green apple,apple,
+green bean and olive oil stew,green_beans,"closest food, dietitian check"
 green beans,green_beans,
-green beans in tomato sauce,,no match: Φασολάκια λαδερά has no source dish (data/missing_dishes.csv)
+green beans in tomato sauce,green_beans,
 green olives,olives,
 green peas,peas,
 green pepper,pepper_green,
+green salad,green_salad,
 grilled cheese sandwich,toast_ham_cheese,
 grilled chicken,chicken_breast,
 grilled meatballs,beef_patty,
+grilled mushrooms,mushrooms,
+grilled quince,quince,"closest food, dietitian check"
 grilled salmon,salmon,
-grilled sardines,,no match: no food in data/food_selection.csv
+grilled sardines,grilled_small_fish,
 gruyere,graviera,
 gummies,gummies,
 gummy candy,gummies,
@@ -157,58 +234,86 @@ hamburger,hamburger,
 hamburger patty,beef_patty,
 hard boiled egg,egg_boiled,
 hard cheese,graviera,
+hazelnut,hazelnuts,
 hazelnut spread,hazelnut_spread,
 hazelnuts,hazelnuts,
 honey,honey,
+honey rolls,baklava,"closest food, dietitian check"
 hot dog sausage,frankfurter,
 houmous,hummus,
 hummus,hummus,
 ice cream,ice_cream,
+imam bayildi,imam,"closest food, dietitian check"
+imam bayildi with mince,moussaka,"closest food, dietitian check"
 jam,jam,
 jelly,jam,
+kalathaki lemnos,feta,"closest food, dietitian check"
+kefalograviera,kefalotyri,"closest food, dietitian check"
+kefalotyri,kefalotyri,"closest food, dietitian check"
 keftedes,keftedes,
 kidney beans,kidney_beans,
 kiwi,kiwi,
 kiwifruit,kiwi,
-koulouri,,no match: Κουλούρι Θεσσαλονίκης has no source dish (data/missing_dishes.csv)
+koulouri,koulouri,
+ladotyri,kefalotyri,"closest food, dietitian check"
 lamb,lamb,
 lamb chops,lamb,
-large white bean soup,,no match: Φασολάδα has no source dish (data/missing_dishes.csv)
+lamb fricassee,lamb,"closest food, dietitian check"
+large white bean soup,white_beans,
 lasagna,lasagne,
 lasagne,lasagne,
+leek fritters,vegetable_fritters,"closest food, dietitian check"
 leeks,leeks,
+lemon,lemon,
 lemon soda,lemon_soda,
 lemonade,lemon_soda,
 lentil soup,lentil_soup,
 lentil stew,lentils,
 lentils,lentils,
 lettuce,lettuce,
+lettuce salad,lettuce,
 liver,beef_liver,
-loukoumades,,no match: Λουκουμάδες has no source dish (data/missing_dishes.csv)
+loquat,loquat,
+loukoumades,doughnut,
 low fat milk,milk_semi,
 macaroni,pasta_white,
+macaroni and cheese,pasta_cheese,
+macaroni ham and cheese,pasta_cheese,"closest food, dietitian check"
 mackerel,mackerel,
 mandarin,mandarin,
+mango,mango,
+manouri,cream_cheese,"closest food, dietitian check"
 margarine,margarine,
 margherita pizza,pizza,
 mashed potatoes,potato_mashed,
 mayo,mayonnaise,
 mayonnaise,mayonnaise,
+meat pie,meat_pie,"closest food, dietitian check"
+meatball tomato sauce mashed potatoes,soutzoukakia,"closest food, dietitian check"
+meatballs,keftedes,
 meatballs in tomato sauce,soutzoukakia,
+mela,apple,
 melba toast,rusks,
 melon,melon,
+metsovone,metsovone,"closest food, dietitian check"
+mezzo uovo,egg_boiled,"closest food, dietitian check"
 milk,milk_whole,
 milk chocolate,milk_chocolate,
+mixed vegetables,vegetables_boiled,
 mortadella,mortadella,
 moussaka,moussaka,
+moustokouloura,plain_biscuits,"closest food, dietitian check"
 mozzarella,mozzarella,
 muesli,muesli,
 multigrain bread,bread_multigrain,
 mushrooms,mushrooms,
 nectarine,nectarine,
+nectarines,nectarine,
 oatmeal,porridge,
 oats,porridge,
 octopus,octopus,
+octopus in vinegar sauce,octopus,"closest food, dietitian check"
+octopus with macaroni,octopus,"closest food, dietitian check"
 okra,okra,
 okra stew,okra_greek,
 okra with tomatoes,okra_greek,
@@ -224,107 +329,170 @@ orange juice,orange_juice,
 orange soda,orange_soda,
 orangeade,orange_soda,
 oranges,orange,
-orzo with meat,,no match: Γιουβέτσι has no source dish (data/missing_dishes.csv)
+orzo with meat,giouvetsi,
 parmesan,parmesan,
+parsley,parsley,
 pasta,pasta_white,
 pasta bolognese,spaghetti_bolognese,
+pasta souffle with cheese,pasta_cheese,"closest food, dietitian check"
+pasta with cheese,pasta_cheese,
+pasta with eggplant sauce,pasta_tomato,"closest food, dietitian check"
 pastichio,pastitsio,
 pastitsio,pastitsio,
 peach,peach,
+peaches,peach,
 peanut butter,peanut_butter,
 peanuts,peanuts,
+peanuts arapiko,peanuts,
 pear,pear,
 peas,peas,
+peinirli,pizza_ham,"closest food, dietitian check"
+penne al ragu,spaghetti_bolognese,"closest food, dietitian check"
+penne al sugo,pasta_tomato,
+penne in bianco,pasta_white,
 peppers,pepper_green,
+pineapple,pineapple,
+pineapple compote,pineapple_compote,
+pistachio,pistachios,
 pistachios,pistachios,
 pita,pita_white,
 pita bread,pita_white,
 pizza,pizza,
+pizza margherita,pizza,
+pizza with bacon ham and peppers,pizza_ham,"closest food, dietitian check"
 plain yogurt,yogurt,
 plums,plums,
 pomegranate,pomegranate,
 popcorn,popcorn,
 pork,pork_chop,
 pork chop,pork_chop,
+pork chop fried potatoes chicory,pork_chop,"closest food, dietitian check"
+pork in red sauce,pork_cooked,"closest food, dietitian check"
 pork kebab,pork_skewer,
 pork skewer,pork_skewer,
 pork souvlaki,pork_skewer,
 porridge,porridge,
 potato chips,crisps,
+potato fritters,potato_fritters,
+potato salad,potato_salad,
+potatoes in red sauce,potato_roast,"closest food, dietitian check"
 pound cake,pound_cake,
 prawns,shrimp,
 pretzels,pretzels,
+prosciutto cotto,ham,
+prosciutto crudo,cured_ham,
+pumpkin,pumpkin,
+pumpkin seeds,pumpkin_seeds,
+purple cabbage,red_cabbage,
+radish,radish,
 raisins,raisins,
+ravioli,ravioli,
+raw quince,quince,
+raw turnip,turnip,
+red apple,apple,
 red beans,kidney_beans,
+red grapes,grapes,
 red pepper,pepper_red,
 rice,rice_white,
 rice pilaf,rice_white,
 rice pudding,rice_pudding,
+rice with pumpkin,risotto,"closest food, dietitian check"
+risotto,risotto,
 roast chicken,chicken_breast,
 roast lamb,lamb,
-roast potatoes,,no match: Πατάτες φούρνου λεμονάτες has no source dish (data/missing_dishes.csv)
+roast potatoes,potato_roast,
 roast turkey,turkey,
 roast veal,veal_roast,
+roasted chicken,chicken_roast_skin,
 roasted vegetables,briam,
 rocket,rocket,
+rocket salad,rocket,
 rusks,rusks,
+russian salad,russian_salad,"closest food, dietitian check"
+salad,green_salad,
+salame,salami,
 salami,salami,
 salmon,salmon,
 salmon fillet,salmon,
+salmon leek mashed potatoes,salmon,"closest food, dietitian check"
+salsiccia,village_sausage,"closest food, dietitian check"
 saltine crackers,crackers,
 sardines,sardines,
 sausage,frankfurter,
-sausage and peppers,,no match: Σπετσοφάι has no source dish (data/missing_dishes.csv)
+sausage and peppers,village_sausage,"closest food, dietitian check"
+sausage carrot potato,village_sausage,"closest food, dietitian check"
+sausage with leek,village_sausage,"closest food, dietitian check"
 sausages,frankfurter,
 scrambled eggs,egg_scrambled,
 sea bass,sea_bass,
-sesame bread ring,,no match: Κουλούρι Θεσσαλονίκης has no source dish (data/missing_dishes.csv)
+semolina halvah,semolina_halva,
+sesame bread ring,koulouri,
 shredded wheat,shredded_wheat,
 shrimp,shrimp,
+shrimp saganaki,shrimp,"closest food, dietitian check"
+shrimp salad,shrimp,"closest food, dietitian check"
 soda,cola,
+sole fillet,sole,
 sourdough bread,bread_village,
 souvlaki pita,pita_souvlaki,
 souvlaki wrap,pita_souvlaki,
 spaghetti,pasta_white,
+spaghetti al ragu,spaghetti_bolognese,
+spaghetti al sugo,pasta_tomato,
 spaghetti bolognese,spaghetti_bolognese,
+spaghetti in bianco,pasta_white,
 spaghetti with meat sauce,spaghetti_bolognese,
-spanakopita,,no match: Σπανακόπιτα has no source dish (data/missing_dishes.csv)
+spanakopita,spinach_pie,
 spinach,spinach,
-spinach pie,,no match: Σπανακόπιτα has no source dish (data/missing_dishes.csv)
+spinach and rice,spinach_rice,
+spinach pie,spinach_pie,
 spinach salad,spinach_raw,
 split pea puree,fava,
 squid,squid_fried,
+steak mixed salad,beef_steak,"closest food, dietitian check"
 strained yogurt,greek_yogurt,
+strangolapretti,gnocchi,"closest food, dietitian check"
 strawberries,strawberries,
 stuffed cabbage,cabbage_rolls,
-stuffed peppers,,no match: Γεμιστά has no source dish (data/missing_dishes.csv)
+stuffed peppers,gemista_rice,
 stuffed tomatoes,stuffed_tomatoes,
 stuffed vine leaves,dolmades,
 sugar,sugar,
 sunflower oil,sunflower_oil,
 sunflower seeds,sunflower_seeds,
 sweet corn,sweet_corn,
+sweet semolina cake,semolina_halva,"closest food, dietitian check"
 tahini,tahini,
 tangerine,mandarin,
 taramasalata,taramasalata,
+tas kebab,beef_red_sauce,"closest food, dietitian check"
+telemes,feta,"closest food, dietitian check"
+tiramisu,tiramisu,
 tiropita,tiropita,
 toast sandwich,toast_ham_cheese,
 tomato,tomato,
+tomato pasta,pasta_tomato,
+tomato rice,rice_tomato,
 tomatoes,tomato,
+torta fetta,pound_cake,"closest food, dietitian check"
 trout,trout,
 tuna,tuna_water,
 tuna in oil,tuna_oil,
+tuna salad,tuna_salad,
 turkey,turkey,
 turkey slices,turkey_deli,
+tzanera,plums,"closest food, dietitian check"
 tzatziki,tzatziki,
+uova strapazzate,egg_scrambled,
 veal,veal_roast,
 vegetable oil,sunflower_oil,
 village salad,greek_salad,
 walnuts,walnuts,
 watermelon,watermelon,
-white bean soup,,no match: Φασολάδα has no source dish (data/missing_dishes.csv)
+white bean soup,white_beans,
 white beans,white_beans,
 white bread,bread_white,
+white grapes,grapes,
 white rice,rice_white,
 whole grain bread,bread_wholewheat,
 whole milk,milk_whole,
@@ -334,5 +502,9 @@ whole wheat pasta,pasta_wholewheat,
 whole wheat pita,pita_wholewheat,
 whole wheat toast crackers,rusks_wholewheat,
 wholegrain bread,bread_wholewheat,
+yellow pepper,pepper_yellow,
 yogurt,yogurt,
 zucchini,zucchini,
+zucchini fritters,vegetable_fritters,
+zucchini pasta,pasta_tomato,"closest food, dietitian check"
+zucchini with eggs,courgette_eggs,
