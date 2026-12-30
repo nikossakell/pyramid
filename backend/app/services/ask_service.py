@@ -1,8 +1,9 @@
 """
 app/services/ask_service.py — ο Βοηθός (POST /ask) πάνω από το ai_pipeline/rag/rag_qa.py.
 
-- Φόρτωση: e5 (μόνο από την τοπική cache, καμία κλήση δικτύου) + ευρετήριο ChromaDB, στο πρώτο αίτημα ή στην εκκίνηση
-  (RAG_PRELOAD). Αποτυχία φόρτωσης = «μη διαθέσιμος» (503) μέχρι επανεκκίνηση· γράφεται στο log, ποτέ στο παιδί.
+- Φόρτωση: e5 (μόνο από την τοπική cache, καμία κλήση δικτύου) για το δεύτερο δίχτυ κινδύνου, στο πρώτο αίτημα ή στην εκκίνηση
+  (RAG_PRELOAD)· το ευρετήριο ChromaDB μόνο με ASK_EFSA_FALLBACK. Αποτυχία φόρτωσης = «μη διαθέσιμος» (503) μέχρι επανεκκίνηση· γράφεται στο log, ποτέ στο παιδί.
+- Μήνυμα κινδύνου παίρνει τη σταθερή απάντησή του ΠΑΝΤΑ, και όταν ο Βοηθός δεν φόρτωσε ή απαντά αλλού (urgent_answer).
 - Μία ερώτηση τη φορά ανά διεργασία (το μοντέλο τρέχει σειριακά)· δεύτερη ταυτόχρονη = 503 ask_busy, όχι αναμονή.
 - Όριο ASK_MAX_PER_DAY ανά παιδί και ημέρα (από το audit «ask»).
 - Audit «ask» με κωδικό παιδιού αλλά ΧΩΡΙΣ κείμενο: outcome, μήκος ερώτησης, IDs αποσπασμάτων, ομοιότητα, κωδικοί
@@ -17,7 +18,8 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ai_pipeline.rag.rag_qa import AskResult, RagQA
+from ai_pipeline.rag.rag_qa import AskResult, RagQA, urgent_answer
+from ai_pipeline.safety.risk_net import RiskNet
 from ai_pipeline.text.krikri_client import OpenAICompatibleClient
 
 from app.config import Settings
@@ -67,12 +69,16 @@ class AskService:
             raise AskUnavailable("llm_not_configured")
         from sentence_transformers import SentenceTransformer           # βαριά εξάρτηση: μόνο εδώ
         from ai_pipeline.rag.embedder import E5_MODEL, E5Embedder
-        from ai_pipeline.rag.retriever import Retriever
         model = SentenceTransformer(E5_MODEL, revision=s.RAG_E5_REVISION, local_files_only=True)
         embedder = E5Embedder(revision=s.RAG_E5_REVISION, model=model)
-        retriever = Retriever.from_dir(s.RAG_DB_DIR, embedder, allow_draft=s.RAG_ALLOW_DRAFT)
+        net = RiskNet(embedder, cache_dir=s.RAG_DB_DIR if s.RAG_DB_DIR.is_dir() else None)
+        retriever = None
+        if s.ASK_EFSA_FALLBACK:
+            from ai_pipeline.rag.retriever import Retriever
+            retriever = Retriever.from_dir(s.RAG_DB_DIR, embedder, allow_draft=s.RAG_ALLOW_DRAFT)
         client = OpenAICompatibleClient(s.LLM_BASE_URL, s.LLM_MODEL, timeout_s=s.ASK_TIMEOUT_SECONDS)
-        return RagQA(retriever, client, top_k=s.ASK_TOP_K, min_similarity=s.ASK_MIN_SIMILARITY)
+        return RagQA(retriever, client, top_k=s.ASK_TOP_K, min_similarity=s.ASK_MIN_SIMILARITY, net=net,
+                     efsa_fallback=s.ASK_EFSA_FALLBACK)
 
     def load(self) -> RagQA:
         with self._load_lock:
@@ -107,12 +113,23 @@ class AskService:
 
     # ---- ερώτηση
 
-    def ask(self, question: str) -> AskResult:
-        qa = self.load()
-        if not self._busy.acquire(blocking=False):
-            raise AskBusy()
+    def ask(self, question: str, age_years: Optional[int] = None) -> AskResult:
+        urgent = urgent_answer(question)
+        # Άμεσα, χωρίς αναμονή φόρτωσης. Αν ο Βοηθός είναι ήδη φορτωμένος, το δεύτερο δίχτυ μπορεί ακόμα να ανεβάσει ένα
+        # SUPPORT σε SUPPORT_SELF_HARM (γραμμή 1018)· πιο βαριά διαδρομή δεν υπάρχει.
+        if urgent is not None and (self._qa is None or urgent.route == "SUPPORT_SELF_HARM"):
+            return urgent
         try:
-            return qa.answer(question)
+            qa = self.load()
+            if not self._busy.acquire(blocking=False):
+                raise AskBusy()
+        except (AskUnavailable, AskBusy):
+            fixed = urgent_answer(question, any_risk=True)
+            if fixed is not None:
+                return fixed
+            raise
+        try:
+            return qa.answer(question, age_years)
         finally:
             self._busy.release()
 

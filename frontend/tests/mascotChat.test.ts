@@ -101,7 +101,7 @@ describe('S13: ο Ταπ ως πρόσωπο του AI', () => {
     expect(a.get('.bubble').text()).toBe('Τα όσπρια έχουν φυτικές ίνες.')
   })
 
-  it.each(['support', 'sensitive'])('μήνυμα %s: ΧΩΡΙΣ σήμα, χωρίς το όνομα Ταπ, χωρίς animation· η ετικέτα AI μένει', async (kind) => {
+  it.each(['support', 'sensitive', 'refer_support', 'health', 'health_urgent'])('μήνυμα %s: ΧΩΡΙΣ σήμα, χωρίς το όνομα Ταπ, χωρίς animation· η ετικέτα AI μένει', async (kind) => {
     const v = await chat()
     await ask('…', { kind, text: '[εγκεκριμένο κείμενο υποστήριξης]', helplines: kind === 'support' ? HELPLINES : undefined })
     const s = rows().at(-1)!

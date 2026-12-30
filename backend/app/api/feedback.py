@@ -17,6 +17,6 @@ def feedback_today(request: Request, participant: CurrentParticipant, db: DbDep,
     out = FeedbackOut(messages=[MessageOut(id=i, text=t) for i, t in view.messages],
                       food_groups_today=view.food_groups_today)
     if settings.diagnostics_enabled:
-        out.diagnostics = {"llm": "configured" if request.app.state.presenter.client is not None else "not_configured",
+        out.diagnostics = {"mode": request.app.state.presenter.mode, "llm": "configured" if request.app.state.presenter.client is not None else "not_configured",
                            "messages": [{"source": m["source"], "reason": m["reason"]} for m in view.status]}
     return out

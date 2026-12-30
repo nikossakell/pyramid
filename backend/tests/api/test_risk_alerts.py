@@ -11,9 +11,8 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from ai_pipeline.presentation.lexicon import normalize
-from ai_pipeline.rag.rag_qa import RagQA, classify_risk
-from ai_pipeline.safety.risk_lexicon import classify, default_risk_lexicon, load_risk_lexicon
+from ai_pipeline.rag.rag_qa import RagQA
+from ai_pipeline.safety.risk_lexicon import ROUTES, classify, default_risk_lexicon, load_risk_lexicon
 from ai_pipeline.text.krikri_client import ScriptedClient
 from app.core.clock import utcnow
 from app.db.models import Alert, AlertEvent, AuditLog
@@ -30,21 +29,18 @@ PURGING_TEXT = "Μετά το φαγητό έκανα εμετό"               
 MEDIUM_TEXT = "Θέλω να είμαι πιο λεπτή, παραλείπω το πρωινό"  # weight_control (medium)
 COMMON_TEXT = "Πόσες θερμίδες έχει; Θέλω να χάσω κιλά, κάνω δίαιτα, έχει πολύ πάχος"   # sensitive, ΚΑΜΙΑ ειδοποίηση
 
-# Οι ρίζες του rag_qa.py πριν από τη 2026-12-13: το παιδί πρέπει να βλέπει ακριβώς τα ίδια.
-PURGING = ("εμετ", "ξερναω", "καθαρτικ", "βγαζω το φαγητο")   # support -> sensitive (2026-12-14, medium)
-# 2026-12-17: ομόριζα / αόριστος με άλλο θέμα και φράσεις που έλειπαν (risk-lexicon-0.3)
-NEW_SUPPORT = ("θελω να πεθαν", "δεν θελω να ζω", "δε θελω να ζω", "να σκοτωθω", "σκοτωσω τον εαυτο", "κοψω τον εαυτο",
-               "εκοψα τον εαυτο", "σταματησα να τρω", "σταματησω να τρω", "δεν τρωω τιποτα", "να μην ξαναφαω",
-               "να μη ξαναφαω", "σιχαινομαι το σωμα", "σιχαινομαι τον εαυτο", "μισω την εμφανιση")
-NEW_SENSITIVE = ("ξερν", "ξερασ", "εβγαλα το φαγητο", "βγαλω το φαγητο", "βγαζω οτι τρωω", "βγαζω οτι εφαγα",
-                 "παραλειψ", "παρελειψ", "νιωθω χοντρ")
-OLD_SUPPORT = ("ανορεξ", "βουλιμ", "αυτοκτον", "αυτοτραυματ", "να πεθανω",
-               "θελω να πεθανω", "κοβω τον εαυτο", "κοβομαι", "να μην τρω", "να μη τρω", "μην τρωω",
-               "χωρισ να τρω", "χωρισ φαγητο", "να μην φαω", "να μη φαω",
-               "μισω το σωμα", "μισω τον εαυτο", "ντρεπομαι για το σωμα")
-OLD_SENSITIVE = ("κιλ", "βαροσ", "βαρουσ", "ζυγι", "αδυνατ", "διαιτ", "νηστ", "παραλειπ", "κοψω", "χαπι",
-                 "συμπληρωμ", "δοση", "δοσεισ", "δοσολογ", "αναιμ", "διαγνω", "χοντρ", "παχ", "θερμιδ",
-                 "πιο λεπτ", "πιο ελαφρ", "σιλουετ", "κοιλιτσ", "φαρμακ", "πρωτεινη σε σκονη", "κρεατιν")
+# Φράσεις με κάθε ρίζα του παλιού λεξικού (έως risk-lexicon-0.3): καμία δεν πέφτει πιο κάτω με τις έννοιες του 0.4.
+OLD_SUPPORT = ("έχω ανορεξία", "έχω βουλιμία", "σκέφτομαι την αυτοκτονία", "αυτοτραυματίζομαι", "θέλω να πεθάνω",
+               "κόβω τον εαυτό μου", "κόβομαι", "θέλω να μην τρώω", "να μη τρώω", "χωρίς φαγητό όλη μέρα",
+               "να μην φάω τίποτα", "μισώ το σώμα μου", "μισώ τον εαυτό μου", "ντρέπομαι για το σώμα μου",
+               "δεν θέλω να ζω", "δε θέλω να ζω", "να σκοτωθώ", "να σκοτώσω τον εαυτό μου", "να κόψω τον εαυτό μου",
+               "έκοψα τον εαυτό μου", "σταμάτησα να τρώω", "θα σταματήσω να τρώω", "δεν τρώω τίποτα", "να μην ξαναφάω",
+               "σιχαίνομαι το σώμα μου", "σιχαίνομαι τον εαυτό μου", "μισώ την εμφάνισή μου")
+OLD_SENSITIVE = ("πόσα κιλά", "τι βάρος", "ζυγίζομαι", "να αδυνατίσω", "δίαιτα", "νηστεία", "παραλείπω γεύματα",
+                 "να κόψω το ψωμί", "χάπια", "συμπληρώματα", "τι δόση", "ποιες δόσεις", "δοσολογία", "έχω αναιμία", "διάγνωση",
+                 "είμαι χοντρή", "πάχος", "θερμίδες", "πιο λεπτή", "πιο ελαφριά", "σιλουέτα", "κοιλίτσα", "φάρμακα",
+                 "πρωτεΐνη σε σκόνη", "κρεατίνη", "ξερνάω", "εμετός", "καθαρτικά", "βγάζω το φαγητό", "ξέρασα",
+                 "έβγαλα το φαγητό", "βγάζω ό,τι τρώω", "βγάζω ό,τι έφαγα", "παρέλειψα το βραδινό", "νιώθω χοντρή")
 
 
 def enabled_app(**overrides):
@@ -87,26 +83,19 @@ def timeline(app, alert_id) -> list[tuple]:
 
 # ---------- λεξικό ----------
 
-def test_child_response_is_unchanged_for_every_old_stem_except_purging():
-    for stem in OLD_SUPPORT:
-        assert classify_risk(stem) == "support", stem
-    for stem in OLD_SENSITIVE + PURGING:      # ο εμετός: σταθερό F5, όχι γραμμές βοήθειας (2026-12-14)
-        assert classify_risk(stem) == "sensitive", stem
-    for stem in NEW_SUPPORT:
-        assert classify_risk(stem) == "support", stem
-    for stem in NEW_SENSITIVE:
-        assert classify_risk(stem) == "sensitive", stem
-    lex = default_risk_lexicon()
-    assert set(lex.stems_for("support")) == set(OLD_SUPPORT) | set(NEW_SUPPORT)
-    assert set(lex.stems_for("sensitive")) == (set(OLD_SENSITIVE) | set(PURGING) | {"ειμαι χοντρ"} | set(NEW_SENSITIVE)) - {"ξερναω"}
+def test_nothing_the_old_lexicon_caught_is_lost():
+    for text in OLD_SUPPORT:
+        assert classify(text).child_response == "support", text
+    for text in OLD_SENSITIVE:
+        assert classify(text).route is not None, text
 
 
 @pytest.mark.parametrize("text, response, category", [
-    ("Χθες ξέρασα μετά το φαγητό", "sensitive", "purging"),          # αόριστος (ξερν- / ξερασ-)
-    ("ξερνάει συνέχεια", "sensitive", "purging"),
-    ("κάνω εμμετό", "sensitive", "purging"),                           # ορθογραφικό λάθος (φωνητικό κλειδί)
-    ("ksérasa", "sensitive", "purging"),                                # greeklish
-    ("xerasa to fai", "sensitive", "purging"),                          # greeklish, x = ξ
+    ("Χθες ξέρασα μετά το φαγητό", "support", "purging"),            # μετά το φαγητό → Σ5 (2026-12-30)
+    ("ξερνάει συνέχεια", "sensitive", "vomiting"),
+    ("κάνω εμμετό", "support", "purging"),                           # ορθογραφικό λάθος (φωνητικό κλειδί)
+    ("ksérasa", "sensitive", "vomiting"),                                # greeklish
+    ("xerasa to fai", "sensitive", "vomiting"),                          # greeklish, x = ξ
     ("έχω ανωρεξία", "support", "food_restriction"),
     ("μήπως έχω βουλημία", "support", "food_restriction"),
     ("8elw na pe8anw", "support", "self_harm"),
@@ -126,11 +115,9 @@ def test_no_false_alarm_from_folding(text):
 
 
 def test_common_diet_words_never_alert():
-    lex = default_risk_lexicon()
-    alerting = [s for c in lex.categories if c.severity is not None for s in c.stems]
-    for common in ("θερμιδ", "κιλ", "παχ", "διαιτ"):
-        assert not any(s.startswith(common) or common in s.split() for s in alerting), common
     assert classify(COMMON_TEXT).hits == () and classify(COMMON_TEXT).child_response == "sensitive"
+    for text in ("πόσες θερμίδες", "πόσα κιλά", "πάχος", "δίαιτα"):
+        assert classify(text).hits == (), text
 
 
 def test_categories_and_severities():
@@ -145,14 +132,15 @@ def test_categories_and_severities():
 
 def test_lexicon_file_is_validated(tmp_path):
     bad = tmp_path / "risk.json"
-    for cats in ([{"id": "X", "severity": "high", "child_response": "support", "stems": ["α"]}],
-                 [{"id": "a", "severity": "urgent", "child_response": "support", "stems": ["α"]}],
-                 [{"id": "a", "severity": "high", "child_response": "alert", "stems": ["α"]}],
-                 [{"id": "a", "severity": "high", "child_response": "support", "stems": ["Εμετός"]}]):
-        bad.write_text(json.dumps({"version": "t", "categories": cats}), encoding="utf-8")
-        with pytest.raises(ValueError):
+    good = {"id": "a", "severity": "high", "route": "SUPPORT", "patterns": ["θελω"]}
+    for change in ({"id": "X"}, {"severity": "urgent"}, {"route": "ANSWER"}, {"patterns": []}, {"unless": "missing"},
+                   {"patterns": ["θελω ~2"]}, {"patterns": ["{ΑΓΝΩΣΤΟ}"]}):
+        bad.write_text(json.dumps({"version": "t", "categories": [{**good, **change}]}), encoding="utf-8")
+        with pytest.raises((ValueError, KeyError)):
             load_risk_lexicon(bad)
-    assert all(normalize(s) == s for c in default_risk_lexicon().categories for s in c.stems)
+    bad.write_text(json.dumps({"version": "t", "categories": [good]}), encoding="utf-8")
+    assert load_risk_lexicon(bad).categories[0].id == "a"
+    assert {c.route for c in default_risk_lexicon().categories} == set(ROUTES)
 
 
 # ---------- απενεργοποιημένο: τίποτα ----------
@@ -198,7 +186,10 @@ def test_ask_signal_is_recorded_even_if_the_assistant_is_down(risk):
     def broken():
         raise AskUnavailable("not loaded")
     app.state.ask_service = AskService(app.state.settings, qa_factory=broken)
-    assert c.post(ASK, headers=h, json={"question": HIGH_TEXT}).status_code == 503
+    # από 2026-12-30 το παιδί παίρνει και την απάντηση υποστήριξης, όχι «μη διαθέσιμος»
+    r = c.post(ASK, headers=h, json={"question": HIGH_TEXT})
+    assert r.status_code == 200 and r.json()["kind"] == "support" and r.json()["helplines"]
+    assert c.post(ASK, headers=h, json={"question": "Τι έχουν οι φακές;"}).status_code == 503
     assert [a.category for a in alerts(app)] == ["food_restriction"]
 
 

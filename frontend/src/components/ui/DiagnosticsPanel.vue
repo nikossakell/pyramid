@@ -86,10 +86,10 @@ function open(): void { diag.panelOpen = true; diag.load() }
       <h3>Τελευταίο feedback (Krikri)</h3>
       <p v-if="!diag.lastFeedback" class="muted">Δεν φορτώθηκε ακόμα (άνοιξε την αρχική).</p>
       <ul v-else>
-        <li v-for="(m, i) in diag.lastFeedback.messages" :key="i" :class="m.source === 'llm' ? 'ok' : m.reason === 'pending' ? 'mid' : 'bad'">
-          <span class="m">{{ m.source === 'llm' ? '✓' : m.reason === 'pending' ? '…' : '✗' }}</span>
+        <li v-for="(m, i) in diag.lastFeedback.messages" :key="i" :class="m.source === 'llm' || m.source === 'approved' ? 'ok' : m.reason === 'pending' ? 'mid' : 'bad'">
+          <span class="m">{{ m.source === 'llm' || m.source === 'approved' ? '✓' : m.reason === 'pending' ? '…' : '✗' }}</span>
           <span class="l">Μήνυμα {{ i + 1 }}</span>
-          <span class="n">{{ m.source === 'llm' ? 'από το LLM' : `σταθερό · ${llmReasonLabel(m.reason)}` }}</span>
+          <span class="n">{{ m.source === 'llm' ? 'από το LLM' : m.source === 'approved' ? 'εγκεκριμένο κείμενο' : `σταθερό · ${llmReasonLabel(m.reason)}` }}</span>
         </li>
         <li v-if="!diag.lastFeedback.messages.length" class="mid"><span class="m">–</span><span class="l">Κανένα μήνυμα σήμερα</span></li>
       </ul>

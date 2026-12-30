@@ -41,7 +41,13 @@ CSV να πιάνεται στα tests) και την έξοδο του Krikri (
 food_groups.csv. Ένα τρόφιμο εκτός λεξικού (π.χ. «σοκολάτα») δεν ανιχνεύεται. Γι' αυτό το prompt
 του Krikri (4.1) ζητά ρητά μόνο τα τρόφιμα της απόφασης, και τα 100+ test cases του 7.1
 μετρούν πόσο συχνά συμβαίνει. Το ίδιο ισχύει για το V-FOOD-MISSING: μετρούν μόνο οι λέξεις-κλειδιά των ομάδων.
-Γένος χωρίς κάθετο («δυνατός») δεν ανιχνεύεται: το ζητά μόνο το prompt.
+
+0.4 (2026-12-30, μετά τον έλεγχο του γιατρού):
+  V-PLURAL  «Συνεχίστε», «Συνεχίζουμε»       V-GENDER  επίθετο με γένος για το παιδί («δυνατός θα γίνεις»)
+  V-PROMISE υπόσχεση («φαντάσου πόσο…»)       V-JUDGE   «υγιεινά φαγητά»           V-GRAMMAR λάθος γένος
+  V-CLAIM   αλλαγή ή προσπάθεια που δεν μετρήθηκε («έχεις καταφέρει να μειώσεις»)
+  V-COOK    «που φτιάχνεις εσύ»               V-STATE   «χωρίς συμπέρασμα»: κάτι για όσα ήδη τρώει το παιδί
+  V-KEEP    το σταθερό κείμενο λέει για τα κόκαλα (βιταμίνη D) και το μήνυμα όχι
 """
 import re
 from dataclasses import dataclass
@@ -51,10 +57,12 @@ from typing import Optional
 from rule_engine.models import IntakeStatus, RuleDecision
 from rule_engine.safety_rules import SafetyDecision
 
+from ai_pipeline.text.child_language import language_failures
+
 from .lexicon import Lexicon, Term, default_lexicon, normalize, tokens
 from .prompts import allowed_food_groups
 
-VALIDATOR_VERSION = "0.3"
+VALIDATOR_VERSION = "0.4"
 MAX_CHARS = 300          # ΠΡΟΣΧΕΔΙΟ
 MAX_SENTENCES = 3        # ΠΡΟΣΧΕΔΙΟ
 MIN_GREEK_RATIO = 0.9    # ΠΡΟΣΧΕΔΙΟ: ποσοστό ελληνικών γραμμάτων
@@ -65,6 +73,8 @@ PRESENTABLE_STATUSES = frozenset({
     IntakeStatus.ABOVE_REFERENCE, IntakeStatus.LIKELY_ADEQUATE,
 })
 INCREASE_STATUSES = frozenset({IntakeStatus.LIKELY_INADEQUATE, IntakeStatus.UNCERTAIN, IntakeStatus.NO_CONCLUSION})
+
+MUST_SAY_BONES = frozenset({"vitamin_d"})    # ό,τι ζήτησε ο γιατρός να μη χάνεται από το σταθερό κείμενο
 
 _GREEK = re.compile(r"[Ͱ-Ͽἀ-῿]")
 _SENTENCE_END = re.compile(r"[.!;;?…]+")
@@ -196,6 +206,15 @@ def validate_child_text(text: str, decision: RuleDecision, lexicon: Optional[Lex
     double_gender = _DOUBLE_GENDER.findall(norm)
     if double_gender:
         fail("V-FORBID", f"double gender {double_gender}")
+
+    fails.extend(Failure(code, detail) for code, detail in language_failures(text))
+    for category, code in (("claim", "V-CLAIM"), ("cook", "V-COOK"),
+                           *([("already", "V-STATE")] if decision.status is IntakeStatus.NO_CONCLUSION else [])):
+        found = _hits(lex.terms_of(category), norm, toks)
+        if found:
+            fail(code, f"{category}: {found}")
+    if decision.nutrient_id in MUST_SAY_BONES and not any(t.startswith(("κοκαλ", "κοκκαλ")) for t in toks):
+        fail("V-KEEP", "the fixed text says it helps the bones")
 
     # Κατεύθυνση
     if decision.status in INCREASE_STATUSES:

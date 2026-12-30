@@ -104,7 +104,7 @@ def feedback(tmp_path):
     παραγωγή στο παρασκήνιο έχει δική της σύνδεση, όπως στην πραγματική εφαρμογή."""
     def run(url, timeout_s=5.0):
         app = build_app(DATABASE_URL=f"sqlite:///{tmp_path / 'llm.sqlite'}", MEAL_BACKDATE_DAYS=6,
-                        LLM_BASE_URL=url, LLM_MODEL=MODEL, PRESENTER_TIMEOUT_SECONDS=timeout_s)
+                        PRESENTER_MODE="live", LLM_BASE_URL=url, LLM_MODEL=MODEL, PRESENTER_TIMEOUT_SECONDS=timeout_s)
         _, key = add_participant(app)
         try:
             with TestClient(app, raise_server_exceptions=False) as client:  # εξαίρεση -> 500, όπως στον πραγματικό server
@@ -322,7 +322,7 @@ def test_feedback_requests_of_many_children_do_not_pile_up_llm_calls(tmp_path):
 
     with serve(reply) as server:
         app = build_app(DATABASE_URL=f"sqlite:///{tmp_path / 'k2.sqlite'}", MEAL_BACKDATE_DAYS=6,
-                        LLM_BASE_URL=server.url, LLM_MODEL=MODEL, PRESENTER_TIMEOUT_SECONDS=30)
+                        PRESENTER_MODE="live", LLM_BASE_URL=server.url, LLM_MODEL=MODEL, PRESENTER_TIMEOUT_SECONDS=30)
         try:
             with TestClient(app, raise_server_exceptions=False) as client:
                 children = []

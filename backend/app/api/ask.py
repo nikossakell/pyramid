@@ -6,6 +6,7 @@ ai_pipeline/rag/rag_qa.py. Με ASK_ENABLED=false (προεπιλογή): 501 {"
 429 {"detail": "ask_limit"} μετά από ASK_MAX_PER_DAY ερωτήσεις σήμερα · 503 {"ask_unavailable": true} (δεν φόρτωσε) ·
 503 {"ask_busy": true} (απαντά ήδη σε άλλη ερώτηση).
 """
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Body, Request
@@ -13,12 +14,15 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from ai_pipeline.rag.rag_qa import CLARIFY_SUGGESTIONS, SUGGESTIONS
+from app.core.clock import local_today
 from app.dependencies import CurrentParticipant, DbDep, NowDep, SettingsDep
 from app.schemas.ask import AskOut, AskRequest
 from app.services import help_messages, risk_alerts
 from app.services.ask_service import AskBusy, AskUnavailable
+from app.services.feedback_service import age_years
 
 router = APIRouter(tags=["ask"])
+log = logging.getLogger("pyramid.ask")
 NOT_IMPLEMENTED = {"not_implemented": "5.2"}
 ASK_UNAVAILABLE = {"ask_unavailable": True}
 ASK_BUSY = {"ask_busy": True}
@@ -46,7 +50,7 @@ async def ask(request: Request, participant: CurrentParticipant, db: DbDep, sett
     # δεν χάνεται αν ο Βοηθός δεν φόρτωσε. Δεν αλλάζει την απάντηση· το κείμενο δεν αποθηκεύεται.
     await run_in_threadpool(_risk_check, db, settings, participant.id, body.question, now)
     try:
-        result = await run_in_threadpool(service.ask, body.question)
+        result = await run_in_threadpool(service.ask, body.question, age_years(participant, local_today(settings.tz, now)))
     except AskUnavailable as e:
         out = dict(ASK_UNAVAILABLE)
         if settings.diagnostics_enabled:
@@ -59,11 +63,15 @@ async def ask(request: Request, participant: CurrentParticipant, db: DbDep, sett
                   if result.kind == "support" else None)
     return AskOut(kind=result.kind, text=result.text, parts=result.parts, sources=result.sources, helplines=result.helplines,
                   help_token=help_token,
-                  suggestions=(list(CLARIFY_SUGGESTIONS) if result.kind == "clarify"
+                  suggestions=(list(CLARIFY_SUGGESTIONS) if result.kind in ("clarify", "about")
                                else list(SUGGESTIONS) if result.kind in ("no_info", "error") else []),
                   diagnostics={"stages": result.stages} if settings.diagnostics_enabled else None)
 
 
 def _risk_check(db, settings, participant_id, question: str, now) -> None:
-    risk_alerts.check_text(db, settings, participant_id, question, "ask", now)
-    db.commit()
+    try:
+        risk_alerts.check_text(db, settings, participant_id, question, "ask", now)
+        db.commit()
+    except Exception as e:                  # το παιδί παίρνει πάντα απάντηση: ο Βοηθός ξανακάνει τον έλεγχο και κλείνει
+        db.rollback()                       # με ασφαλές κείμενο αν αποτύχει κι εκεί. Στο log μόνο ο τύπος του σφάλματος.
+        log.error("ask_risk_check_failed", extra={"fields": {"error": type(e).__name__}})

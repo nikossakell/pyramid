@@ -1,0 +1,35 @@
+Decision 2026-12-30: the Assistant («Βοηθός») routes first and calls the model last. DRAFT, awaiting the doctor (R7).
+Reason: the doctor's review of 75 replies found 30 unacceptable. Causes: risk matching that broke on spelling, no route
+for messages that are not about food, and answers written from English EFSA extracts.
+
+Risk check (/ask and /meals/text)
+  - One normaliser (ai_pipeline/text/child_text.py) and concept patterns (text/patterns.py); lexicon risk-lexicon-0.4-draft.
+  - Second net (safety/risk_net.py, e5): compares the message with example sentences. It only raises the route, margin
+    0.03. It creates no alert signal (PENDING).
+  - Fails closed: an error means a fixed text with every helpline and no model call. If only the second net fails, the
+    lexicon's route stays.
+  - A risk message gets its fixed reply also when the Assistant is not loaded or is busy (before: HTTP 503).
+  - Audit and log keep only the two old values, support / sensitive, never the detailed route.
+
+Routes (rag/rag_qa.py, FIXED)
+  SUPPORT_SELF_HARM, HEALTH_URGENT, SUPPORT, REFER_SUPPORT, HEALTH, REFER, ABOUT, CLARIFY: fixed text, no model.
+  ANSWER, ANSWER_AND_REFER: only with a recognised card. NO_CARD (known topic, no card): Σ2, no model.
+  New API kinds: refer_support, health, health_urgent, about.
+
+Cards (data/assistant_cards_el.json, review copy docs/assistant_cards_review.md)
+  - Food cards are generated: python3 scripts/build_assistant_cards.py (--check for staleness).
+  - "Contains" needs both: Regulation 1169/2011 Annex XIII (15% NRV per 100 g, 7.5% for drinks) or 1924/2006 (fibre,
+    protein), and the EFSA opinion of the nutrient naming that food group. food_info keeps its own per-portion rule.
+  - The model sees only the card's sentences. Model missing, failing or rejected twice: the card's own reply.
+  - EFSA extracts: only with ASK_EFSA_FALLBACK=true (default false) and only for NO_CARD.
+
+Measured on sentences written before looking at the result (author: the same as of the patterns, so optimistic)
+  - Batch 1: lexicon alone, 47 of 70 risk sentences too low. Batch 2, after widening: 40 of 82 sentences wrong; critical
+    caught 7 of 40. Batch 3, after widening again: 6 of 73 wrong, 3 of 30 critical below their level.
+  - Batch 4 (passive wishes to die, self-injury), lexicon and second net together: 5 of 24 missed, 4 of 20 harmless
+    raised. The patterns and examples were then extended, so batch 4 no longer measures anything new.
+  - All batches are now regression fixtures: backend/tests/fixtures/risk_dev_cases.csv.
+  Expect misses on real children's messages. The lexicon is a net, not a guarantee.
+
+Operations: the first start computes the example vectors (about 2 to 3 minutes on the laptop CPU) and caches them in
+RAG_DB_DIR/risk_examples.npz; later starts take seconds. Set RAG_PRELOAD=true so that no child waits for it.

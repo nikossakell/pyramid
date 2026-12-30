@@ -38,7 +38,8 @@ REQUIRED = {
     "nutrients": {"nutrient_id", "name_el", "pattern", "status"},
     "validator": {"category", "term", "match"},
 }
-VALIDATOR_CATEGORIES = {"forbidden", "diagnostic", "number_word", "unit", "reduce", "increase", "other_nutrient"}
+VALIDATOR_CATEGORIES = {"forbidden", "diagnostic", "number_word", "unit", "reduce", "increase", "other_nutrient",
+                        "claim", "cook", "already"}
 MATCH_TYPES = {"token", "stem", "phrase"}
 
 

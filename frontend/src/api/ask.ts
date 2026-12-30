@@ -8,7 +8,9 @@ export const QUESTION_MAX_LENGTH = 300
 export const ASK_TIMEOUT_MS = 300_000
 
 // clarify (2026-12-17): ο Βοηθός δεν κατάλαβε τι ρωτά το παιδί και ζητά να το γράψει αλλιώς (με προτάσεις)
+// refer_support, health, health_urgent, about (2026-12-30): σταθερά κείμενα, το μοντέλο δεν καλείται
 export type AskKind = 'answer' | 'no_info' | 'clarify' | 'sensitive' | 'support' | 'error'
+  | 'refer_support' | 'health' | 'health_urgent' | 'about'
 export type AskSource = { title: string; organization: string; version?: string; section?: string; pages?: string }
 export type Helpline = { number: string; label: string }
 export type AskOut = {

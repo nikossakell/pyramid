@@ -4,7 +4,7 @@ import { api } from './client'
 export type StageStatus = 'passed' | 'rejected' | 'error' | 'ok' | 'skipped'
 export type Stage = { stage: string; status: StageStatus; ms: number; detail?: string; model?: string | null }
 export type StageDiagnostics = { stages: Stage[]; unavailable?: string[] }
-export type FeedbackDiagnostics = { llm: 'configured' | 'not_configured'; messages: { source: string | null; reason: string | null }[] }
+export type FeedbackDiagnostics = { mode?: 'approved' | 'live'; llm: 'configured' | 'not_configured'; messages: { source: string | null; reason: string | null }[] }
 
 export type Diagnostics = {
   environment: string

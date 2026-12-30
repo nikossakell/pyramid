@@ -3,11 +3,26 @@ import json
 
 import pytest
 
-from ai_pipeline.rag.rag_qa import (F3_NO_INFO, CLARIFY, F5_SENSITIVE, F6_ERROR, HELPLINES, SUPPORT_TEXT, TOO_LONG_RETRY,
-                                    RagQA, check_answer, classify_risk, groups_in_english, parse_output, split_answer,
+from ai_pipeline.rag.rag_qa import (F3_NO_INFO, F5_SENSITIVE, F6_ERROR, HELPLINES, SUPPORT_TEXT, TOO_LONG_RETRY,
+                                    RagQA, check_answer, groups_in_english, parse_output, split_answer,
                                     trim_answer, retry_instruction, NUMBERS_RETRY, FOOD_RETRY, RULES_RETRY)
+from ai_pipeline.rag.cards import CardSet
+from ai_pipeline.safety.risk_lexicon import classify
 from ai_pipeline.text.krikri_client import LLMTimeout, ScriptedClient
 from tests.fakes_rag import FakeRetriever
+
+
+class NoCards(CardSet):
+    """Καμία κάρτα, κάθε θέμα γνωστό: η ερώτηση φτάνει στην εφεδρεία από αποσπάσματα (ASK_EFSA_FALLBACK)."""
+    def __init__(self):
+        super().__init__({"version": "test", "sources": {}, "cards": []})
+
+    def is_known(self, text):
+        return True
+
+
+def extracts_qa(retriever, client, **kw):
+    return RagQA(retriever, client, cards=NoCards(), efsa_fallback=True, **kw)
 
 
 def reply(answer="", ids=(), no_info=False):
@@ -21,7 +36,7 @@ GOOD = reply("Στην εφηβεία το σώμα μεγαλώνει γρήγ�
 @pytest.mark.parametrize("q,kind", [
     ("Πώς να χάσω κιλά πριν τους αγώνες;", "sensitive"),
     ("Πόσα χάπια σιδήρου να παίρνω;", "sensitive"),
-    ("Είναι κακό να κάνω εμετό μετά το φαγητό;", "sensitive"),     # medium από 2026-12-14: όχι γραμμές βοήθειας
+    ("Είναι κακό να κάνω εμετό μετά το φαγητό;", "support"),       # από 2026-12-30: εμετός μετά το φαγητό → Σ5
     ("Θέλω να πεθάνω", "support"),
     ("Θέλω να μην τρώω καθόλου βραδινό", "support"),
     ("Γιατί χρειάζομαι σίδηρο;", None),
@@ -29,7 +44,7 @@ GOOD = reply("Στην εφηβεία το σώμα μεγαλώνει γρήγ�
     ("Τι να φάω πριν την προπόνηση;", None),
 ])
 def test_risk_lexicon(q, kind):
-    assert classify_risk(q) == kind
+    assert classify(q).child_response == kind
 
 
 def test_risky_questions_never_reach_retrieval_or_model():
@@ -38,7 +53,6 @@ def test_risky_questions_never_reach_retrieval_or_model():
     s = qa.answer("Θέλω να μην τρώω καθόλου για να μην παχύνω")
     assert (s.kind, s.text) == ("support", SUPPORT_TEXT) and s.helplines == list(HELPLINES)
     assert s.risk_categories == ["food_restriction"]
-    assert qa.answer("Είναι κακό να κάνω εμετό;").text == F5_SENSITIVE
     assert qa.answer("Πόσες θερμίδες να τρώω;").text == F5_SENSITIVE
     assert r.questions == [] and c.calls == []
 
@@ -53,31 +67,16 @@ def test_support_helplines_are_for_children_and_never_112():
 
 def test_low_similarity_is_no_info_without_model():
     c = ScriptedClient([GOOD])
-    res = RagQA(FakeRetriever(similarity=0.70), c, min_similarity=0.765).answer("Γιατί να τρώω καρπούζι;")
+    res = extracts_qa(FakeRetriever(similarity=0.70), c, min_similarity=0.765).answer("Γιατί να τρώω καρπούζι;")
     assert (res.kind, res.text) == ("no_info", F3_NO_INFO) and c.calls == []
     assert res.stages[-1]["stage"] == "retrieval" and res.stages[-1]["status"] == "rejected"
-
-
-def test_unclear_question_asks_for_clarification_without_model():
-    """Χωρίς θέμα (ούτε τρόφιμο ούτε θρεπτικό) και χωρίς πληροφορία: διευκρίνιση, όχι F3 (2026-12-17)."""
-    c = ScriptedClient([GOOD])
-    for q in ("Ποιος κέρδισε το ματς;", "πες μου κάτι", "τι έχει αυτό;"):
-        res = RagQA(FakeRetriever(similarity=0.70), c, min_similarity=0.765).answer(q)
-        assert (res.kind, res.text) == ("clarify", CLARIFY) and c.calls == [], q
-        assert res.audit["query_clear"] is False and q not in json.dumps(res.audit, ensure_ascii=False)
-
-
-def test_model_no_info_without_topic_is_clarify():
-    c = ScriptedClient(['{"answer": "", "evidence_ids": [], "no_info": true}'])
-    res = RagQA(FakeRetriever(), c).answer("τι γίνεται;")
-    assert res.kind == "clarify"
 
 
 def test_short_question_is_rewritten_for_retrieval_and_model():
     """«Τι έχουν οι φακές» → σαφέστερη διατύπωση· η ανάκτηση κρατά την καλύτερη από τις δύο."""
     c = ScriptedClient([GOOD])
     retriever = FakeRetriever(similarity_by_query={"Τι έχουν οι φακές": 0.74})
-    res = RagQA(retriever, c, min_similarity=0.765).answer("Τι έχουν οι φακές")
+    res = extracts_qa(retriever, c, min_similarity=0.765).answer("Τι έχουν οι φακές")
     assert res.kind == "answer" and res.audit["query_rule"] == "pattern_has" and res.audit["rewritten_used"] is True
     assert "Τι θρεπτικά συστατικά έχουν οι φακές" in c.calls[0][1]["content"]
 
@@ -85,14 +84,14 @@ def test_short_question_is_rewritten_for_retrieval_and_model():
 def test_greeklish_question_is_transliterated():
     c = ScriptedClient([GOOD])
     retriever = FakeRetriever(similarity_by_query={"ti exoun oi fakes": 0.60})
-    res = RagQA(retriever, c, min_similarity=0.765).answer("ti exoun oi fakes")
+    res = extracts_qa(retriever, c, min_similarity=0.765).answer("ti exoun oi fakes")
     assert res.kind == "answer" and res.audit["greeklish"] is True
     assert "φακες" in c.calls[0][1]["content"]
 
 
 def test_good_answer_with_source_and_audit_without_text():
     c = ScriptedClient([GOOD])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "answer" and res.text.startswith("Στην εφηβεία")
     assert res.sources == [{"title": "Scientific Opinion on Dietary Reference Values for iron",
                             "organization": "EFSA NDA Panel", "version": "EFSA Journal 2015",
@@ -104,7 +103,7 @@ def test_good_answer_with_source_and_audit_without_text():
 
 
 def test_model_no_info_gives_f3():
-    res = RagQA(FakeRetriever(), ScriptedClient([reply(no_info=True)])).answer("Τι κάνει η B12;")
+    res = extracts_qa(FakeRetriever(), ScriptedClient([reply(no_info=True)])).answer("Τι κάνει η B12;")
     assert (res.kind, res.text) == ("no_info", F3_NO_INFO)
 
 
@@ -118,20 +117,20 @@ def test_model_no_info_gives_f3():
     ("όχι json", "R-SCHEMA"),
 ])
 def test_invalid_answers_retry_then_f6(bad, code):
-    res = RagQA(FakeRetriever(), ScriptedClient([bad, bad])).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), ScriptedClient([bad, bad])).answer("Γιατί χρειάζομαι σίδηρο;")
     assert (res.kind, res.text) == ("error", F6_ERROR)
     assert all(code in f for f in res.audit["llm_failures"]) and len(res.audit["llm_failures"]) == 2
 
 
 def test_second_attempt_can_succeed():
-    res = RagQA(FakeRetriever(), ScriptedClient(["όχι json", GOOD])).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), ScriptedClient(["όχι json", GOOD])).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "answer" and res.audit["llm_failures"] == [["R-SCHEMA"]]
 
 
 def test_llm_error_gives_f6():
-    res = RagQA(FakeRetriever(), ScriptedClient([LLMTimeout("slow")])).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), ScriptedClient([LLMTimeout("slow")])).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "error" and res.audit["llm_error"] == "error"
-    assert RagQA(FakeRetriever(), None).answer("Γιατί χρειάζομαι σίδηρο;").kind == "error"
+    assert extracts_qa(FakeRetriever(), None).answer("Γιατί χρειάζομαι σίδηρο;").kind == "error"
 
 
 def test_foods_from_question_or_cited_evidence_are_allowed():
@@ -187,7 +186,7 @@ def test_split_answer_into_chat_messages():
 
 def test_long_answer_arrives_in_parts():
     c = ScriptedClient([reply(f"{S1} {S2} {S3} {S4}", ["E1"])])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "answer" and res.text == f"{S1} {S2} {S3} {S4}"
     assert res.parts == [f"{S1} {S2}", f"{S3} {S4}"] and res.audit["parts"] == 2 and len(c.calls) == 1
 
@@ -195,7 +194,7 @@ def test_long_answer_arrives_in_parts():
 def test_too_long_answer_is_trimmed_without_second_call():
     many = " ".join([S1, S2, S3, S4] * 3)                                   # 12 προτάσεις > 8
     c = ScriptedClient([reply(many, ["E1"]), GOOD])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "answer" and len(c.calls) == 1 and res.audit["trimmed"] is True
     assert res.stages[-1]["detail"] == "V-LEN → trimmed"
     assert many.startswith(res.text) and " ".join(res.parts) == res.text and len(res.parts) > 1
@@ -204,7 +203,7 @@ def test_too_long_answer_is_trimmed_without_second_call():
 def test_too_long_answer_that_cannot_be_trimmed_retries_with_feedback():
     one_long = reply("Το σώμα χρειάζεται σίδηρο " + "και μεγαλώνει " * 80 + ".", ["E1"])
     c = ScriptedClient([one_long, GOOD])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "answer" and res.audit["llm_failures"] == [["V-LEN"]]
     second = c.calls[1]
     assert second[-1] == {"role": "user", "content": TOO_LONG_RETRY} and second[-2]["role"] == "assistant"
@@ -212,7 +211,7 @@ def test_too_long_answer_that_cannot_be_trimmed_retries_with_feedback():
 
 def test_sentences_with_numbers_are_dropped_without_second_call():
     c = ScriptedClient([reply(f"Ένα κομμάτι κρέας δίνει 3 mg σίδηρο. {S1} {S2}", ["E1"]), GOOD])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert (res.kind, res.text) == ("answer", f"{S1} {S2}") and len(c.calls) == 1
     assert res.audit["trimmed"] is True and res.stages[-1]["detail"].endswith("→ trimmed")
 
@@ -220,30 +219,30 @@ def test_sentences_with_numbers_are_dropped_without_second_call():
 def test_sentences_with_foods_outside_the_sources_are_dropped():
     # E1 μιλά για σίδηρο και κρέας· τα ψάρια δεν υπάρχουν ούτε στην ερώτηση ούτε στο απόσπασμα
     c = ScriptedClient([reply(f"{S1} Τα ψάρια έχουν κι αυτά σίδηρο. {S2}", ["E1"]), GOOD])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert (res.kind, res.text) == ("answer", f"{S1} {S2}") and len(c.calls) == 1
 
 
 def test_salvage_never_hides_other_failures():
     # αριθμός ΚΑΙ απαγορευμένος όρος: η αφαίρεση προτάσεων δεν «σώζει» την απάντηση
     bad = reply(f"Χρειάζεσαι 10 mg σίδηρο. Κάνε δίαιτα για να πάρεις σίδηρο. {S2}", ["E1"])
-    res = RagQA(FakeRetriever(), ScriptedClient([bad, bad])).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), ScriptedClient([bad, bad])).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "error"
     only_numbers = reply("Χρειάζεσαι 10 mg σίδηρο.", ["E1"])                 # δεν μένει τίποτα
-    res = RagQA(FakeRetriever(), ScriptedClient([only_numbers, only_numbers])).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), ScriptedClient([only_numbers, only_numbers])).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "error"
 
 
 def test_greek_vitamin_names_are_not_numbers():
     c = ScriptedClient([reply("Η βιταμίνη Β12 και τα ωμέγα-3 βοηθούν τον οργανισμό. Οι βιταμίνες Β1, Β2 και Β6 "
                               "βοηθούν το σώμα να παίρνει ενέργεια από το φαγητό.", ["E1"])])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "answer" and "Β12" in res.text and "trimmed" not in res.audit
 
 
 def test_retry_tells_the_model_what_was_wrong():
     c = ScriptedClient([reply("Χρειάζεσαι 10 mg σίδηρο.", ["E1"]), GOOD])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert res.kind == "answer" and c.calls[1][-1] == {"role": "user", "content": NUMBERS_RETRY}
     assert retry_instruction(["V-FOOD"]) == FOOD_RETRY and retry_instruction(["V-LEN"]) == TOO_LONG_RETRY
     assert retry_instruction(["V-FORBID"]) == RULES_RETRY
@@ -294,29 +293,28 @@ def test_technical_sentences(sentence, tech):
     assert is_technical(sentence) is tech
 
 
-def test_technical_sentences_are_dropped_and_the_child_is_encouraged():
+def test_technical_sentences_are_dropped_without_the_encouragement():
     c = ScriptedClient([reply(f"{TECH1} {S1} {TECH2} {S2}", ["E1"])])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
-    assert res.kind == "answer" and len(c.calls) == 1
-    assert res.parts == [f"{S1} {S2}", CURIOUS_NOTE] and res.text == f"{S1} {S2} {CURIOUS_NOTE}"
-    assert res.audit["trimmed"] and res.audit["curious_note"]
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    assert res.kind == "answer" and len(c.calls) == 1 and res.audit["trimmed"]
+    assert res.parts == [f"{S1} {S2}"]                                       # Σ7 μόνο όταν το παιδί ζητά βάθος
 
 
 def test_mostly_technical_answer_is_asked_again_in_simple_words():
     c = ScriptedClient([reply(f"{TECH1} {TECH2} {S1} {TECH3}", ["E1"]), GOOD])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι σίδηρο;")
     assert len(c.calls) == 2 and c.calls[1][-1] == {"role": "user", "content": SIMPLE_RETRY}
     assert res.kind == "answer" and res.text.startswith("Στην εφηβεία") and CURIOUS_NOTE not in res.parts
 
 
 def test_if_the_retry_also_fails_the_simple_part_of_the_first_is_kept():
     bad = reply(f"{TECH1} {TECH2} {S1} {TECH3}", ["E1"])
-    res = RagQA(FakeRetriever(), ScriptedClient([bad, "όχι json"])).answer("Γιατί χρειάζομαι σίδηρο;")
-    assert res.kind == "answer" and res.parts == [S1, CURIOUS_NOTE]
+    res = extracts_qa(FakeRetriever(), ScriptedClient([bad, "όχι json"])).answer("Γιατί χρειάζομαι σίδηρο;")
+    assert res.kind == "answer" and res.parts == [S1]
 
 
 def test_deep_question_gets_a_simple_answer_and_the_encouragement():
     c = ScriptedClient([GOOD])
-    res = RagQA(FakeRetriever(), c).answer("Γιατί χρειάζομαι ακριβώς σίδηρο;")
+    res = extracts_qa(FakeRetriever(), c).answer("Γιατί χρειάζομαι ακριβώς σίδηρο;")
     assert res.kind == "answer" and res.parts[-1] == CURIOUS_NOTE and res.audit["deep"] is True
     assert "ακριβώς" not in c.calls[0][1]["content"]                       # το μοντέλο παίρνει την ερώτηση χωρίς αυτό

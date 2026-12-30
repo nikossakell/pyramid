@@ -25,8 +25,10 @@ class HelplineOut(BaseModel):
 
 class AskOut(BaseModel):
     # answer: απάντηση με πηγή · no_info: F3 · clarify: δεν φάνηκε τι ρωτά, ζητά διευκρίνιση · sensitive: F5 ·
-    # support: μήνυμα υποστήριξης (C23) · error: F6
-    kind: Literal["answer", "no_info", "clarify", "sensitive", "support", "error"]
+    # support: μήνυμα υποστήριξης (C23) · error: F6 · από 2026-12-30, σταθερά κείμενα χωρίς μοντέλο: refer_support (Σ4β),
+    # health (Σ4γ), health_urgent (Σ9), about (Σ8)
+    kind: Literal["answer", "no_info", "clarify", "sensitive", "support", "error", "refer_support", "health",
+                  "health_urgent", "about"]
     text: str
     # Μόνο στο answer (2026-12-17): το ίδιο κείμενο σε μηνύματα συζήτησης (ολόκληρες προτάσεις, με τη σειρά τους,
     # ' '.join(parts) == text). Το PWA τα δείχνει ένα-ένα, με «πληκτρολογεί…» ανάμεσα.

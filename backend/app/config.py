@@ -108,6 +108,9 @@ class Settings(BaseSettings):
 
     # --- ανατροφοδότηση ---
     EVALUATION_WINDOW_DAYS: int = Field(7, ge=3, le=28)   # ΠΡΟΣΧΕΔΙΟ: συνήθης πρόσληψη στις τελευταίες τόσες ημέρες
+    # approved: κανένα μοντέλο· κείμενο Krikri μόνο αν το ενέκρινε ο γιατρός (data/presenter_approved_el.json), αλλιώς το
+    # σταθερό. live: το Krikri γράφει στο παρασκήνιο, όπως πριν από τις 2026-12-30.
+    PRESENTER_MODE: Literal["approved", "live"] = "approved"
     # Krikri (προαιρετικό): χωρίς LLM_BASE_URL ΚΑΙ LLM_MODEL ο presenter δίνει μόνο τα σταθερά κείμενα.
     LLM_BASE_URL: Optional[str] = None
     LLM_MODEL: Optional[str] = None
@@ -134,6 +137,8 @@ class Settings(BaseSettings):
     # false = 501 όπως πριν. Θέλει LLM_BASE_URL + LLM_MODEL και το ευρετήριο (make rag). Όλα ΠΡΟΣΧΕΔΙΟ (§6 των docs).
     ASK_ENABLED: bool = False
     RAG_DB_DIR: Path = ROOT / "backend" / "rag_db"
+    # Γνωστό θέμα χωρίς κάρτα: απάντηση από τα αγγλικά αποσπάσματα της EFSA (παλιά ροή). Κλειστό: Σ2, χωρίς μοντέλο.
+    ASK_EFSA_FALLBACK: bool = False
     RAG_ALLOW_DRAFT: bool = False                  # ευρετήριο με μη εγκεκριμένες πηγές: ΜΟΝΟ εκτός production
     RAG_E5_REVISION: Optional[str] = None          # pin του multilingual-e5-large (κενό = ό,τι έχει η cache)
     RAG_PRELOAD: bool = False                      # true: φόρτωση e5 + ευρετηρίου στην εκκίνηση· false: στο 1ο αίτημα

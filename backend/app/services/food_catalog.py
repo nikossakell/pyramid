@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from ai_pipeline.food_resolver import CANDIDATE_MIN_PREFIX, CANDIDATE_MIN_RATIO, FoodResolver, key as resolver_key
 from rule_engine.models import FoodItem
 
+from ai_pipeline.text.child_language import unify_bones
 from app.db.models import (DatasetVersion, Food, FoodAlias, FoodNutrient, FoodPortion, FoodSource, Nutrient,
                            OliveGemmaLabel)
 from app.db.models.enums import Portion
@@ -159,7 +160,7 @@ def load_display_groups(display_csv: Path, known_groups: set[str]) -> tuple[Disp
                 raise FoodCatalogError(f"{where}: label_el empty or with digits")
             if shown not in ("true", "false") or not sort.isdigit():
                 raise FoodCatalogError(f"{where}: shown must be true/false and sort a whole number")
-            description, offers = (r.get("description_el") or "").strip(), (r.get("offers_el") or "").strip()
+            description, offers = unify_bones((r.get("description_el") or "").strip()), unify_bones((r.get("offers_el") or "").strip())
             if re.search(r"\d", description + offers):
                 raise FoodCatalogError(f"{where}: description_el / offers_el with digits (R1)")
             out[code] = DisplayGroup(code, label, shown == "true", int(sort), description, offers)

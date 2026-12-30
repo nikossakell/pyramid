@@ -202,7 +202,8 @@ def test_r1_check_allows_only_the_nutrient_name_b12():
     ({"LLM_BASE_URL": "", "LLM_MODEL": ""}, False), ({"LLM_BASE_URL": "http://llm:8080", "LLM_MODEL": "krikri"}, True),
 ])
 def test_presenter_uses_llm_only_when_fully_configured(llm, expect_client):
-    app = build_app(**llm)
+    assert build_app(**llm).state.presenter.client is None                 # approved (προεπιλογή): ποτέ μοντέλο
+    app = build_app(PRESENTER_MODE="live", **llm)
     client = app.state.presenter.client
     assert (client is not None) is expect_client
     if expect_client:

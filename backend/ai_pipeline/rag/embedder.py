@@ -27,6 +27,7 @@ class Embedder(Protocol):
 
     def embed_passages(self, texts: list[str]) -> np.ndarray: ...
     def embed_query(self, text: str) -> np.ndarray: ...
+    def embed_queries(self, texts: list[str]) -> np.ndarray: ...
 
 
 class E5Embedder:
@@ -51,6 +52,9 @@ class E5Embedder:
 
     def embed_query(self, text: str) -> np.ndarray:
         return self._encode([f"query: {text}"])[0]
+
+    def embed_queries(self, texts: list[str]) -> np.ndarray:
+        return self._encode([f"query: {t}" for t in texts])
 
     def count_truncated(self, texts: list[str]) -> list[int]:
         """Δείκτες κειμένων που ξεπερνούν τα 512 tokens μαζί με το πρόθεμα (θα κοπούν από το μοντέλο)."""
@@ -82,3 +86,6 @@ class HashingEmbedder:
 
     def embed_query(self, text: str) -> np.ndarray:
         return self._vec(text)
+
+    def embed_queries(self, texts: list[str]) -> np.ndarray:
+        return self.embed_passages(texts)

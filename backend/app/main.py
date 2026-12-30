@@ -43,12 +43,13 @@ class StartupError(RuntimeError):
 
 
 def build_presenter(settings: Settings) -> KrikriPresenter:
-    """Krikri μόνο αν έχουν οριστεί LLM_BASE_URL και LLM_MODEL· αλλιώς μόνο σταθερά κείμενα (Απόφαση 2 του 4.2)."""
+    """Krikri μόνο αν έχουν οριστεί LLM_BASE_URL και LLM_MODEL· αλλιώς μόνο σταθερά κείμενα (Απόφαση 2 του 4.2).
+    PRESENTER_MODE=approved (προεπιλογή): κανένα μοντέλο, μόνο κείμενα που ενέκρινε ο γιατρός."""
     client = None
-    if settings.LLM_BASE_URL and settings.LLM_MODEL:
+    if settings.PRESENTER_MODE == "live" and settings.LLM_BASE_URL and settings.LLM_MODEL:
         client = OpenAICompatibleClient(settings.LLM_BASE_URL, settings.LLM_MODEL,
                                         timeout_s=settings.PRESENTER_TIMEOUT_SECONDS)
-    return KrikriPresenter(client=client)
+    return KrikriPresenter(client=client, mode=settings.PRESENTER_MODE)
 
 
 def create_app(settings: Optional[Settings] = None) -> FastAPI:
@@ -84,6 +85,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                                                     "unavailable_reasons": pipeline.unavailable_reasons}})
     startup.info("llm_presenter", extra={"fields": {"configured": bool(settings.LLM_BASE_URL and settings.LLM_MODEL),
                                                     "model": settings.LLM_MODEL,
+                                                    "mode": settings.PRESENTER_MODE,
                                                     "timeout_s": settings.PRESENTER_TIMEOUT_SECONDS}})
     if settings.diagnostics_enabled:
         startup.warning("diagnostics_enabled", extra={"fields": {"effect": "per-stage details in API responses"}})

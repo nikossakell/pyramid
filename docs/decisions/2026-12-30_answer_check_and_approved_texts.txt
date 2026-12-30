@@ -1,0 +1,20 @@
+Decision 2026-12-30: check every Assistant reply, and show only signed Krikri feedback texts. DRAFT, awaiting the doctor (R7).
+
+Assistant (rag/answer_check.py 0.1, prompt cards-0.2)
+  - The model gets the matched cards and the age band. Its reply must name the asked food or nutrient, use only nutrients,
+    foods, pairs and effects of those cards, and avoid lab words, talk about "the extracts", plural address and "we".
+  - One retry that names the broken rule, then the card's own reply. Every ready reply passes the same check (tested).
+  - Known limit: words and pairs are checked, not full meaning. A wrong sentence made only of allowed words can pass.
+
+Feedback messages (validator 0.4, prompt 0.3, templates 0.2, presenter 0.3)
+  - New rules V-PLURAL, V-GENDER, V-PROMISE, V-JUDGE, V-CLAIM, V-COOK, V-STATE, V-KEEP (vitamin D must mention strong bones).
+  - PRESENTER_MODE=approved (default): text only from data/presenter_approved_el.json, by a hash of decision, fixed text,
+    age band and versions. No signature, a changed hash or a failed check gives the fixed text. No model is created.
+  - 15 of the 46 reviewed texts are in the list, unsigned. Accepted texts left out: 6 because the fixed text changed
+    (rows 7, 8, 29, 33, 34, 36) and 12 because they break a rule the doctor's comments led to.
+  - Only a person signs: scripts/build_presenter_approved.py --approved-by NAME --date YYYY-MM-DD.
+
+One spelling of «κόκαλα» for every text: BONES in ai_pipeline/text/child_language.py (PENDING: κόκαλα or κόκκαλα).
+
+Evaluation: scripts/eval_assistant.py (175 messages, resumable, --no-model for routes only), scripts/export_review_v4.py
+(workbook, verdict cells always empty), notebooks/krikri_kaggle_v4.ipynb. Report: docs/results/krikri_v4/report_el.md.

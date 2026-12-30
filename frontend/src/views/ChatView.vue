@@ -13,7 +13,7 @@
 // μη αναγνωσμένων. ?ask=<ερώτηση> (από το S11 «Θέλεις να μάθεις κάτι για αυτό το γεύμα;»): στέλνεται αμέσως, μία φορά.
 // Ταπ (2026-12-17, docs/mascot.md): το πρόσωπο του AI, μόνο εικόνα (σήμα 44 px) και όνομα «Ταπ · βοηθός PYRAMID». Η ετικέτα
 // AI και η μπάρα «Μιλάς με AI» μένουν (R4). Το κείμενο του LLM, το prompt, το RAG και ο έλεγχος δεν αλλάζουν. Μηνύματα
-// ασφαλείας / υποστήριξης (support, sensitive): ΧΩΡΙΣ τον Ταπ, ούτε εικόνα ούτε όνομα (showsTap).
+// ασφαλείας / υποστήριξης (NO_TAP_KINDS): ΧΩΡΙΣ τον Ταπ, ούτε εικόνα ούτε όνομα (showsTap).
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/ui/TopBar.vue'
@@ -30,6 +30,8 @@ import { HELP_EXPIRED, HELP_FAILED, HELP_LABEL, HELP_LEAD, HELP_LIMIT, HELP_MAX_
   TAP_AI_THINKING } from '@/lib/copy'
 import { useUiStore } from '@/stores/ui'
 
+/** Ζεστό πλαίσιο υποστήριξης, με τις γραμμές βοήθειας από κάτω. */
+const SUPPORT_KINDS: readonly string[] = ['support', 'refer_support', 'health_urgent']
 const chat = useChatStore()
 const ui = useUiStore()
 const route = useRoute()
@@ -123,7 +125,7 @@ onBeforeUnmount(() => { if (slowTimer) clearTimeout(slowTimer); chat.setViewing(
           <TapMascot v-if="showsTap(m.kind)" class="avatar" variant="mark" :size="44" />
           <div class="col">
           <span class="who"><span class="ai-tag">AI</span>{{ showsTap(m.kind) ? TAP_AI_LABEL : 'Βοηθός PYRAMID' }}</span>
-          <div class="bubble bubble--ai" :class="{ 'bubble--support': m.kind === 'support' }">
+          <div class="bubble bubble--ai" :class="{ 'bubble--support': SUPPORT_KINDS.includes(m.kind) }">
             <p class="t-body">{{ m.text }}</p>
             <ul v-if="m.helplines?.length" class="lines">
               <li v-for="h in m.helplines" :key="h.number">

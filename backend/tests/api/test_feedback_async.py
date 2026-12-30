@@ -103,7 +103,7 @@ def start(tmp_path, llm):
     def run(previous=None, **overrides):
         """previous: νέα «διεργασία» στην ίδια βάση, για το ίδιο παιδί."""
         settings = {"DATABASE_URL": f"sqlite:///{tmp_path / 'k3.sqlite'}", "MEAL_BACKDATE_DAYS": 6,
-                    "LLM_BASE_URL": llm.url, "LLM_MODEL": MODEL, "PRESENTER_TIMEOUT_SECONDS": 15, **overrides}
+                    "PRESENTER_MODE": "live", "LLM_BASE_URL": llm.url, "LLM_MODEL": MODEL, "PRESENTER_TIMEOUT_SECONDS": 15, **overrides}
         app = build_app(**settings)
         try:
             with TestClient(app, raise_server_exceptions=False) as client:
@@ -432,7 +432,7 @@ def test_audit_has_what_was_shown_and_hashes_but_no_texts(start, llm):
             assert [x["text_sha256"] for x in payload["shown"]] == [krikri_presenter._sha(t) for t in texts]
         assert [g["llm_output_hashes"] for g in generations] == [[krikri_presenter._sha(t)] for t in krikri]
         for g in generations:
-            assert g["presenter_version"] == "0.2" and len(g["llm_prompt_hash"]) == len(g["message_key"]) == 64
+            assert g["presenter_version"] == "0.3" and len(g["llm_prompt_hash"]) == len(g["message_key"]) == 64
             assert g["llm_model"] == MODEL and g["validator_version"] and g["prompt_version"] and g["lexicon_versions"]
         prompt = json.loads(llm.requests[0][1])["messages"]
         everything = json.dumps([shown, generations], ensure_ascii=False)

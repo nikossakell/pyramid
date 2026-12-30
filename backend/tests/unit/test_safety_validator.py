@@ -137,7 +137,8 @@ def test_salt_is_salt(word):
 def _with_foods(decision, groups):
     lex = default_lexicon()
     foods = " ή ".join(lex.food_groups[g].name_el for g in groups)
-    return f"Μια ιδέα για {lex.nutrients[decision.nutrient_id].name_el}: {foods}."
+    bones = " και γερά κόκαλα" if decision.nutrient_id == "vitamin_d" else ""            # V-KEEP
+    return f"Μια ιδέα για {lex.nutrients[decision.nutrient_id].name_el}{bones}: {foods}."
 
 
 @pytest.mark.parametrize("rule, status", [(r, s) for r, s in TEMPLATE_CASES if s is not S.LIKELY_ADEQUATE],
@@ -179,7 +180,7 @@ def test_no_food_is_required_when_the_prompt_gives_none():
     *[(t, "V-EMOJI") for t in ("💪", "😀", "❤️", "⭐", "✅", "☀", "👍🏽", "🇬🇷", "⏰")],
 ])
 def test_new_checks_reject(extra, code):
-    assert _codes(f"{IRON_OK}, {extra}.") == {code}
+    assert _codes(f"{IRON_OK}, {extra}.") - {"V-GENDER"} == {code}      # «νιώθεις δυνατός/ή»: και τα δύο
 
 
 def test_food_quantity_is_rejected_only_with_frequency():
@@ -198,7 +199,7 @@ def test_food_quantity_is_rejected_only_with_frequency():
 ])
 def test_new_checks_accept(text, nutrient):
     r = validate_child_text(text, _decision(RULES[nutrient], S.LIKELY_INADEQUATE))
-    assert r.passed and r.validator_version == "0.3", r.failures
+    assert r.passed and r.validator_version == "0.4", r.failures
 
 
 # ---------- validator 0.3 (K3b): διφορούμενα θέματα τροφίμων ----------
@@ -228,7 +229,7 @@ def test_oats_still_count_outside_the_groups():
 
 
 def test_fats_are_a_nutrient_but_oily_fish_is_a_food():
-    vit_d = "Μια ιδέα για βιταμίνη D: "
+    vit_d = "Μια ιδέα για βιταμίνη D και γερά κόκαλα: "
     assert _codes(f"{vit_d}λιπαρά ψάρια.", "vitamin_d") == set()
     assert _codes(f"{vit_d}ΛΙΠΑΡΑ ΨΑΡΙΑ.", "vitamin_d") == set()
     assert _codes(f"{vit_d}λιπαρά.", "vitamin_d") == {"V-NUTR-OTHER", "V-FOOD-MISSING"}
@@ -274,3 +275,50 @@ def test_bad_lexicon_file_rejected(tmp_path):
     (tmp_path / "validator_lexicon_el.csv").write_text("category,term,match\nforbidden,θερμιδ,regex\n", encoding="utf-8")
     with pytest.raises(ValueError):
         load_lexicon(tmp_path)
+
+
+# ---------- validator 0.4: οι κανόνες μετά τον έλεγχο του γιατρού (κείμενα από τα 46, #1, #11, #18, #27-30, #39, #43-46) ----------
+
+@pytest.mark.parametrize("text, nutrient, status, code", [
+    ("Μπράβο! Η διατροφή σου έχει αρκετή βιταμίνη B12. Συνεχίστε έτσι!", "vitamin_b12", S.LIKELY_ADEQUATE, "V-PLURAL"),
+    ("Μπράβο! Έχεις κάνει καλή δουλειά με τον σίδηρο. Συνεχίζουμε έτσι!", "iron", S.LIKELY_ADEQUATE, "V-PLURAL"),
+    ("Μπράβο! Έχεις κάνει καλή δουλειά! Συνέχισε!", "iron", S.LIKELY_ADEQUATE, "V-NUTR-MISSING"),
+    ("Μπράβο! Έχεις κάνει καλή πρόοδο με τις φυτικές ίνες. Συνέχισε!", "fibre", S.LIKELY_ADEQUATE, "V-CLAIM"),
+    ("Μπράβο! Έχεις καταφέρει να έχεις λίγο αλάτι.", "sodium", S.LIKELY_ADEQUATE, "V-CLAIM"),
+    ("Μπράβο! Έχεις προσέξει πόσο αλάτι χρησιμοποιείς.", "sodium", S.LIKELY_ADEQUATE, "V-CLAIM"),
+    ("Πιο σπάνια αλλαντικά, που έχουν αλάτι, και πιο υγιεινά φαγητά.", "sodium", S.ABOVE_REFERENCE, "V-JUDGE"),
+    ("Πιο σπάνια αλλαντικά, που έχουν αλάτι. Καλύτερα φαγητό που φτιάχνεις εσύ.", "sodium", S.ABOVE_REFERENCE, "V-COOK"),
+    ("Φαντάσου πόσο δυνατός θα γίνεις με βιταμίνη C! Δοκίμασε πορτοκάλια.", "vitamin_c", S.LIKELY_INADEQUATE, "V-PROMISE"),
+    ("Με όσπρια και σίδηρο θα νιώθεις δυνατή.", "iron", S.LIKELY_INADEQUATE, "V-GENDER"),
+    ("Η βιταμίνη D υπάρχει στα λιπαρά ψάρια και στα αυγά.", "vitamin_d", S.NO_CONCLUSION, "V-KEEP"),
+    ("Έχεις ήδη καλές επιλογές για βιταμίνη D και γερά κόκαλα, όπως τα αυγά.", "vitamin_d", S.NO_CONCLUSION, "V-STATE"),
+    ("Δοκίμασε πιο συχνά πράσινα φυλλώδη λαχανικά για φυλλικό οξύ.", "folate", S.LIKELY_INADEQUATE, "V-FORBID"),
+])
+def test_rules_from_the_doctors_review(text, nutrient, status, code):
+    assert code in _codes(text, nutrient, status)
+
+
+@pytest.mark.parametrize("text, nutrient, status", [
+    ("Μπράβο! Έχεις συμπεριλάβει αρκετό ασβέστιο στα γεύματά σου. Συνεχίζεις να κάνεις καλή δουλειά!", "calcium", S.LIKELY_ADEQUATE),
+    ("Έχεις ακούσει για τη βιταμίνη D; Βοηθά τα κόκαλά σου και υπάρχει στα αυγά.", "vitamin_d", S.NO_CONCLUSION),
+    ("Φτιάξε το πιάτο σου με όσπρια ή ψάρι πιο συχνά, για σίδηρο.", "iron", S.LIKELY_INADEQUATE),
+    ("Δοκίμασε πιο συχνά γιαούρτι, ώστε να παίρνεις ασβέστιο.", "calcium", S.LIKELY_INADEQUATE),
+])
+def test_the_new_rules_leave_good_texts_alone(text, nutrient, status):
+    r = validate_child_text(text, _decision(RULES[nutrient], status))
+    assert r.passed, r.failures
+
+
+def test_fixed_texts_follow_the_review():
+    texts = {(n, st): render_fallback(_decision(RULES[n], st))[1] for n, st in (
+        ("vitamin_d", S.LIKELY_ADEQUATE), ("vitamin_d", S.NO_CONCLUSION), ("sodium", S.LIKELY_ADEQUATE), ("folate", S.UNCERTAIN))}
+    assert "γερά κόκαλα" in texts["vitamin_d", S.LIKELY_ADEQUATE] and "γερά κόκαλα" in texts["vitamin_d", S.NO_CONCLUSION]
+    assert "υπερβολικό αλάτι" in texts["sodium", S.LIKELY_ADEQUATE]
+    assert "πράσινα λαχανικά" in texts["folate", S.UNCERTAIN] and "φυλλώδ" not in "".join(texts.values())
+
+
+def test_one_spelling_of_bones(monkeypatch):
+    from ai_pipeline.text import child_language as cl
+    assert cl.unify_bones("γερά κόκκαλα, τα κόκκαλά σου") == "γερά κόκαλα, τα κόκαλά σου"
+    monkeypatch.setattr(cl, "_DOUBLE", True)
+    assert cl.unify_bones("γερά κόκαλα, τα κόκαλά σου") == "γερά κόκκαλα, τα κόκκαλά σου"

@@ -13,8 +13,11 @@ from typing import Optional
 
 from rule_engine.models import RuleDecision
 
+from ai_pipeline.text.child_language import unify_bones
+
 from .lexicon import Lexicon, default_lexicon
 
+TEMPLATES_VERSION = "0.2"        # 2026-12-30: κόκαλα στη βιταμίνη D, «υπερβολικό αλάτι», «πράσινα λαχανικά»
 MAX_FOOD_GROUPS_IN_MESSAGE = 3   # ΠΡΟΣΧΕΔΙΟ: σύντομα μηνύματα· οι πρώτες ομάδες του κανόνα
 
 
@@ -55,7 +58,7 @@ def render_fallback(decision: RuleDecision, lexicon: Optional[Lexicon] = None) -
         raise TemplateError(f"unknown food groups {unknown} in {decision.rule_id}")
     names = [lex.food_groups[g].name_el for g in groups]
 
-    return tid, text.format(
+    return tid, unify_bones(text).format(
         nutrient=nutrient.name_el,
         foods_or=_join_el(names, "ή") if names else "",
         foods_and=_join_el(names, "και") if names else "",

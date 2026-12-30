@@ -124,7 +124,7 @@ export const EYE_FOLLOW_MAX = 6
 export const BLINK_MS = 120
 
 /** Βοηθός: μηνύματα ασφαλείας / υποστήριξης δείχνονται ΧΩΡΙΣ τον Ταπ (ούτε εικόνα ούτε όνομα, κανένα animation). */
-export const NO_TAP_KINDS: readonly string[] = ['support', 'sensitive']
+export const NO_TAP_KINDS: readonly string[] = ['support', 'sensitive', 'refer_support', 'health', 'health_urgent']
 export function showsTap(kind: string): boolean {
   return !NO_TAP_KINDS.includes(kind)
 }

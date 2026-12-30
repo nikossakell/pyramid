@@ -47,6 +47,7 @@ const REASON_LABEL: Record<string, string> = {
 const LLM_REASON: Record<string, string> = {
   pending: 'σε εξέλιξη στο παρασκήνιο',
   no_client: 'δεν έχει ρυθμιστεί (LLM_BASE_URL / LLM_MODEL)',
+  not_approved: 'δεν υπάρχει εγκεκριμένο κείμενο (PRESENTER_MODE=approved)',
   timeout: 'timeout (PRESENTER_TIMEOUT_SECONDS)',
   error: 'σφάλμα κλήσης (server κάτω;)',
   busy: 'απασχολημένο',
@@ -168,6 +169,7 @@ export const useDiagnosticsStore = defineStore('diagnostics', () => {
     if (key === lastFeedbackKey) return
     lastFeedbackKey = key
     const ui = useUiStore()
+    if (diag.mode === 'approved') { ui.toast('Krikri: PRESENTER_MODE=approved, μόνο εγκεκριμένα ή σταθερά κείμενα', 'info'); return }
     if (diag.llm === 'not_configured') { ui.toast('Krikri: δεν έχει ρυθμιστεί, εμφανίζονται σταθερά κείμενα', 'info'); return }
     const llm = diag.messages.filter((m) => m.source === 'llm').length
     const pending = diag.messages.filter((m) => m.reason === 'pending').length

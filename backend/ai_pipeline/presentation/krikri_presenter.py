@@ -12,6 +12,9 @@ ai_pipeline/presentation/krikri_presenter.py — Βήμα 4.1: φιλική δι
 κανόνας 4: validator μετά από κάθε έξοδο· κανόνας 5: audit με hashes prompt και εξόδου.
 Ο presenter δεν γράφει σε βάση: επιστρέφει PresentedMessage με audit(), όπως το engine.
 
+mode="approved" (0.3, προεπιλογή της εφαρμογής): το Krikri δεν καλείται. Εμφανίζεται το κείμενο Krikri που ενέκρινε ο
+γιατρός για αυτό ακριβώς το σταθερό κείμενο (approved.py), αλλιώς το σταθερό. mode="live": όπως παρακάτω.
+
 Δύο βήματα (0.2, docs/decisions/2026-12-01_krikri_presenter_async.txt):
     prepare()   άμεσο, ΔΕΝ καλεί ποτέ το LLM: το σταθερό κείμενο και το message_key
     present()   prepare() και μετά κλήση του LLM (μπορεί να αργήσει). Η εφαρμογή το τρέχει ΜΟΝΟ στο παρασκήνιο (jobs).
@@ -30,12 +33,13 @@ from rule_engine.safety_rules import SafetyDecision
 
 from ai_pipeline.text.krikri_client import ChatClient, LLMBusy, LLMError, LLMTimeout
 
+from .approved import approval_hash, default_approved
 from .lexicon import Lexicon, default_lexicon
 from .prompts import PROMPT_VERSION, build_messages, prompt_hash
 from .safety_validator import VALIDATOR_VERSION, validate_child_text
-from .templates import TemplateError, render_fallback
+from .templates import TEMPLATES_VERSION, TemplateError, render_fallback
 
-PRESENTER_VERSION = "0.2"
+PRESENTER_VERSION = "0.3"
 DEFAULT_PARAMS = {"temperature": 0.3, "max_tokens": 150, "seed": 42}   # 0,3 όπως το final_plan· seed για επανάληψη
 
 _log = logging.getLogger("pyramid.presenter")
@@ -61,9 +65,10 @@ def _sha(text: str) -> str:
 class PresentedMessage:
     decision: RuleDecision
     text: Optional[str]                       # None = τίποτα στο παιδί
-    source: str                               # "llm" | "template" | "none"
+    source: str                               # "llm" | "approved" | "template" | "none"
     template_id: Optional[str] = None
     # γιατί όχι llm: pending | busy | timeout | error | validator | no_client | safety | no_template | template_invalid
+    # | not_approved (mode="approved")
     reason: Optional[str] = None
     message_key: Optional[str] = None         # «το ίδιο μήνυμα»: βλ. KrikriPresenter._message_key (None χωρίς client)
     llm_model: Optional[str] = None
@@ -82,13 +87,13 @@ class PresentedMessage:
             "template_used": self.template_id, "source": self.source, "reason": self.reason,
             "message_key": self.message_key,
             "shown_text": self.text, "shown_text_sha256": _sha(self.text) if self.text else None,
-            "safety_validator_passed": self.source in ("llm", "template"),
+            "safety_validator_passed": self.source in ("llm", "approved", "template"),
             "llm_model": self.llm_model, "llm_prompt_hash": self.llm_prompt_hash,
             "llm_output_hashes": list(self.llm_output_hashes),
             "llm_failures": [list(f) for f in self.llm_failures], "llm_error": self.llm_error,
             "latency_s": round(self.latency_s, 3), "citation": d.citation,
             "presenter_version": PRESENTER_VERSION, "prompt_version": PROMPT_VERSION,
-            "validator_version": VALIDATOR_VERSION, "lexicon_versions": dict(self.lexicon_versions),
+            "validator_version": VALIDATOR_VERSION, "templates_version": TEMPLATES_VERSION, "lexicon_versions": dict(self.lexicon_versions),
         }
 
 
@@ -158,10 +163,15 @@ class BackgroundJobs:
 
 class KrikriPresenter:
     def __init__(self, client: Optional[ChatClient] = None, lexicon: Optional[Lexicon] = None,
-                 params: Optional[dict] = None, retries: int = 0):
+                 params: Optional[dict] = None, retries: int = 0, mode: str = "live",
+                 approved: Optional[dict[str, str]] = None):
         """client=None: μόνο σταθερά κείμενα (η εφαρμογή λειτουργεί και χωρίς LLM).
         retries: επιπλέον προσπάθειες αν ο validator απορρίψει (κάθε προσπάθεια κοστίζει χρόνο GPU)."""
-        self.client = client
+        if mode not in ("approved", "live"):
+            raise ValueError(f"unknown presenter mode {mode!r}")
+        self.mode = mode
+        self.approved = (default_approved() if approved is None else approved) if mode == "approved" else {}
+        self.client = client if mode == "live" else None
         self.lexicon = lexicon or default_lexicon()
         self.params = dict(DEFAULT_PARAMS, **(params or {}))
         self.retries = retries
@@ -171,7 +181,7 @@ class KrikriPresenter:
         """Πότε δύο μηνύματα είναι «το ίδιο»: ίδιο prompt, παράμετροι και μοντέλο (p_hash) ΚΑΙ ίδιος έλεγχος (κανόνας,
         επιτρεπόμενες ομάδες, validator, λεξικά). Αν αλλάξει κάτι, παλιό κείμενο Krikri δεν χρησιμοποιείται."""
         blob = json.dumps([p_hash, decision.rule_id, decision.rule_version, list(decision.food_group_hint),
-                           decision.status.value, PRESENTER_VERSION, PROMPT_VERSION, VALIDATOR_VERSION,
+                           decision.status.value, PRESENTER_VERSION, PROMPT_VERSION, VALIDATOR_VERSION, TEMPLATES_VERSION,
                            self.lexicon.versions], sort_keys=True)
         return _sha(blob)
 
@@ -191,6 +201,12 @@ class KrikriPresenter:
             return PresentedMessage(decision, None, "none", reason="no_template", lexicon_versions=lex_v), []
         if not validate_child_text(fallback, decision, self.lexicon, safety).passed:
             return PresentedMessage(decision, None, "none", template_id=tid, reason="template_invalid",
+                                    lexicon_versions=lex_v), []
+        if self.mode == "approved":
+            text = self.approved.get(approval_hash(decision, fallback, age_years))
+            if text and validate_child_text(text, decision, self.lexicon, safety).passed:   # και το εγκεκριμένο ελέγχεται
+                return PresentedMessage(decision, text, "approved", template_id=tid, lexicon_versions=lex_v), []
+            return PresentedMessage(decision, fallback, "template", template_id=tid, reason="not_approved",
                                     lexicon_versions=lex_v), []
         if self.client is None:
             return PresentedMessage(decision, fallback, "template", template_id=tid, reason="no_client",

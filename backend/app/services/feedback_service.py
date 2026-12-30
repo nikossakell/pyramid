@@ -72,7 +72,7 @@ class FeedbackView:
     food_groups_today: list[str]
     record_id: Optional[uuid.UUID]
     reused: bool
-    # Για τα διαγνωστικά: ανά μήνυμα source (llm | template | none) και reason (pending, no_client, timeout, validator…)
+    # Για τα διαγνωστικά: ανά μήνυμα source (llm | approved | template | none) και reason (pending, no_client, not_approved, timeout, validator…)
     status: tuple[dict, ...] = ()
 
 

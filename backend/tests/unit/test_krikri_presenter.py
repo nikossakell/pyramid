@@ -126,9 +126,9 @@ def test_prepare_never_calls_the_llm():
     m = p.prepare(decision(), age_years=12)
     assert (m.source, m.reason) == ("template", "pending") and m.text == render_fallback(decision())[1]
     assert client.calls == [] and m.audit()["message_key"] == m.message_key and len(m.message_key) == 64
-    assert m.audit()["presenter_version"] == PRESENTER_VERSION == "0.2"
-    assert m.audit()["prompt_version"] == PROMPT_VERSION == "0.2"
-    assert m.audit()["validator_version"] == VALIDATOR_VERSION == "0.3"
+    assert m.audit()["presenter_version"] == PRESENTER_VERSION == "0.3"
+    assert m.audit()["prompt_version"] == PROMPT_VERSION == "0.3"
+    assert m.audit()["validator_version"] == VALIDATOR_VERSION == "0.4"
     assert p.present(decision(), age_years=12).message_key == m.message_key     # ίδιο μήνυμα πριν και μετά την παραγωγή
 
 
