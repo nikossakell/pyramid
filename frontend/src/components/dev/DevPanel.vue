@@ -15,12 +15,15 @@ import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { useMealsStore } from '@/stores/meals'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
+import { DEV_PREFIX, useGameStore } from '@/stores/game'
+import { devCommand, gameDev } from '@/lib/gameDev'
 
 const ui = useUiStore()
 const auth = useAuthStore()
 const chat = useChatStore()
 const meals = useMealsStore()
 const diag = useDiagnosticsStore()
+const game = useGameStore()
 const router = useRouter()
 
 const enabled = computed(() => import.meta.env.DEV || diag.enabled)
@@ -88,6 +91,22 @@ function previewM09(): void {
   open.value = false
   auth.sessionExpired = true
 }
+// ---- Fridge Fight (μόνο στη συσκευή: τίποτα στον server, τα ψεύτικα πακέτα dev-… δεν στέλνονται)
+const levelN = ref(1)
+function pack(cards: string[]): void {
+  const day = new Date().toISOString().slice(0, 10)
+  meals.cards = [...meals.cards, { id: `${DEV_PREFIX}${Date.now()}`, day, opened: false, cards }]
+  open.value = false
+  router.push({ name: 'cards' })
+}
+function startLevel(): void {
+  const n = Math.max(1, Math.min(84, Math.floor(levelN.value) || 1))
+  game.dev.allLevels = true
+  open.value = false
+  router.push({ name: 'cards-play', params: { level: n } })
+}
+function clearGame(): void { game.clearLocal(); gameDev.speed = 1 }
+
 const THEMES: { label: string; value: Theme }[] = [
   { label: 'Φωτεινό', value: 'light' },
   { label: 'Σκούρο', value: 'dark' },
@@ -138,6 +157,25 @@ const THEMES: { label: string; value: Theme }[] = [
         </section>
 
         <section class="sec">
+          <h3>Fridge Fight</h3>
+          <div class="grid">
+            <button type="button" class="btn" data-test="dev-pack" @click="pack(['tomato'])">Πακέτο με κάρτα</button>
+            <button type="button" class="btn" data-test="dev-pack-empty" @click="pack([])">Άδειο πακέτο</button>
+            <button type="button" class="btn" :class="{ 'btn--on': game.dev.allCards }" @click="game.dev.allCards = !game.dev.allCards">Όλες οι κάρτες</button>
+            <button type="button" class="btn" :class="{ 'btn--on': game.dev.allLevels }" @click="game.dev.allLevels = !game.dev.allLevels">Όλες οι πίστες</button>
+            <button type="button" class="btn" @click="devCommand('win')">Νίκη τώρα</button>
+            <button type="button" class="btn" @click="devCommand('lose')">Ήττα τώρα</button>
+            <button type="button" class="btn" :class="{ 'btn--on': gameDev.speed === 1 }" @click="gameDev.speed = 1">Ταχύτητα ×1</button>
+            <button type="button" class="btn" :class="{ 'btn--on': gameDev.speed === 4 }" @click="gameDev.speed = 4">Ταχύτητα ×4</button>
+          </div>
+          <div class="grid">
+            <label class="lvlin">Πίστα <input v-model.number="levelN" type="number" min="1" max="84" inputmode="numeric" /></label>
+            <button type="button" class="btn" @click="startLevel">Ξεκίνα πίστα {{ levelN }}</button>
+          </div>
+          <button type="button" class="btn btn--soft" @click="clearGame">Καθάρισε παιχνίδι</button>
+        </section>
+
+        <section class="sec">
           <h3>Θέμα</h3>
           <div class="grid grid--3">
             <button v-for="t in THEMES" :key="t.value" type="button" class="btn" :class="{ 'btn--on': ui.prefs.theme === t.value }"
@@ -166,5 +204,7 @@ h3 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-t
 .btn:disabled { opacity: .45; }
 .btn--soft { background: var(--color-surface); color: var(--color-text); }
 .btn--on { background: var(--color-primary); color: var(--color-on-primary); }
+.lvlin { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.lvlin input { width: 72px; min-height: 40px; border-radius: 10px; border: 1.5px solid var(--color-line); padding: 0 8px; font: inherit; background: var(--color-bg); color: var(--color-text); }
 @media (hover: hover) { .btn:not(:disabled):hover { filter: brightness(1.12); } }
 </style>

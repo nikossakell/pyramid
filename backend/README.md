@@ -5,7 +5,7 @@
 FastAPI + SQLAlchemy 2 (sync) + Alembic. Προδιαγραφή: [`docs/backend_spec_v1.md`](../docs/backend_spec_v1.md)·
 αποφάσεις και ανοιχτά θέματα: [`docs/decisions/2026-11-10_backend.txt`](../docs/decisions/2026-11-10_backend.txt) και
 [`docs/decisions/2026-11-12_backend_gaps.txt`](../docs/decisions/2026-11-12_backend_gaps.txt) (κενά backend ↔ mockups).
-Κάρτες: μόνο πρόταση, [`docs/card_catalog_proposal.md`](../docs/card_catalog_proposal.md).
+Κάρτες και πακέτα: [`docs/game/README.md`](../docs/game/README.md).
 
 ```
 app/
@@ -30,7 +30,7 @@ alembic/      001 αρχικό σχήμα · 002 meals.client_meal_id · 003 day
 | Παιδί | `GET` `PATCH /me` (`photo_status`, `favourite_food`) · `GET /food-groups` · `GET /foods/search?q=&group=` · `GET /foods/{food_id}/about` |
 | Γεύματα | `POST /meals/photo` · `POST /meals/text` (προτάσεις με `alternatives`) · `POST /meals/confirm` (idempotent με `client_meal_id`) · `GET /meals` · `DELETE /meals/{meal_id}` · `DELETE /meals/{meal_id}/items/{item_id}` (μόνο σήμερα, αλλιώς `409 meal_locked`) |
 | Ημέρες | `GET /days?from=&to=` · `POST /days/{day}/complete` |
-| Ανατροφοδότηση, κάρτες | `GET /feedback/today` · `GET /cards` · `POST /cards/{card_id}/open` · `POST /ask` (501) |
+| Ανατροφοδότηση, κάρτες | `GET /feedback/today` · `GET /cards` · `POST /cards/{card_id}/open` · `GET /game/state` · `POST /ask` (501) |
 | Κονσόλα (κλειδί προσωπικού + TOTP, [`docs/admin_console.md`](../docs/admin_console.md)) | `POST /auth/login` → `POST /auth/staff/totp` · `GET /admin/me` · `GET /admin/alerts?status=&severity=&category=&limit=&offset=` · `GET /admin/alerts/{id}` (χρονολόγιο) · `POST /admin/alerts/{id}/status` · `POST /admin/alerts/{id}/escalate` · `GET /admin/system-status` · μόνο pi: `GET /admin/participants` · `POST /admin/participants/{id}/deactivate` · `GET /admin/withdrawals` |
 
 ## Local test with Swagger (development)
@@ -115,6 +115,7 @@ cd backend && python -m app.jobs.daily_card_drops                 # για χθ�
 | `DATABASE_URL` | dev: `127.0.0.1:5432/pyramid` | τρόφιμα, θρεπτικά, μερίδες, συνώνυμα και label map είναι στη βάση (migration 005, `make seed`)· χωρίς τρόφιμα: `/health` `foods: empty`, 503 `foods_unavailable` |
 | `DISPLAY_FOOD_GROUPS_CSV` | `display_food_groups.csv` | ΠΡΟΣΧΕΔΙΟ: ετικέτες, `shown`, σειρά των 16 ομάδων (11 + 5 classification-only, shown=false) |
 | `MEAL_BACKDATE_DAYS` | 1 | ΠΡΟΣΧΕΔΙΟ |
+| `CARD_PACK_HOUR` | 3 | ΠΡΟΣΧΕΔΙΟ: ώρα (`APP_TIMEZONE`) του νέου πακέτου· ίδια με το cron του `daily_card_drops`. Αν το cron δεν έτρεξε, το χθεσινό πακέτο φτιάχνεται στο πρώτο `GET /cards` |
 | `COMPLETE_DAY_MODE` / `AUTO_COMPLETE_MIN_MEALS` | `auto` / 2 | Απόφαση 2026-12-17: η μέρα γίνεται πλήρης μόνη της όταν περάσει με ≥ 2 γεύματα (νυχτερινή εργασία και `GET /days`)· το PWA δεν έχει πια κουμπί δήλωσης. `declared` = μόνο με `POST /days/{day}/complete` |
 | `EVALUATION_WINDOW_DAYS` | 7 | ΠΡΟΣΧΕΔΙΟ (ο rule engine θέλει ≥ 3 πλήρεις ημέρες) |
 | `LLM_BASE_URL` + `LLM_MODEL` | κενά | Krikri· χωρίς αυτά μόνο σταθερά κείμενα. Το `GET /feedback/today` δεν περιμένει ποτέ το LLM: η παραγωγή γίνεται στο παρασκήνιο και φαίνεται στο επόμενο GET |

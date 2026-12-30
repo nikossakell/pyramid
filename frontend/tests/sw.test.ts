@@ -15,9 +15,10 @@ const FACE_SHA = createHash('sha256').update(face).digest('hex')
 const FACE_ONNX = '/models/face_gate/f.onnx'
 const META = '/models/food_gate/food_gate_metadata.json'
 const WASM = '/assets/ort-wasm-simd-threaded-abc.wasm'
+const GAME = ['/assets/BattleView-a1.js', '/assets/foods-b2.webp', '/assets/DoorView-c3.css']
 type Stores = Map<string, Map<string, Response>>
 
-function worker(version: string, sha: string, stores: Stores, reply: () => Response, ort = '1.0.0', faceSha = FACE_SHA) {
+function worker(version: string, sha: string, stores: Stores, reply: (path: string) => Response, ort = '1.0.0', faceSha = FACE_SHA, game = GAME.join(',')) {
   const handlers: Record<string, (e: unknown) => void> = {}
   const url = (r: Request | string) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).pathname
   const open = async (name: string) => {
@@ -26,6 +27,7 @@ function worker(version: string, sha: string, stores: Stores, reply: () => Respo
     return {
       addAll: async (paths: string[]) => { for (const p of paths) store.set(p, new Response(`shell:${p}`)) },
       put: async (r: Request, res: Response) => { store.set(url(r), res) },
+      match: async (r: Request | string) => store.get(url(r))?.clone(),
     }
   }
   const caches = {
@@ -36,10 +38,10 @@ function worker(version: string, sha: string, stores: Stores, reply: () => Respo
   }
   let fetched = 0
   runInNewContext(SRC.replaceAll('__SW_VERSION__', version).replaceAll('__FOOD_GATE_SHA256__', sha)
-    .replaceAll('__FACE_GATE_SHA256__', faceSha).replaceAll('__ORT_VERSION__', ort), {
+    .replaceAll('__FACE_GATE_SHA256__', faceSha).replaceAll('__ORT_VERSION__', ort).replaceAll('__GAME_ASSETS__', game), {
     self: { addEventListener: (n: string, h: (e: unknown) => void) => { handlers[n] = h }, location: { origin: ORIGIN },
       skipWaiting: async () => undefined, clients: { claim: async () => undefined } },
-    caches, crypto, URL, Response, Uint8Array, Array, fetch: async () => { fetched++; return reply() },
+    caches, crypto, URL, Request, Response, Uint8Array, Array, fetch: async (r: Request | string) => { fetched++; return reply(url(r)) },
   })
   const fire = async (name: string, extra = {}) => {
     const waits: Promise<unknown>[] = []
@@ -146,6 +148,51 @@ describe('service worker', () => {
     await v2.activate()
     await v2.get(META)
     expect(v2.fetched()).toBe(1)
+  })
+
+  describe('Fridge Fight εκτός σύνδεσης', () => {
+    const asset = (path: string) => new Response(path, { headers: { 'content-type': 'image/webp' } })
+    const visit = (w: ReturnType<typeof worker>) => w.fire('message', { data: { type: 'precache-game' } })
+    const cached = (stores: Stores, name: string) => GAME.filter((p) => stores.get(name)?.has(p))
+
+    it('η εγκατάσταση δεν κατεβάζει το παιχνίδι· η πρώτη επίσκεψη στο /cards ναι, μία φορά', async () => {
+      const stores: Stores = new Map()
+      const w = worker('1', SHA, stores, asset)
+      await w.install()
+      expect([cached(stores, 'pyramid-shell-1'), w.fetched()]).toEqual([[], 0])
+      await visit(w)
+      expect(cached(stores, 'pyramid-shell-1')).toEqual(GAME)
+      await visit(w)
+      expect(w.fetched()).toBe(GAME.length)
+    })
+    it('νέα έκδοση: όποιος έχει παίξει ξαναπαίρνει το παιχνίδι, τα ίδια αρχεία χωρίς νέα λήψη', async () => {
+      const stores: Stores = new Map()
+      await visit(worker('1', SHA, stores, asset))
+      const next = [GAME[0].replace('a1', 'z9'), GAME[1], GAME[2]]
+      const v2 = worker('2', SHA, stores, asset, '1.0.0', FACE_SHA, next.join(','))
+      await v2.install()
+      await v2.activate()
+      expect([...stores.keys()]).toEqual(['pyramid-shell-2'])
+      expect(next.every((p) => stores.get('pyramid-shell-2')!.has(p))).toBe(true)
+      expect(v2.fetched()).toBe(1)
+    })
+    it('index.html στη θέση αρχείου, ή χωρίς δίκτυο: δεν αποθηκεύεται, τα υπόλοιπα μπαίνουν', async () => {
+      const stores: Stores = new Map()
+      await visit(worker('1', SHA, stores, (p) => {
+        if (p === GAME[0]) return new Response('<html>', { headers: { 'content-type': 'text/html' } })
+        if (p === GAME[1]) throw new TypeError('Failed to fetch')
+        return asset(p)
+      }))
+      expect(cached(stores, 'pyramid-shell-1')).toEqual([GAME[2]])
+    })
+    it('άλλο μήνυμα δεν κάνει τίποτα· ούτε το index.html αποθηκεύεται ως /assets/', async () => {
+      const stores: Stores = new Map()
+      const w = worker('1', SHA, stores, () => new Response('<html>', { headers: { 'content-type': 'text/html' } }))
+      await w.fire('message', { data: { type: 'x' } })
+      expect(w.fetched()).toBe(0)
+      await w.get('/assets/old-chunk.js')
+      expect([...stores.values()].every((s) => s.size === 0)).toBe(true)
+    })
   })
 
   it('το /api/ δεν περνά ποτέ από το service worker', async () => {

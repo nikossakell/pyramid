@@ -21,6 +21,8 @@ import DiagnosticsPanel from '@/components/ui/DiagnosticsPanel.vue'
 import DevPanel from '@/components/dev/DevPanel.vue'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
 import { useMealsStore } from '@/stores/meals'
+import { useGameStore } from '@/stores/game'
+import { subjectOf } from '@/lib/jwt'
 import { syncClock } from '@/lib/dates'
 
 const ui = useUiStore()
@@ -31,11 +33,11 @@ const diag = useDiagnosticsStore()
 const { isExpanded } = useBreakpoint()
 
 const NAV_BY_ROUTE: Record<string, NavKey> = {
-  today: 'today', log: 'today', history: 'history', meal: 'history', chat: 'chat', cards: 'cards',
+  today: 'today', log: 'today', history: 'history', meal: 'history', chat: 'chat', cards: 'cards', 'cards-levels': 'cards', 'cards-mine': 'cards',
   profile: 'profile', privacy: 'profile', analysis: 'log', confirm: 'log', text: 'log', search: 'log', saved: 'log',
   categories: 'categories', category: 'categories',
 }
-const showNav = computed(() => isExpanded.value && auth.isLoggedIn && !route.meta.public && route.name !== 'camera')
+const showNav = computed(() => isExpanded.value && auth.isLoggedIn && !route.meta.public && route.name !== 'camera' && !route.meta.immersive)
 const navActive = computed<NavKey>(() => NAV_BY_ROUTE[String(route.name ?? '')] ?? 'none')
 
 async function flushQueue(): Promise<void> {
@@ -66,7 +68,10 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisible)
 })
 watch(() => route.fullPath, () => ui.routeChanged())
-watch(() => ui.online, (on) => { if (on) flushQueue() })
+watch(() => ui.online, (on) => { if (on) { flushQueue(); game.flush() } })
+// Fridge Fight: το τοπικό παιχνίδι είναι του συμμετέχοντα της συνεδρίας· όσα άνοιξαν εκτός σύνδεσης στέλνονται τώρα.
+const game = useGameStore()
+watch(() => auth.token, (t) => { game.useParticipant(t ? subjectOf(t) : null); if (t) game.flush() }, { immediate: true })
 // Διαγνωστικά ανάπτυξης: ενεργά μόνο αν ο server απαντά στο /diagnostics (DIAGNOSTICS=true)
 watch(() => auth.isLoggedIn, (on) => { if (on) diag.load() }, { immediate: true })
 // Μετά από νέα είσοδο (π.χ. μετά το M09) στέλνεται ό,τι έμεινε στην ουρά του ίδιου συμμετέχοντα

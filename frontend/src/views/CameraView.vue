@@ -208,9 +208,9 @@ onBeforeUnmount(() => { active = false; stopCamera(); setPreview(null); log.setU
             <span class="corner c1" /><span class="corner c2" /><span class="corner c3" /><span class="corner c4" />
             <span v-if="flash" class="flash" aria-hidden="true" />
           </div>
-          <span v-if="checking" class="status" role="status">Ελέγχω τη φωτογραφία… [*προς έγκριση]</span>
+          <span v-if="checking" class="status" role="status">Ελέγχω τη φωτογραφία…</span>
           <span v-else-if="mode === 'file'" class="caption">Το πιάτο στο κέντρο της φωτογραφίας</span>
-          <span v-else-if="preparing" class="status" role="status">{{ CAMERA_LOADING_COPY }} [*προς έγκριση]</span>
+          <span v-else-if="preparing" class="status" role="status">{{ CAMERA_LOADING_COPY }}</span>
           <span v-else-if="dark" class="status" role="status"><Icon name="info" :size="18" />Λίγο σκοτεινά. Δοκίμασε πιο κοντά στο φως.</span>
           <span v-else class="caption">Βάλε το πιάτο μέσα στο πλαίσιο</span>
         </main>
@@ -239,7 +239,7 @@ onBeforeUnmount(() => { active = false; stopCamera(); setPreview(null); log.setU
     <template v-else>
       <main class="deniedbody">
         <Icon name="camera" :size="48" :stroke="1.6" />
-        <p v-if="unavailable" class="t-body">{{ PHOTO_UNAVAILABLE_COPY }} [*προς έγκριση]</p>
+        <p v-if="unavailable" class="t-body">{{ PHOTO_UNAVAILABLE_COPY }}</p>
         <h2 v-if="!unavailable" class="t-title">Δεν έχω πρόσβαση στην κάμερα</h2>
         <p v-if="!unavailable" class="t-body">Δεν πειράζει. Γράψε ή ψάξε τι έφαγες. Αν θες, μπορείς να δώσεις άδεια από τις ρυθμίσεις του browser.</p>
       </main>

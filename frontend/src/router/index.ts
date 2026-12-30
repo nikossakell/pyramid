@@ -13,6 +13,7 @@ declare module 'vue-router' {
     public?: boolean          // χωρίς token
     offlineText?: string      // κείμενο της C28 OfflineBanner για τη συγκεκριμένη οθόνη (S01δ, S02δ)
     console?: boolean         // κονσόλα ερευνητών (src/admin/guard.ts)
+    immersive?: boolean       // μάχη του Fridge Fight: χωρίς SideNav, όλη η οθόνη για το ταμπλό
   }
 }
 
@@ -36,7 +37,11 @@ const routes: RouteRecordRaw[] = [
   { path: '/chat', name: 'chat', component: () => import('@/views/ChatView.vue') },
   { path: '/categories', name: 'categories', component: () => import('@/views/CategoriesView.vue') },
   { path: '/categories/:code', name: 'category', component: () => import('@/views/CategoriesView.vue') },
-  { path: '/cards', name: 'cards', component: () => import('@/views/PlaceholderView.vue') },
+  // Fridge Fight (S14, S15, M03): κάθε οθόνη lazy· η μηχανή και ο renderer φορτώνουν ΜΟΝΟ με τη μάχη.
+  { path: '/cards', name: 'cards', component: () => import('@/views/game/DoorView.vue') },
+  { path: '/cards/levels', name: 'cards-levels', component: () => import('@/views/game/LevelsView.vue') },
+  { path: '/cards/mine', name: 'cards-mine', component: () => import('@/views/game/MyCardsView.vue') },
+  { path: '/cards/play/:level(\\d+)', name: 'cards-play', component: () => import('@/views/game/BattleView.vue'), meta: { immersive: true } },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue') },
   { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },
   { path: '/study-ended', name: 'study-ended', component: () => import('@/views/StudyEndView.vue'), meta: { public: true } },

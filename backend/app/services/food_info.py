@@ -37,8 +37,9 @@ NUTRIENT_WORDS: dict[str, tuple[str, str, str]] = {
     "vitamin_b12": ("βιταμίνες της ομάδας Β", "Οι βιταμίνες της ομάδας Β", "βοηθούν το σώμα σου να παίρνει ενέργεια"),
     "folate": ("φυλλικό οξύ", "Το φυλλικό οξύ", "βοηθά το σώμα σου να φτιάχνει καινούργια κύτταρα"),
 }
-ENERGY_WORDS = "σου δίνει ενέργεια για παιχνίδι, άθληση και διάβασμα"
-QUICK_ENERGY_WORDS = "δίνει γρήγορη ενέργεια και κάνει κάθε παρέα πιο νόστιμη!"
+# Δεύτερο πρόσωπο («παίρνεις»): το όνομα του φαγητού είναι άλλοτε ενικός, άλλοτε πληθυντικός («Φακές»)
+ENERGY_WORDS = "ενέργεια για παιχνίδι, άθληση και διάβασμα"
+QUICK_ENERGY_WORDS = "παίρνεις γρήγορη ενέργεια και η παρέα γίνεται πιο νόστιμη!"
 
 
 def daily_references(references: Iterable[ReferenceValue]) -> dict[str, float]:
@@ -74,18 +75,18 @@ def highlights(food: CatalogFood, refs: dict[str, float]) -> tuple[bool, list[st
 
 
 def about_food(food: CatalogFood, group: Optional[DisplayGroup], refs: dict[str, float]) -> str:
-    """Δύο σύντομες προτάσεις για το παιδί, χωρίς αριθμούς. Π.χ. «Παστίτσιο: σου δίνει ενέργεια … και έχει πρωτεΐνη.»"""
+    """Δύο σύντομες προτάσεις για το παιδί, χωρίς αριθμούς. Π.χ. «Παστίτσιο: παίρνεις ενέργεια …, αλλά και πρωτεΐνη.»"""
     energy, nutrients = highlights(food, refs)
     parts = [ENERGY_WORDS] if energy else []
     if nutrients:
-        parts.append(f"έχει {_join([NUTRIENT_WORDS[n][0] for n in nutrients])}")
+        parts.append(f"{_join([NUTRIENT_WORDS[n][0] for n in nutrients])}")
     if not parts:
         # Ομάδες «που είχες» (shown): το κείμενο της ομάδας. Οι άλλες (γλυκά, αλμυρά σνακ…) έχουν κείμενα που μιλούν και
         # για «λίγο», που δεν ταιριάζει στο αγαπημένο φαγητό του παιδιού: ένα σταθερό θετικό κείμενο.
         if group is not None and group.shown and group.offers_el:
             return f"{food.name_el} ({group.label_el}): {group.offers_el}"
         return f"{food.name_el}: {QUICK_ENERGY_WORDS}"
-    first = f"{food.name_el}: {' και '.join(parts)}."
+    first = f"{food.name_el}: παίρνεις {', αλλά και '.join(parts)}."
     if not nutrients:
         return first
     why = [f"{NUTRIENT_WORDS[n][1]} {NUTRIENT_WORDS[n][2]}" for n in nutrients[:2]]

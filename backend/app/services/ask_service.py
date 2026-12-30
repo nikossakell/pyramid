@@ -11,7 +11,7 @@ app/services/ask_service.py — ο Βοηθός (POST /ask) πάνω από το
 import logging
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from sqlalchemy import func, select
@@ -98,10 +98,12 @@ class AskService:
 
     def asked_today(self, db: Session, participant: Participant, now: datetime) -> int:
         today = local_today(self.settings.tz, now)
-        start = datetime.combine(today, datetime.min.time(), tzinfo=self.settings.tz)
+        # Σε UTC: το SQLite συγκρίνει χωρίς ζώνη, αλλιώς 00:00–02:00 ώρα Ελλάδας το όριο δεν μετρούσε τίποτα.
+        start, end = (datetime.combine(d, datetime.min.time(), tzinfo=self.settings.tz).astimezone(timezone.utc)
+                      for d in (today, today + timedelta(days=1)))
         return db.scalar(select(func.count()).select_from(AuditLog).where(
             AuditLog.participant_id == participant.id, AuditLog.event == ASK_EVENT,
-            AuditLog.ts >= start, AuditLog.ts < start + timedelta(days=1))) or 0
+            AuditLog.ts >= start, AuditLog.ts < end)) or 0
 
     # ---- ερώτηση
 

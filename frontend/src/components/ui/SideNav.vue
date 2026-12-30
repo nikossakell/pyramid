@@ -26,7 +26,7 @@ const ITEMS = [
 
 <template>
   <nav class="side" aria-label="Κύρια πλοήγηση">
-    <RouterLink to="/today" class="logo" aria-label="PYRAMID, Σήμερα"><img src="/logo-full-dark.png" alt="pyramid" width="172" height="46" class="lockup" /></RouterLink>
+    <RouterLink to="/today" class="logo" aria-label="PYRAMID, Σήμερα"><img src="/logo-full-dark.png" alt="pyramid" width="172" height="48" class="lockup" /></RouterLink>
 
     <RouterLink to="/log" class="log pressable" :aria-current="active === 'log' ? 'page' : undefined">
       <Icon name="plus" :size="24" :stroke="2.8" /><span>Καταγραφή</span>
@@ -37,7 +37,7 @@ const ITEMS = [
         <RouterLink :to="it.to" class="item pressable" :class="{ 'item--active': active === it.key }" :aria-current="active === it.key ? 'page' : undefined">
           <span class="pill">
             <Icon :name="it.icon" :size="22" />
-            <span v-if="it.key === 'cards' && meals.unopenedCards > 0" class="newdot" aria-label="Νέες κάρτες" />
+            <span v-if="it.key === 'cards' && meals.unopenedCards > 0" class="newdot" aria-label="Νέο πακέτο" />
             <span v-if="it.key === 'chat' && chat.unread > 0" class="count" data-test="chat-unread"
                   :aria-label="chat.unread === 1 ? 'Νέο μήνυμα' : `${chat.unread} νέα μηνύματα`">{{ chat.unread > 9 ? '9+' : chat.unread }}</span>
           </span>

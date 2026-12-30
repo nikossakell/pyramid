@@ -50,8 +50,13 @@ export const useMealsStore = defineStore('meals', () => {
   const shownGroups = computed(() => groups.value.filter((g) => g.shown).sort((a, b) => a.sort - b.sort))
   const mealsToday = computed(() => meals.value.filter((m) => m.eaten_on === today.value))
   const todayCompleted = computed(() => days.value.find((d) => d.day === today.value)?.completed ?? false)
-  const unopenedCards = computed(() => cards.value.filter((c) => !c.opened).length)
-  const cardToday = computed(() => cards.value.some((c) => c.day === today.value))
+  // Fridge Fight (M03): ρίψεις που άνοιξε το σακουλάκι αλλά ο server δεν το έμαθε ακόμα (offline). Τις δίνει το
+  // stores/game· μετρούν ως ανοιγμένες, ώστε η τελεία να σβήνει αμέσως και να μην ξαναβγαίνουν στο σακουλάκι.
+  const pendingOpen = ref<string[]>([])
+  function setPendingOpen(ids: string[]): void { pendingOpen.value = ids }
+  const unopenedCards = computed(() => cards.value.filter((c) => !c.opened && !pendingOpen.value.includes(c.id)).length)
+  /** Το πιο πρόσφατο πακέτο άνοιξε ήδη (η νυχτερινή εργασία δίνει το πακέτο της χθεσινής ημέρας). */
+  const cardToday = computed(() => cards.value.some((c) => c.opened && c.day >= addDays(today.value, -1)))
   /** Ομάδες (shown) που είχε σήμερα: από το /feedback/today και, για offline, από τα ίδια τα γεύματα. */
   const groupsToday = computed(() => {
     const set = new Set(feedback.value?.food_groups_today ?? [])
@@ -103,7 +108,11 @@ export const useMealsStore = defineStore('meals', () => {
         listMeals(from, today.value),
         listDays(from, today.value),
         getFeedbackToday(),
-        listCards(),
+        // Οι κάρτες είναι το παιχνίδι: αν ο server σκοντάψει εκεί, τα γεύματα της ημέρας εμφανίζονται κανονικά.
+        listCards().catch((e: unknown) => {
+          if (e instanceof ApiError && (e.status === OFFLINE || e.status === 401 || e.status === 403)) throw e
+          return cards.value
+        }),
         groups.value.length ? Promise.resolve(groups.value) : getFoodGroups(),
       ])
       // Κρατάμε γεύματα εκτός εύρους (π.χ. παλιότερα για το S12) και αντικαθιστούμε το εύρος της εβδομάδας.
@@ -186,7 +195,7 @@ export const useMealsStore = defineStore('meals', () => {
 
   return {
     meals, days, groups, feedback, cards, loading, loadedAt, fromCache, today,
-    shownGroups, mealsToday, todayCompleted, unopenedCards, cardToday, groupsToday,
+    shownGroups, mealsToday, todayCompleted, unopenedCards, cardToday, groupsToday, pendingOpen, setPendingOpen,
     mealsOn, dayCompleted, loadToday, loadRange, isFresh, checkDay, upsertMeal, removeMeal, deleteFromMeal, clear,
     yesterday: computed(() => addDays(today.value, -1)),
   }

@@ -335,7 +335,7 @@ def test_auto_mode_completes_days_with_enough_meals(app, client, child, db):
     assert status.completed_at is not None
     assert db.query(AuditLog).filter_by(event="day_completed").one().payload["by"] == "auto"
     from app.db.models import CardDrop
-    assert "C-DAY-01" in {c.rule_id for c in db.query(CardDrop).filter_by(day=today())}   # η σήμανση ΠΡΙΝ από τις κάρτες
+    assert [c.rule_id for c in db.query(CardDrop).filter_by(day=today())] == ["PACK-01"]    # ένα πακέτο για την ημέρα
     assert _job(app, db, today())["auto_completed"] == 0                         # idempotent
     assert db.query(AuditLog).filter_by(event="day_completed").count() == 1
     assert client.get(DAYS, headers=headers).json() == [{"day": today().isoformat(), "completed": True}]

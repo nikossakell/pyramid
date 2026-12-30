@@ -1,0 +1,467 @@
+{
+ "version": "0.3",
+ "note": "set: 0 = from the start, 1-3 = opens after 1, 8 and 22 logged days (backend/rule_engine/card_rules.py, same order). All numbers are game values, never nutrition.",
+ "battle": {
+  "start_ice": 6,
+  "start_ice_level_1": 4,
+  "falling_ice_every_s": 5,
+  "falling_ice_every_s_levels_1_3": 6,
+  "falling_ice_lifetime_s": 13,
+  "lids": 3,
+  "tap_move_cooldown_s": 22,
+  "tap_move_boss_damage": 26
+ },
+ "cards": [
+  {
+   "id": "yogurt",
+   "food_id": "yogurt",
+   "name_el": "Γιαούρτι",
+   "set": 0,
+   "cost": 2,
+   "cooldown_s": 5,
+   "hp": 6,
+   "role": "ice",
+   "status": "demo",
+   "params": {
+    "first_ice_s": 6,
+    "ice_every_s": 10
+   },
+   "effect_el": "Βγάζει παγάκια"
+  },
+  {
+   "id": "olives",
+   "food_id": "olives",
+   "name_el": "Ελιές",
+   "set": 0,
+   "cost": 3,
+   "cooldown_s": 4,
+   "hp": 6,
+   "role": "shoot",
+   "status": "simulated",
+   "params": {
+    "damage": 0.7,
+    "every_s": 1.3
+   },
+   "effect_el": "Φτύνουν κουκούτσια στο ράφι τους"
+  },
+  {
+   "id": "feta",
+   "food_id": "feta",
+   "name_el": "Φέτα",
+   "set": 0,
+   "cost": 2,
+   "cooldown_s": 12,
+   "hp": 40,
+   "role": "wall",
+   "status": "demo",
+   "params": {},
+   "effect_el": "Φράζει τον δρόμο"
+  },
+  {
+   "id": "chickpeas",
+   "food_id": "chickpeas",
+   "name_el": "Ρεβίθια",
+   "set": 1,
+   "cost": 4,
+   "cooldown_s": 4,
+   "hp": 6,
+   "role": "shoot",
+   "status": "demo",
+   "params": {
+    "damage": 1,
+    "every_s": 1.3
+   },
+   "effect_el": "Ρίχνουν βολές στο ράφι τους"
+  },
+  {
+   "id": "onion",
+   "food_id": "onion_raw",
+   "name_el": "Κρεμμύδι",
+   "set": 1,
+   "cost": 3,
+   "cooldown_s": 7,
+   "hp": 8,
+   "role": "control",
+   "status": "demo",
+   "params": {
+    "range_cells": 1.9,
+    "slow": 0.42,
+    "slow_boss": 0.65,
+    "damage_per_s": 0.5
+   },
+   "effect_el": "Κάνει τους εχθρούς να κλαίνε και να αργούν"
+  },
+  {
+   "id": "pomegranate",
+   "food_id": "pomegranate",
+   "name_el": "Ρόδι",
+   "set": 1,
+   "cost": 5,
+   "cooldown_s": 18,
+   "hp": null,
+   "role": "burst",
+   "status": "demo",
+   "params": {
+    "fuse_s": 0.9,
+    "damage": 22,
+    "radius_cells": 1.65,
+    "shelves": 1
+   },
+   "effect_el": "Σκάει σε 3 ράφια"
+  },
+  {
+   "id": "tomato",
+   "food_id": "tomato",
+   "name_el": "Ντομάτα",
+   "set": 1,
+   "cost": 5,
+   "cooldown_s": 7,
+   "hp": 6,
+   "role": "shoot",
+   "status": "proposal",
+   "params": {
+    "damage": 2.2,
+    "every_s": 1.9,
+    "splash_damage": 1.1,
+    "splash_cells": 0.8
+   },
+   "effect_el": "Πιτσιλάει και τους διπλανούς εχθρούς"
+  },
+  {
+   "id": "corn",
+   "food_id": "sweet_corn",
+   "name_el": "Καλαμπόκι",
+   "set": 1,
+   "cost": 4,
+   "cooldown_s": 6,
+   "hp": 6,
+   "role": "shoot",
+   "status": "proposal",
+   "params": {
+    "damage": 1.3,
+    "every_s": 1.5,
+    "range_cells": 2.2,
+    "max_targets": 3
+   },
+   "effect_el": "Χτυπά 3 κοντινούς εχθρούς μαζί"
+  },
+  {
+   "id": "sardines",
+   "food_id": "sardines",
+   "name_el": "Σαρδέλες",
+   "set": 1,
+   "cost": 6,
+   "cooldown_s": 20,
+   "hp": null,
+   "role": "burst",
+   "status": "proposal",
+   "params": {
+    "damage": 14,
+    "speed_px_s": 190
+   },
+   "effect_el": "Διασχίζουν όλο το ράφι"
+  },
+  {
+   "id": "pasta",
+   "food_id": "pasta_wholewheat",
+   "name_el": "Μακαρόνια ολικής",
+   "set": 1,
+   "cost": 3,
+   "cooldown_s": 10,
+   "hp": 6,
+   "role": "control",
+   "status": "proposal",
+   "params": {
+    "hold_s": 4,
+    "every_s": 9,
+    "range_cells": 4,
+    "boss_slow_s": 2
+   },
+   "effect_el": "Δένουν τον πρώτο εχθρό για λίγο"
+  },
+  {
+   "id": "egg",
+   "food_id": "egg_boiled",
+   "name_el": "Αυγό",
+   "set": 1,
+   "cost": 3,
+   "cooldown_s": 10,
+   "hp": 18,
+   "role": "wall",
+   "status": "proposal",
+   "params": {
+    "on_break_stick_s": 4,
+    "stick_targets": 3
+   },
+   "effect_el": "Σπάει και κολλάει τους κοντινούς εχθρούς"
+  },
+  {
+   "id": "halloumi",
+   "food_id": "halloumi",
+   "name_el": "Χαλούμι",
+   "set": 2,
+   "cost": 4,
+   "cooldown_s": 12,
+   "hp": 45,
+   "role": "wall",
+   "status": "proposal",
+   "params": {
+    "bounce_cells": 1,
+    "bounce_every_s": 5
+   },
+   "effect_el": "Όποιος εχθρός πέφτει πάνω του αναπηδά πίσω"
+  },
+  {
+   "id": "watermelon",
+   "food_id": "watermelon",
+   "name_el": "Καρπούζι",
+   "set": 2,
+   "cost": 5,
+   "cooldown_s": 16,
+   "hp": null,
+   "role": "burst",
+   "status": "demo",
+   "params": {
+    "delay_s": 0.45,
+    "speed_px_s": 165,
+    "damage": 14,
+    "knockback_px": 34
+   },
+   "effect_el": "Κυλάει και παίρνει σβάρνα τους εχθρούς"
+  },
+  {
+   "id": "broccoli",
+   "food_id": "broccoli",
+   "name_el": "Μπρόκολο",
+   "set": 2,
+   "cost": 4,
+   "cooldown_s": 14,
+   "hp": null,
+   "role": "control",
+   "status": "proposal",
+   "params": {
+    "push_cells": 1,
+    "boss_push_cells": 0.4
+   },
+   "effect_el": "Σπρώχνει πίσω τους εχθρούς σε όλο το ράφι"
+  },
+  {
+   "id": "apple",
+   "food_id": "apple",
+   "name_el": "Μήλο",
+   "set": 2,
+   "cost": 5,
+   "cooldown_s": 6,
+   "hp": 6,
+   "role": "shoot",
+   "status": "proposal",
+   "params": {
+    "damage": 1.8,
+    "every_s": 1.6,
+    "bounces": 3
+   },
+   "effect_el": "Η βολή του αναπηδά σε 3 εχθρούς"
+  },
+  {
+   "id": "octopus",
+   "food_id": "octopus",
+   "name_el": "Χταπόδι",
+   "set": 2,
+   "cost": 8,
+   "cooldown_s": 10,
+   "hp": 8,
+   "role": "shoot",
+   "status": "demo",
+   "params": {
+    "damage": 1,
+    "every_s": 1.6,
+    "shelves": 1
+   },
+   "effect_el": "Ρίχνει μελάνι σε 3 ράφια"
+  },
+  {
+   "id": "orange",
+   "food_id": "orange",
+   "name_el": "Πορτοκάλι",
+   "set": 2,
+   "cost": 4,
+   "cooldown_s": 8,
+   "hp": 6,
+   "role": "shoot",
+   "status": "proposal",
+   "params": {
+    "damage": 1.15,
+    "every_s": 1.8,
+    "armor_multiplier": 4
+   },
+   "effect_el": "Χαλάει κάθε θωράκιση"
+  },
+  {
+   "id": "mandarin",
+   "food_id": "mandarin",
+   "name_el": "Μανταρίνι",
+   "set": 2,
+   "cost": 6,
+   "cooldown_s": 8,
+   "hp": 6,
+   "role": "shoot",
+   "status": "proposal",
+   "params": {
+    "damage": 0.7,
+    "every_s": 1.7,
+    "shelves": 1,
+    "returns": true
+   },
+   "effect_el": "Ρίχνει σε 3 ράφια φέτες που γυρίζουν πίσω"
+  },
+  {
+   "id": "chicken",
+   "food_id": "chicken_drumstick",
+   "name_el": "Κοτόπουλο",
+   "set": 2,
+   "cost": 7,
+   "cooldown_s": 7,
+   "hp": 8,
+   "role": "shoot",
+   "status": "proposal",
+   "params": {
+    "damage": 2.2,
+    "every_s": 2,
+    "range_cells": 3.5,
+    "returns": true
+   },
+   "effect_el": "Ρίχνει μπουτάκι που επιστρέφει"
+  },
+  {
+   "id": "lentil-soup",
+   "food_id": "lentil_soup",
+   "name_el": "Φακές σούπα",
+   "set": 3,
+   "cost": 3,
+   "cooldown_s": 10,
+   "hp": 8,
+   "role": "support",
+   "status": "proposal",
+   "params": {
+    "warm_cells": 1
+   },
+   "effect_el": "Τα διπλανά φαγητά δεν παγώνουν"
+  },
+  {
+   "id": "peas",
+   "food_id": "peas",
+   "name_el": "Αρακάς",
+   "set": 3,
+   "cost": 5,
+   "cooldown_s": 14,
+   "hp": null,
+   "role": "control",
+   "status": "proposal",
+   "params": {
+    "slide_cells": 1.2,
+    "lasts_s": 6
+   },
+   "effect_el": "Οι εχθροί γλιστρούν σε όλο το ράφι"
+  },
+  {
+   "id": "banana",
+   "food_id": "banana",
+   "name_el": "Μπανάνα",
+   "set": 3,
+   "cost": 2,
+   "cooldown_s": 9,
+   "hp": null,
+   "role": "control",
+   "status": "proposal",
+   "params": {
+    "slide_cells": 2,
+    "targets": 1
+   },
+   "effect_el": "Ένας εχθρός γλιστρά προς τα πίσω"
+  },
+  {
+   "id": "shrimp",
+   "food_id": "shrimp",
+   "name_el": "Γαρίδες",
+   "set": 3,
+   "cost": 6,
+   "cooldown_s": 6,
+   "hp": 6,
+   "role": "shoot",
+   "status": "proposal",
+   "params": {
+    "damage": 0.7,
+    "burst": 5,
+    "burst_gap_s": 0.12,
+    "every_s": 2.6
+   },
+   "effect_el": "Ρίχνουν 5 βολές στη σειρά"
+  },
+  {
+   "id": "strawberries",
+   "food_id": "strawberries",
+   "name_el": "Φράουλες",
+   "set": 3,
+   "cost": 3,
+   "cooldown_s": 12,
+   "hp": 6,
+   "role": "support",
+   "status": "proposal",
+   "params": {
+    "heal_per_s": 1.2,
+    "radius_cells": 1
+   },
+   "effect_el": "Γιατρεύουν τα φαγητά γύρω τους"
+  },
+  {
+   "id": "spinach",
+   "food_id": "spinach",
+   "name_el": "Σπανάκι",
+   "set": 3,
+   "cost": 4,
+   "cooldown_s": 14,
+   "hp": 6,
+   "role": "support",
+   "status": "proposal",
+   "params": {
+    "rate_multiplier": 1.35,
+    "radius_cells": 1
+   },
+   "effect_el": "Τα διπλανά φαγητά ρίχνουν πιο γρήγορα"
+  },
+  {
+   "id": "salmon",
+   "food_id": "salmon",
+   "name_el": "Σολομός",
+   "set": 3,
+   "cost": 7,
+   "cooldown_s": 22,
+   "hp": null,
+   "role": "burst",
+   "status": "proposal",
+   "params": {
+    "speed_px_s": 150,
+    "push_to_start": true,
+    "boss_push_cells": 1.5
+   },
+   "effect_el": "Στέλνει τους εχθρούς στην αρχή του ραφιού"
+  },
+  {
+   "id": "souvlaki",
+   "food_id": "pita_souvlaki",
+   "name_el": "Πίτα με καλαμάκι",
+   "set": 3,
+   "cost": 8,
+   "cooldown_s": 9,
+   "hp": 8,
+   "role": "shoot",
+   "status": "proposal",
+   "params": {
+    "damage": 1.6,
+    "every_s": 1.7,
+    "pierce": true
+   },
+   "effect_el": "Η βολή της περνά μέσα από όλους τους εχθρούς"
+  }
+ ]
+}

@@ -143,15 +143,17 @@ describe('κανόνας 4: ΠΟΤΕ σε βοήθεια, κονσόλα, σφά
   const ALLOWED = ['views/SavedView.vue', 'views/TodayView.vue', 'views/AnalysisView.vue', 'components/log/NewLogSheet.vue',
     'views/StudyEndView.vue', 'views/ChatView.vue',
     'components/dev/DevPanel.vue',          // εργαλείο ανάπτυξης (DEV / DIAGNOSTICS), όχι οθόνη του παιδιού
+    // Fridge Fight (2026-12-23): ο Ταπ στο ταμπλό (fx atlas tap/*) και στα φύλλα νίκης / ήττας. Κρύβεται όσο είναι ανοιχτή η Βοήθεια.
+    'game/art.ts', 'game/assets/atlas/fx.json', 'game/render/renderer.ts', 'views/game/BattleView.vue',
   ].sort()
   it('ο Ταπ εισάγεται μόνο από τις εγκεκριμένες οθόνες', () => {
     const users = files(SRC)
-      .filter((f) => !f.includes(join('components', 'mascot')) && /import\s+TapMascot\b|from\s+['"]@\/components\/mascot\//.test(readFileSync(f, 'utf-8')))
+      .filter((f) => !f.includes(join('components', 'mascot')) && /import\s+TapMascot\b|from\s+['"]@\/components\/mascot\/|assets\/tap\/|tapArt\(|['"]tap\/(?:idle|ready|catch|chew|happy|dizzy)/.test(readFileSync(f, 'utf-8')))
       .map((f) => relative(SRC, f).split('\\').join('/')).sort()
     expect(users).toEqual(ALLOWED)
   })
   it.each([
-    'components/modals/HelpSheet.vue', 'components/ui/TopBar.vue',
+    'components/modals/HelpSheet.vue', 'components/ui/TopBar.vue', 'components/game/GameManual.vue',
     'components/modals/LeaveStudyInfo.vue', 'views/LoginView.vue', 'views/ErrorView.vue', 'lib/helplines.ts',
   ])('%s: χωρίς Ταπ', (f) => {
     expect(readFileSync(join(SRC, f), 'utf-8')).not.toMatch(/TapMascot|mascot|Ταπ/)

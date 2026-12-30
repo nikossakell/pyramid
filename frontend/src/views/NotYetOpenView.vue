@@ -14,7 +14,7 @@ const router = useRouter()
     <main class="screen__body body">
       <LogoMark :height="120" />
       <h2 class="t-display headline">Η εφαρμογή θα ανοίξει για σένα [*ημερομηνία].</h2>
-      <p class="t-body">Ευχαριστούμε που συμμετέχεις! <span class="muted">[*προς έγκριση]</span></p>
+      <p class="t-body">Ευχαριστούμε που συμμετέχεις!</p>
     </main>
     <footer class="screen__footer">
       <AppButton variant="secondary" @click="router.replace({ name: 'login' })">Πίσω στην είσοδο</AppButton>

@@ -17,6 +17,11 @@ const ONNX = /^\/models\/food_gate\/[^/]+\.onnx$/;
 const FACE_ONNX = /^\/models\/face_gate\/[^/]+\.onnx$/;
 const WASM = /^\/assets\/ort-wasm-[^/]+\.wasm$/;        // το όνομα έχει hash του περιεχομένου (Vite)
 const METADATA = '/models/food_gate/food_gate_metadata.json';
+// Fridge Fight: chunks και εικόνες του παιχνιδιού, γραμμένα από το build. Μπαίνουν στο SHELL ΜΟΝΟ μετά την πρώτη επίσκεψη
+// στο /cards (μήνυμα precache-game, src/lib/gameOffline.ts), όχι στην εγκατάσταση. Το σημάδι GAME_SEEN θυμάται την
+// επίσκεψη: νέα έκδοση του app ξαναφέρνει το παιχνίδι μόνη της, αλλιώς θα χανόταν εκτός σύνδεσης μετά από κάθε ενημέρωση.
+const GAME = '__GAME_ASSETS__'.split(',').filter((p) => p.startsWith('/assets/'));
+const GAME_SEEN = '/__game-seen';
 const keep = (k) => k === SHELL || (MODEL_SHA256 ? k === MODELS : k.startsWith(MODELS_PREFIX));
 
 /** Ό,τι μπαίνει στο μόνιμο cache ελέγχεται πρώτα: αν λείπει αρχείο, ο Nginx απαντά 200 με το index.html. */
@@ -31,13 +36,33 @@ async function store(req, path, res) {
     await (await caches.open(MODELS)).put(req, new Response(body, { headers: { 'content-type': 'application/octet-stream' } }));
   } else if (WASM.test(path)) {
     if (MODEL_SHA256 && type.includes('application/wasm')) await (await caches.open(MODELS)).put(req, res);
-  } else if (path === METADATA ? type.includes('application/json') : path.startsWith('/assets/') || PRECACHE.includes(path)) {
+  } else if (path === METADATA ? type.includes('application/json') : (path.startsWith('/assets/') && !type.includes('text/html')) || PRECACHE.includes(path)) {
     await (await caches.open(SHELL)).put(req, res);
   }
 }
 
+/** Ό,τι λείπει από το SHELL: από παλιό cache αν το αρχείο δεν άλλαξε (hash στο όνομα), αλλιώς από το δίκτυο. */
+async function precacheGame() {
+  const shell = await caches.open(SHELL);
+  await shell.put(new Request(new URL(GAME_SEEN, self.location.origin)), new Response('1'));
+  await Promise.all(GAME.map(async (path) => {
+    const req = new Request(new URL(path, self.location.origin));
+    if (await shell.match(req)) return;
+    const res = (await caches.match(req)) || (await fetch(req));
+    if (res.ok && !(res.headers.get('content-type') || '').includes('text/html')) await shell.put(req, res);
+  }).map((p) => p.catch(() => undefined)));
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE).catch(() => undefined)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(SHELL).then((c) => c.addAll(PRECACHE).catch(() => undefined))
+      .then(() => caches.match(new URL(GAME_SEEN, self.location.origin).href)).then((seen) => (seen ? precacheGame() : undefined)).catch(() => undefined)
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'precache-game') event.waitUntil(precacheGame().catch(() => undefined));
 });
 
 self.addEventListener('activate', (event) => {

@@ -122,7 +122,7 @@ async function onCta(): Promise<void> {
     } else if (isServiceUnavailable(e)) {
       ui.toast(serviceMessage(e.detail), 'info')           // το πρόχειρο μένει· «Σωστό, αποθήκευσε» ξανά αργότερα
     } else if (e instanceof ApiError && e.status === 409) {
-      ui.toast('Αυτή η καταγραφή δεν στάλθηκε. Γράψ’ τη ξανά.', 'error')
+      ui.toast('Αυτή η καταγραφή δεν στάλθηκε. Γράψ’ την ξανά.', 'error')
       cancel()
     } else if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) {
       ui.toast('Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.', 'error')
@@ -278,7 +278,7 @@ watch(cur, async () => { await nextTick(); window.setTimeout(() => { instant.val
       </button>
       <button type="button" class="link" @click="cancel">Ακύρωση</button>
     </footer>
-    <p class="visually-hidden" aria-live="polite">{{ hint || (log.items.length ? '[*Όλα έτοιμα. Πάτα «Σωστό, αποθήκευσε».]' : '') }}</p>
+    <p class="visually-hidden" aria-live="polite">{{ hint || (log.items.length ? 'Όλα έτοιμα. Πάτα «Σωστό, αποθήκευσε».' : '') }}</p>
   </div>
 </template>
 

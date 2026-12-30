@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// C17 CardTeaser (ΚΡΑΤΑ): «Έχεις κάρτα να ανοίξεις» (→ Κάρτες· το M03 είναι εκτός φάσης), «Νέες κάρτες αύριο το πρωί»
-// όταν η σημερινή άνοιξε, «Δες τη συλλογή σου» όταν δεν υπάρχει κάρτα σήμερα. Χωρίς μήνυμα σφάλματος.
+// C17 CardTeaser (ΚΡΑΤΑ): «Ήρθε το πακέτο σου» (→ Κάρτες, όπου ανοίγει μόνο του το M03 του Fridge Fight), «Νέο πακέτο αύριο το
+// πρωί» όταν το σημερινό άνοιξε, «Δες τη συλλογή σου» αλλιώς. Χωρίς μήνυμα σφάλματος.
 import { RouterLink } from 'vue-router'
 import Icon from '@/components/ui/Icon.vue'
+import { GAME } from '@/lib/copy'
 defineProps<{ unopened: number; cardToday: boolean }>()
 </script>
 
@@ -10,15 +11,16 @@ defineProps<{ unopened: number; cardToday: boolean }>()
   <RouterLink v-if="unopened > 0" to="/cards" class="teaser teaser--new pressable">
     <span class="stack" aria-hidden="true"><span class="c c--back" /><span class="c c--front" /></span>
     <span class="txt">
-      <span class="t1">{{ unopened === 1 ? 'Έχεις 1 κάρτα να ανοίξεις' : `Έχεις ${unopened} κάρτες να ανοίξεις` }}</span>
-      <span class="t2">Πάτα για να τη δεις</span>
+      <span class="t1">{{ GAME.pack.arrived }}</span>
+      <span class="t2">{{ GAME.pack.open }}</span>
     </span>
     <Icon name="chevron" :size="20" />
   </RouterLink>
-  <div v-else-if="cardToday" class="teaser teaser--quiet">
+  <RouterLink v-else-if="cardToday" to="/cards" class="teaser teaser--quiet pressable">
     <span class="ico"><Icon name="clock" :size="22" /></span>
-    <span class="txt"><span class="t1">Νέες κάρτες αύριο το πρωί</span><span class="t2 muted">Οι κάρτες μοιράζονται μία φορά τη μέρα</span></span>
-  </div>
+    <span class="txt"><span class="t1">Νέο πακέτο αύριο το πρωί</span><span class="t2 muted">Όσο πιο πολλά καταγράφεις, τόσο πιο πιθανό να έχει κάρτα</span></span>
+    <Icon name="chevron" :size="20" />
+  </RouterLink>
   <RouterLink v-else to="/cards" class="teaser teaser--quiet pressable">
     <span class="t1 grow">Δες τη συλλογή σου</span>
     <Icon name="chevron" :size="20" />

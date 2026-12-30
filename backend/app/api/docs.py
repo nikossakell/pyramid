@@ -52,7 +52,7 @@ TAGS = [
                                       "(idempotent με client_meal_id)."},
     {"name": "days", "description": "Πλήρεις ημέρες (μετρούν στη συνήθη πρόσληψη): δήλωση του παιδιού και λίστα ανά ημέρα."},
     {"name": "feedback", "description": "Rule engine + KrikriPresenter + ασφάλεια. Μόνο κείμενα, χωρίς αριθμούς."},
-    {"name": "cards", "description": "Κάρτες της νυχτερινής εργασίας (python -m app.jobs.daily_card_drops)."},
+    {"name": "cards", "description": "Πακέτα καρτών της νυχτερινής εργασίας (python -m app.jobs.daily_card_drops)."},
     {"name": "ask", "description": "Βοηθός (5.2): ερωτήσεις στη βάση γνώσης με το Krikri. 501 με ASK_ENABLED=false."},
     {"name": "admin", "description": "Κονσόλα ερευνητή (token κονσόλας: κλειδί προσωπικού + TOTP· μόνο από το ADMIN_ALLOWED_CIDRS). "
                                      "Ρόλοι: oncall = alerts + κατάσταση συστήματος, pi = όλα. Χωρίς γεύματα ή κείμενα παιδιών."},

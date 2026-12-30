@@ -32,7 +32,7 @@ def test_security_schemes_for_child_and_admin(openapi):
     assert "AdminToken" not in schemes
     paths = openapi["paths"]
     child = {("/api/v1/me", "get"), ("/api/v1/me/help-message", "post"), ("/api/v1/meals/photo", "post"), ("/api/v1/feedback/today", "get"),
-             ("/api/v1/cards", "get"), ("/api/v1/ask", "post")}
+             ("/api/v1/cards", "get"), ("/api/v1/game/state", "get"), ("/api/v1/ask", "post")}
     for path, method in child:
         assert paths[path][method]["security"] == [{"ChildJWT": []}], path
     for path, ops in paths.items():
@@ -73,7 +73,7 @@ def test_every_endpoint_is_documented(openapi):
                 "/api/v1/meals/text", "/api/v1/meals/confirm", "/api/v1/meals", "/api/v1/meals/{meal_id}",
                 "/api/v1/meals/{meal_id}/items/{item_id}",
                 "/api/v1/days", "/api/v1/days/{day}/complete", "/api/v1/feedback/today", "/api/v1/cards", "/api/v1/cards/{card_id}/open",
-                "/api/v1/ask", "/api/v1/admin/alerts", "/api/v1/admin/alerts/{alert_id}", "/api/v1/admin/alerts/{alert_id}/status",
+                "/api/v1/game/state", "/api/v1/ask", "/api/v1/admin/alerts", "/api/v1/admin/alerts/{alert_id}", "/api/v1/admin/alerts/{alert_id}/status",
                 "/api/v1/admin/alerts/{alert_id}/escalate", "/api/v1/admin/alerts/{alert_id}/unread", "/api/v1/admin/me",
                 "/api/v1/admin/participants", "/api/v1/admin/system-status",
                 "/api/v1/admin/participants/{participant_id}/deactivate", "/api/v1/admin/participants/{participant_id}/withdraw",
